@@ -33,6 +33,37 @@ javac -version
 
 Các lệnh trên dùng được trong terminal Linux và Windows nếu công cụ đã được cài đặt và cấu hình đúng.
 
+Thành viên cần khai báo tên và email để Git ghi nhận tác giả của các commit.
+
+Mở Terminal và chạy:
+
+```bash
+git config --global user.name "Tên của bạn"
+git config --global user.email "email-cua-ban@example.com"
+```
+
+Ví dụ:
+
+```bash
+git config --global user.name "Nguyen Van A"
+git config --global user.email "nguyenvana@example.com"
+```
+
+**Lưu ý:**
+- Thay tên và email ví dụ bằng thông tin của bạn.
+- Nên dùng email đã liên kết với tài khoản GitHub để commit được hiển thị đúng tác giả trên GitHub.
+- Nếu muốn giữ riêng tư, có thể dùng địa chỉ email `noreply` do GitHub cung cấp trong Settings → Emails.
+- Tùy chọn `--global` áp dụng cấu hình cho tất cả repository của người dùng trên máy hiện tại. Mỗi thành viên tự cấu hình trên máy mình.
+
+Kiểm tra cấu hình:
+
+```bash
+git config --global user.name
+git config --global user.email
+```
+
+Lưu ý rằng `user.name` và `user.email` chỉ xác định thông tin tác giả của commit, **không phải** thông tin đăng nhập GitHub. Bạn vẫn cần xác thực riêng khi push lên GitHub nếu được yêu cầu.
+
 ## 3. Clone và mở project
 
 ### Bước 1. Clone repository
