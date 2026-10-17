@@ -6,24 +6,26 @@ Repository này lưu trữ mã nguồn, tài nguyên, tài liệu và các cấu
 
 ## 1. Công nghệ sử dụng
 
-- **Ngôn ngữ:** Java
-- **JDK mục tiêu:** javac 27 (mở powershell gõ "java --version", "javac --version" để check)
-- **Build tool:** Apache Maven
+- **Ngôn ngữ:** Java (JDK mục tiêu: **Java 21 LTS**)
+- **Thư viện đồ họa & GUI:** JavaFX 21 (`javafx-controls`, `javafx-fxml`)
+- **Xử lý dữ liệu:** Jackson Databind 2.18 (đọc/ghi dữ liệu JSON cho Game Map, Room, Quest)
+- **Kiểm thử:** JUnit 5 (`junit-jupiter`)
+- **Build tool:** Apache Maven 3.9+ thông qua **Maven Wrapper** tích hợp sẵn (`mvnw`, `mvnw.cmd`)
 - **IDE khuyến nghị:** IntelliJ IDEA
 - **Quản lý mã nguồn:** Git và GitHub
 
-> Tất cả thành viên cần sử dụng cùng phiên bản JDK và tuân thủ cấu hình Maven của repository. Không tự ý thay đổi phiên bản Java hoặc các thư viện dùng chung.
+> **Lưu ý:** Dự án đã tích hợp sẵn **Maven Wrapper**. Thành viên **không cần cài đặt Maven thủ công** lên máy tính mà sẽ dùng script `mvnw` (Linux/macOS) hoặc `mvnw.cmd` (Windows) để đảm bảo 100% đồng nhất môi trường build.
 
 ## 2. Cài đặt môi trường
 
-Trước khi làm việc, hãy cài đặt:
+Trước khi làm việc, mỗi thành viên cần chuẩn bị:
 
-1. **JDK:** Cài đúng phiên bản Java được nhóm thống nhất.
+1. **JDK 21 LTS:** Cài đặt Java 21 LTS (khuyến nghị [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21) hoặc [Amazon Corretto 21](https://aws.amazon.com/corretto/)).
 2. **IntelliJ IDEA:** Dùng để mở, chỉnh sửa, build và chạy project.
 3. **Git:** Dùng để quản lý mã nguồn và đồng bộ với GitHub.
-4. **Tài khoản GitHub:** Được cấp quyền truy cập repository.
+4. **Tài khoản GitHub:** Được cấp quyền truy cập repository của nhóm.
 
-Kiểm tra Git và Java bằng terminal:
+Kiểm tra Git và Java bằng terminal (PowerShell trên Windows hoặc Terminal trên Linux):
 
 ```bash
 git --version
@@ -31,11 +33,9 @@ java -version
 javac -version
 ```
 
-Các lệnh trên dùng được trong terminal Linux và Windows nếu công cụ đã được cài đặt và cấu hình đúng.
+Kết quả `java -version` và `javac -version` cần hiển thị phiên bản `21.x.x`.
 
-Thành viên cần khai báo tên và email để Git ghi nhận tác giả của các commit.
-
-Mở Terminal và chạy:
+Thành viên cần khai báo tên và email để Git ghi nhận tác giả của các commit:
 
 ```bash
 git config --global user.name "Tên của bạn"
@@ -49,54 +49,67 @@ git config --global user.name "Nguyen Van A"
 git config --global user.email "nguyenvana@example.com"
 ```
 
-**Lưu ý:**
-- Thay tên và email ví dụ bằng thông tin của bạn.
-- Nên dùng email đã liên kết với tài khoản GitHub để commit được hiển thị đúng tác giả trên GitHub.
-- Nếu muốn giữ riêng tư, có thể dùng địa chỉ email `noreply` do GitHub cung cấp trong Settings → Emails.
-- Tùy chọn `--global` áp dụng cấu hình cho tất cả repository của người dùng trên máy hiện tại. Mỗi thành viên tự cấu hình trên máy mình.
-
-Kiểm tra cấu hình:
-
-```bash
-git config --global user.name
-git config --global user.email
-```
-
-Lưu ý rằng `user.name` và `user.email` chỉ xác định thông tin tác giả của commit, **không phải** thông tin đăng nhập GitHub. Bạn vẫn cần xác thực riêng khi push lên GitHub nếu được yêu cầu.
-
-## 3. Clone và mở project
+## 3. Clone, mở và chạy project
 
 ### Bước 1. Clone repository
 
 Mở terminal tại thư mục muốn lưu dự án và chạy:
 
 ```bash
-git clone <https://github.com/VanBanh/HUSTler.git>
-cd <REPOSITORY_FOLDER>
+git clone https://github.com/VanBanh/HUSTler.git
+cd HUSTler
 ```
-- git clone sẽ tạo thư mục repo ngay trong thư mục hiện tại
 
 ### Bước 2. Mở bằng IntelliJ IDEA
 
 1. Mở IntelliJ IDEA.
-2. Chọn **Open** và chọn thư mục vừa clone.
-3. Chọn file `pom.xml` ở thư mục gốc nếu IntelliJ yêu cầu nhận diện Maven project.
-4. Chờ IntelliJ đồng bộ và tải các thư viện Maven.
-5. Vào **File → Project Structure → Project**, kiểm tra Project SDK và Java language level theo cấu hình nhóm.
-6. Kiểm tra Maven đang sử dụng đúng JDK trong phần cài đặt Maven của IntelliJ.
+2. Chọn **Open** và chọn thư mục `HUSTler` vừa clone.
+3. IntelliJ sẽ tự động nhận diện `pom.xml` và tải các thư viện Maven (chờ thanh tiến trình dưới cùng hoàn tất).
+4. Vào **File → Project Structure → Project**:
+   - **SDK:** Chọn JDK 21 đã cài trên máy.
+   - **Language level:** Chọn `21 - Pattern matching for switch, record patterns, etc.`
+5. Vào **Settings / Preferences → Build, Execution, Deployment → Build Tools → Maven**:
+   - Mục **Maven home path**: Chọn `Use Maven wrapper` (IntelliJ sẽ dùng đúng cấu hình wrapper của nhóm).
 
-Không tự tạo lại project mới bên trong thư mục đã clone. Không xóa hoặc thay thế `pom.xml` để khắc phục lỗi đồng bộ khi chưa xác định nguyên nhân.
+### Bước 3. Chạy kiểm thử và khởi động ứng dụng
 
-### Bước 3. Kiểm tra project
+#### Cách 1: Chạy bằng dòng lệnh qua Maven Wrapper (Khuyên dùng)
 
-Sau khi mở project:
+- **Trên Linux / macOS:**
+  ```bash
+  ./mvnw test          # Chạy kiểm thử tự động (Unit Tests)
+  ./mvnw javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  ```
+  *(Nếu dùng Linux Wayland thuần, bạn có thể gõ `DISPLAY=:0 ./mvnw javafx:run` nếu cần).*
 
-- Đảm bảo IntelliJ nhận diện đúng project Maven.
-- Chờ quá trình tải dependency hoàn tất.
-- Kiểm tra các file có lỗi biên dịch.
-- Khi bộ khung game đã được bổ sung, chạy ứng dụng theo hướng dẫn trong phần README tương ứng.
+- **Trên Windows (PowerShell / Command Prompt):**
+  ```powershell
+  .\mvnw.cmd test          # Chạy kiểm thử tự động (Unit Tests)
+  .\mvnw.cmd javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  ```
 
-Nếu gặp lỗi môi trường, hãy gửi thông báo lỗi và thông tin JDK/Maven cho nhóm để cùng xử lý.
+#### Cách 2: Chạy trực tiếp bên trong IntelliJ IDEA
+
+1. Điều hướng đến file [`src/main/java/org/example/hustler/Main.java`](src/main/java/org/example/hustler/Main.java).
+2. Nhấn vào biểu tượng tam giác màu xanh lá cây (**Run**) ở lề trái cạnh dòng `public class Main` hoặc `public static void main(...)`.
+3. Cửa sổ game kích thước $1280 \times 720$ sẽ xuất hiện. Nhấn phím `ESC` hoặc nút $X$ để đóng cửa sổ.
+
+### Bước 4. Lưu ý quan trọng khi phát triển đa nền tảng (Linux & Windows)
+
+Nhóm phát triển kết hợp giữa Linux và Windows, vì vậy mọi người cần tuyệt đối tuân thủ 2 nguyên tắc sau để tránh lỗi sập game (crash):
+
+1. **Phân biệt chữ HOA / chữ thường trong tên file (Case Sensitivity):**
+   - Hệ thống file trên Linux phân biệt hoa/thường (`Player.png` khác `player.png`), trong khi Windows thì không.
+   - Code chạy được trên Windows nhưng có thể **crash ngay lập tức trên Linux** nếu gõ sai chữ hoa/thường.
+   - **Quy ước:** Tất cả tên file tài nguyên (ảnh, âm thanh, map JSON) đặt trong `src/main/resources/` phải viết **chữ thường**, dùng dấu gạch dưới (ví dụ: `player_idle.png`, `d3_corridor.json`).
+2. **Quy tắc nạp tài nguyên (Asset Loading):**
+   - Tuyệt đối **không** dùng đường dẫn tuyệt đối (như `C:\Users\...` hoặc `/home/...`) và **không** dùng dấu gạch chéo ngược `\` của Windows.
+   - Luôn nạp tài nguyên thông qua Classpath của Java:
+     ```java
+     // Chuẩn cho cả Windows và Linux:
+     InputStream is = getClass().getResourceAsStream("/data/rooms/d3_lobby.json");
+     Image sprite = new Image(getClass().getResourceAsStream("/images/player.png"));
+     ```
 
 ## 4. Quy tắc làm việc với Git và GitHub
 
