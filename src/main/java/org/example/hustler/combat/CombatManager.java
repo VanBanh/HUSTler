@@ -1,0 +1,53 @@
+package org.example.hustler.combat;
+
+/**
+ * Điều phối các tương tác chiến đấu, tính toán sát thương dựa trên chỉ số
+ * phòng thủ (DEF) và kích hoạt phản xạ trúng đòn (invincibility frame / knockback).
+ */
+public final class CombatManager {
+
+    private CombatManager() {
+        // Lớp tiện ích không khởi tạo
+    }
+
+    /**
+     * Tính toán lượng sát thương thực nhận sau khi giảm trừ qua phòng ngự.
+     * Đảm bảo luôn gây tối thiểu 1 điểm sát thương nếu đòn đánh trúng đích.
+     *
+     * @param rawDamage Sát thương gốc
+     * @param targetDef Chỉ số phòng thủ của đối phương
+     * @return Lượng sát thương thực tế
+     */
+    public static double calculateDamage(double rawDamage, double targetDef) {
+        if (rawDamage <= 0) {
+            return 0.0;
+        }
+        double effectiveDef = Math.max(0, targetDef);
+        double netDamage = rawDamage - effectiveDef;
+        return Math.max(1.0, netDamage);
+    }
+
+    /**
+     * Xử lý tương tác khi một đòn đánh chạm vào một thực thể có khả năng chiến đấu.
+     *
+     * @param attack Đòn đánh đang hoạt động
+     * @param target Mục tiêu bị tấn công
+     * @return true nếu mục tiêu bị trúng đòn thành công, false nếu trượt hoặc mục tiêu đang bất tử
+     */
+    public static boolean resolveAttack(AttackHitbox attack, Combatable target) {
+        if (attack == null || !attack.isActive() || target == null || !target.isAlive()) {
+            return false;
+        }
+
+        if (target.isInvincible()) {
+            return false; // Đối phương đang trong khung thời gian bất tử (i-frames)
+        }
+
+        if (attack.getBounds().intersects(target.getHitbox())) {
+            target.takeDamage(attack.getDamage(), attack.getKnockbackX(), attack.getKnockbackY());
+            return true;
+        }
+
+        return false;
+    }
+}
