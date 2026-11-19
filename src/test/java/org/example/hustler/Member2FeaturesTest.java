@@ -7,6 +7,7 @@ import org.example.hustler.entity.GiangVienHuongDan;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.TrainingDummy;
 import org.example.hustler.item.BanhMiD3;
+import org.example.hustler.item.LonBoHuc;
 import org.example.hustler.item.Inventory;
 import org.example.hustler.item.ItemDropManager;
 import org.example.hustler.item.TheSinhVien;
@@ -138,8 +139,8 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Nhặt đồ thủ công bằng phím [S] và tụt ô trong Inventory")
-    void testManualPickupAndInventoryShift() {
+    @DisplayName("Kiểm tra Nhặt đồ thủ công bằng [S] và cơ chế cố định ô (KHÔNG dồn sang trái khi dùng)")
+    void testManualPickupAndFixedSlotsNoShifting() {
         Inventory inv = player.getInventory();
         ItemDropManager dropManager = new ItemDropManager();
         dropManager.spawnDrop(new BanhMiD3(player.getX(), player.getY()), player.getX(), player.getY());
@@ -149,13 +150,35 @@ class Member2FeaturesTest {
         assertEquals(1, dropManager.getDroppedItems().size());
         assertEquals(0, inv.size());
 
-        // Bấm [S] -> nhặt vào túi
+        // Bấm [S] -> nhặt vào túi (vào ô 0)
         dropManager.update(0.016, player, true);
         assertEquals(0, dropManager.getDroppedItems().size());
         assertEquals(1, inv.size());
+        assertNotNull(inv.getItem(0));
 
-        // Dùng vật phẩm -> xóa khỏi túi
+        // Thêm 2 món tiếp theo vào ô 1 và ô 2
+        LonBoHuc boHuc = new LonBoHuc(0, 0);
+        TheSinhVien theSV = new TheSinhVien(0, 0);
+        inv.addItem(boHuc);
+        inv.addItem(theSV);
+        assertEquals(3, inv.size());
+        assertEquals(boHuc, inv.getItem(1));
+        assertEquals(theSV, inv.getItem(2));
+
+        // DÙNG VẬT PHẨM TẠI Ô 0 (Bánh Mì D3)
         inv.useItem(0, player);
-        assertEquals(0, inv.size(), "Vật phẩm tiêu hao phải bị xóa sau khi sử dụng");
+        assertEquals(2, inv.size(), "Số lượng vật phẩm giảm còn 2");
+
+        // ĐẢM BẢO CÁC MÓN KHÁC KHÔNG BỊ DỒN SANG TRÁI:
+        assertNull(inv.getItem(0), "Ô 0 phải trở thành rỗng (null)");
+        assertEquals(boHuc, inv.getItem(1), "Bò Húc vẫn ở nguyên ô 1, tuyệt đối không bị dồn sang ô 0");
+        assertEquals(theSV, inv.getItem(2), "Thẻ Sinh Viên vẫn ở nguyên ô 2, không bị dồn sang ô 1");
+
+        // Nhặt vật phẩm mới: phải tự động lấp vào ô 0 đang trống
+        BanhMiD3 newBread = new BanhMiD3(0, 0);
+        inv.addItem(newBread);
+        assertEquals(newBread, inv.getItem(0), "Vật phẩm mới nhặt phải lấp vào ô 0 đang trống");
+        assertEquals(boHuc, inv.getItem(1));
+        assertEquals(theSV, inv.getItem(2));
     }
 }

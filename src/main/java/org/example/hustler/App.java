@@ -255,11 +255,10 @@ public class App extends Application {
     }
 
     private void useInventoryItem(int index) {
-        List<Item> items = player.getInventory().getItems();
-        if (index < 0 || index >= items.size()) {
+        Item item = player.getInventory().getItem(index);
+        if (item == null) {
             return;
         }
-        Item item = items.get(index);
         String name = item.getName();
         boolean success = player.getInventory().useItem(index, player);
 
@@ -501,8 +500,9 @@ public class App extends Application {
             gc.setFill(Color.web("#1C1C2A"));
             gc.fillRoundRect(slotX, slotY, slotSize, slotSize, 8, 8);
 
+            Item item = player.getInventory().getItem(i);
             boolean isEquipped = false;
-            if (i < items.size() && items.get(i) instanceof EquipmentItem eq && eq.isEquipped()) {
+            if (item instanceof EquipmentItem eq && eq.isEquipped()) {
                 isEquipped = true;
             }
 
@@ -514,8 +514,7 @@ public class App extends Application {
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
             gc.fillText(String.valueOf(i + 1), slotX + 4, slotY + 12);
 
-            if (i < items.size()) {
-                Item item = items.get(i);
+            if (item != null) {
                 double originalX = item.getX();
                 double originalY = item.getY();
                 item.setX(slotX + 11);
