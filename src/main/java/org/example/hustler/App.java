@@ -355,7 +355,7 @@ public class App extends Application {
 
         gc.setFill(Color.web("#2C2C3E"));
         gc.fillRoundRect(165, 86, 230, 14, 6, 6);
-        double energyRatio = Math.clamp(player.getEnergy() / player.getMaxEnergy(), 0.0, 1.0);
+        double energyRatio = Math.max(0.0, Math.min(player.getEnergy() / player.getMaxEnergy(), 1.0));
         // Đổi màu vàng hoàng kim khi đầy 100%
         gc.setFill(player.getEnergy() >= 100.0 ? Color.web("#F1C40F") : Color.web("#00D2D3"));
         gc.fillRoundRect(165, 86, 230 * energyRatio, 14, 6, 6);

@@ -371,7 +371,7 @@ public class Player implements Combatable {
         if (amount <= 0 || !isAlive()) {
             return;
         }
-        this.energy = Math.clamp(this.energy + amount, 0.0, this.maxEnergy);
+        this.energy = Math.max(0.0, Math.min(this.energy + amount, this.maxEnergy));
     }
 
     @Override
@@ -521,7 +521,7 @@ public class Player implements Combatable {
     public void setFacingRight(boolean facingRight) { this.facingRight = facingRight; }
 
     public double getHp() { return hp; }
-    public void setHp(double hp) { this.hp = Math.clamp(hp, 0.0, this.maxHp); }
+    public void setHp(double hp) { this.hp = Math.max(0.0, Math.min(hp, this.maxHp)); }
 
     public double getMaxHp() { return maxHp; }
     public void setMaxHp(double maxHp) {
