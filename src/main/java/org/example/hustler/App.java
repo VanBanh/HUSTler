@@ -13,6 +13,7 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import org.example.hustler.combat.AttackHitbox;
 import org.example.hustler.combat.CombatManager;
+import org.example.hustler.entity.GiangVienHuongDan;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.TrainingDummy;
 import org.example.hustler.item.BanhMiD3;
@@ -31,15 +32,11 @@ import java.util.Set;
 
 /**
  * Ứng dụng game HUSTler: Con Đường Bách Khoa.
- * Tích hợp trọn vẹn toàn bộ các tính năng nâng cấp:
- * 1. Di chuyển chuẩn xác, triệt tiêu trôi quán tính khi dừng.
- * 2. Double Jump hoạt động mượt mà và trực quan.
- * 3. Phím [S] để nhặt đồ thủ công (không tự động nhặt).
- * 4. Kỹ năng Dash (phím [L]) lướt né đòn.
- * 5. Hệ thống Combo đa dạng: [J] Đánh thường, [K] Đánh mạnh, [W/S] + [J/K].
- * 6. Chiêu cuối [U] (50 Năng lượng), [I] (100 Năng lượng) và combo [W/S] + [U/I].
- * 7. Thanh năng lượng sạc theo sát thương khi đánh quái hoặc khi dính đòn.
- * 8. Kho đồ nâng cấp với phản hồi trực quan khi tiêu hao hoặc trang bị.
+ * <p>
+ * Cập nhật tính năng:
+ * 1. Hoạt ảnh Dash bóng mờ (Phantom Ghosts) và vệt sonic xé gió cực ngầu.
+ * 2. Chiêu [U] KHÔNG CẦN TIÊU TỐN NỘI NĂNG (sử dụng tự do theo hồi chiêu, giúp sạc thêm năng lượng).
+ * 3. Tương tác mượt mà với NPC qua giao diện Interactable: Thầy Hướng Dẫn Đồ Án OOP (phím [E] trò chuyện & xem hộp thoại).
  */
 public class App extends Application {
 
@@ -49,6 +46,7 @@ public class App extends Application {
 
     private Player player;
     private TrainingDummy dummy;
+    private GiangVienHuongDan teacher;
     private ItemDropManager dropManager;
     private final Set<KeyCode> activeKeys = new HashSet<>();
     private final List<DamagePopup> damagePopups = new ArrayList<>();
@@ -56,7 +54,6 @@ public class App extends Application {
     private String notificationMessage = "";
     private double notificationTimer = 0.0;
 
-    // Lớp hiển thị số sát thương nhảy lên khi đánh trúng mục tiêu
     private static class DamagePopup {
         double x, y;
         final String text;
@@ -85,26 +82,27 @@ public class App extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Hệ Thống Combat, Combo & Năng Lượng");
+        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Dash Siêu Cấp, Chiêu U Tự Do & Tương Tác NPC");
 
         Canvas canvas = new Canvas(LOGIC_WIDTH, LOGIC_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
         // Khởi tạo các thực thể
-        player = new Player(140, FLOOR_Y - 64);
-        dummy = new TrainingDummy(820, FLOOR_Y - 68);
+        player = new Player(120, FLOOR_Y - 64);
+        teacher = new GiangVienHuongDan(440, FLOOR_Y - 70); // NPC Giảng viên hướng dẫn
+        dummy = new TrainingDummy(960, FLOOR_Y - 68);        // Quái luyện tập
         dropManager = new ItemDropManager();
 
-        // Sinh các vật phẩm mẫu trên mặt sàn
-        dropManager.spawnDrop(new BanhMiD3(320, FLOOR_Y - 32), 320, FLOOR_Y - 32);
-        dropManager.spawnDrop(new LonBoHuc(430, FLOOR_Y - 32), 430, FLOOR_Y - 32);
-        dropManager.spawnDrop(new TheSinhVien(540, FLOOR_Y - 32), 540, FLOOR_Y - 32);
-        dropManager.spawnDrop(new ButChi2B(650, FLOOR_Y - 32), 650, FLOOR_Y - 32);
+        // Rải vật phẩm mẫu trên mặt sàn
+        dropManager.spawnDrop(new BanhMiD3(260, FLOOR_Y - 32), 260, FLOOR_Y - 32);
+        dropManager.spawnDrop(new LonBoHuc(340, FLOOR_Y - 32), 340, FLOOR_Y - 32);
+        dropManager.spawnDrop(new TheSinhVien(620, FLOOR_Y - 32), 620, FLOOR_Y - 32);
+        dropManager.spawnDrop(new ButChi2B(720, FLOOR_Y - 32), 720, FLOOR_Y - 32);
 
         StackPane root = new StackPane(canvas);
         Scene scene = new Scene(root, LOGIC_WIDTH, LOGIC_HEIGHT);
 
-        // Xử lý Input phím bấm
+        // Xử lý Input
         scene.setOnKeyPressed(event -> {
             KeyCode code = event.getCode();
             activeKeys.add(code);
@@ -112,44 +110,56 @@ public class App extends Application {
             boolean upHeld = activeKeys.contains(KeyCode.W) || activeKeys.contains(KeyCode.UP);
             boolean downHeld = activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN);
 
-            // 1. Phím Nhảy & Double Jump: Phím SPACE hoặc phím W (khi không giữ cùng tổ hợp tấn công)
+            // 1. Phím [E]: Tương tác với NPC (hoặc tiếp tục hội thoại)
+            if (code == KeyCode.E) {
+                if (teacher.isPlayerInRange(player)) {
+                    teacher.onInteract(player);
+                }
+            }
+
+            // 2. Nhảy & Double Jump: Phím SPACE hoặc phím W (khi không giữ cùng tổ hợp tấn công)
             if (code == KeyCode.SPACE) {
                 player.triggerJump();
             } else if (code == KeyCode.W && !isCombatKeyJustPressed(code)) {
                 player.triggerJump();
             }
 
-            // 2. Kỹ năng Dash (Lướt né đòn): Phím L
+            // 3. Kỹ năng Dash (Lướt né đòn): Phím L
             if (code == KeyCode.L) {
                 player.triggerDash();
             }
 
-            // 3. Hệ thống Đòn đánh & Combo: Phím J, K, U, I
+            // 4. Combat & Combo: Phím J, K, U, I
             if (code == KeyCode.J) {
                 player.executeComboAttack(upHeld, downHeld, "J");
             } else if (code == KeyCode.K) {
                 player.executeComboAttack(upHeld, downHeld, "K");
             } else if (code == KeyCode.U) {
+                // Chiêu [U] giờ KHÔNG CẦN TIÊU TỐN NỘI NĂNG!
                 player.executeComboAttack(upHeld, downHeld, "U");
             } else if (code == KeyCode.I) {
                 player.executeComboAttack(upHeld, downHeld, "I");
             }
 
-            // 4. Phím tắt sử dụng vật phẩm trong túi đồ (1..6 cả phím số thường và Numpad)
+            // 5. Phím dùng đồ trong túi (1..6)
             int itemSlotIndex = getItemSlotFromKey(code);
             if (itemSlotIndex >= 0) {
                 useInventoryItem(itemSlotIndex);
             }
 
-            // 5. Phím T: Thử nghiệm nhận đòn để kiểm tra Knockback, i-frames và sạc năng lượng
+            // 6. Phím T: Thử nghiệm nhận đòn để kiểm tra Knockback, i-frames và sạc năng lượng
             if (code == KeyCode.T) {
                 player.takeDamage(22.0, -280.0, -180.0);
                 showDamagePopup(player.getX() + 10, player.getY() - 10, "-22 HP (Thử đòn)", Color.web("#FF5252"));
             }
 
-            // Phím ESC: Thoát game
+            // Phím ESC: Thoát game hoặc đóng hộp thoại
             if (code == KeyCode.ESCAPE) {
-                primaryStage.close();
+                if (teacher.isTalking()) {
+                    teacher.stopTalking();
+                } else {
+                    primaryStage.close();
+                }
             }
         });
 
@@ -212,7 +222,7 @@ public class App extends Application {
     }
 
     private void update(double deltaTime) {
-        // 1. Di chuyển ngang: Nếu không ấn A hoặc D thì DỪNG NGAY, không trôi
+        // 1. Di chuyển ngang: Thả phím là dừng ngay, không trôi
         double moveDir = 0.0;
         if (activeKeys.contains(KeyCode.A) || activeKeys.contains(KeyCode.LEFT)) {
             moveDir -= 1.0;
@@ -225,7 +235,7 @@ public class App extends Application {
         // 2. Cập nhật Player
         player.update(deltaTime);
 
-        // Kiểm tra va chạm sàn cho Player
+        // Va chạm sàn cho Player
         if (player.getY() + player.getHeight() >= FLOOR_Y) {
             player.setOnGround(true, FLOOR_Y);
         } else {
@@ -234,21 +244,26 @@ public class App extends Application {
             }
         }
 
-        // 3. Cập nhật Quái vật / Hình nộm luyện tập
+        // 3. Cập nhật NPC & Quái vật
+        teacher.update(deltaTime);
         dummy.update(deltaTime, FLOOR_Y);
+
+        // Tự động tắt hội thoại nếu người chơi đi quá xa NPC
+        if (teacher.isTalking() && !teacher.isPlayerInRange(player)) {
+            teacher.stopTalking();
+        }
 
         // 4. Xử lý va chạm Đòn đánh của Player lên Dummy
         AttackHitbox attack = player.getCurrentAttack();
         if (attack != null && attack.isActive() && !attack.hasHitTarget()) {
             double damageDealt = CombatManager.resolveAttack(attack, dummy);
             if (damageDealt > 0) {
-                // SẠC NĂNG LƯỢNG CHO PLAYER: Tăng theo năng lượng cơ bản của kỹ năng + lượng sát thương gây ra
+                // Sạc năng lượng cho Player
                 double energyGain = attack.getEnergyGenerated() + (damageDealt * 0.15);
                 player.addEnergy(energyGain);
 
-                // Hiển thị số sát thương nhảy lên
-                Color damageColor = attack.getType().isSuperUltimate() ? Color.web("#F1C40F") :
-                                   (attack.getType().isUltimate() ? Color.web("#00E5FF") : Color.web("#FF7675"));
+                Color damageColor = attack.getType().isSuperUltimateI() ? Color.web("#F1C40F") :
+                                   (attack.getType().isSpecialSkillU() ? Color.web("#00E5FF") : Color.web("#FF7675"));
                 showDamagePopup(dummy.getX() + 10, dummy.getY() - 12, String.format("-%.0f", damageDealt), damageColor);
             }
         }
@@ -257,7 +272,7 @@ public class App extends Application {
         boolean pressingPickup = activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN);
         dropManager.update(deltaTime, player, pressingPickup);
 
-        // 6. Cập nhật các hiệu ứng chữ bay (Damage popups)
+        // 6. Cập nhật các hiệu ứng chữ bay
         Iterator<DamagePopup> iterator = damagePopups.iterator();
         while (iterator.hasNext()) {
             DamagePopup popup = iterator.next();
@@ -278,7 +293,7 @@ public class App extends Application {
 
     private void render(GraphicsContext gc) {
         // 1. Nền Canvas 1280x720
-        gc.setFill(Color.web("#12121C"));
+        gc.setFill(Color.web("#101018"));
         gc.fillRect(0, 0, LOGIC_WIDTH, LOGIC_HEIGHT);
 
         // Khung viền thế giới
@@ -287,42 +302,82 @@ public class App extends Application {
         gc.strokeRect(10, 10, LOGIC_WIDTH - 20, LOGIC_HEIGHT - 20);
 
         // 2. Vẽ mặt sàn (Floor)
-        gc.setFill(Color.web("#232332"));
+        gc.setFill(Color.web("#222230"));
         gc.fillRect(0, FLOOR_Y, LOGIC_WIDTH, LOGIC_HEIGHT - FLOOR_Y);
         gc.setStroke(Color.web("#4E95FF"));
         gc.setLineWidth(2.5);
         gc.strokeLine(0, FLOOR_Y, LOGIC_WIDTH, FLOOR_Y);
 
         // Lưới sàn hành lang
-        gc.setStroke(Color.web("#32324A"));
+        gc.setStroke(Color.web("#303046"));
         gc.setLineWidth(1.0);
         for (double gx = 0; gx < LOGIC_WIDTH; gx += 64) {
             gc.strokeLine(gx, FLOOR_Y, gx, LOGIC_HEIGHT);
         }
 
-        // 3. Vẽ vật phẩm rơi (kèm gợi ý [S] Nhặt)
+        // 3. Vẽ vật phẩm rơi
         dropManager.render(gc, player);
 
-        // 4. Vẽ Quái vật / Hình nộm Dummy
+        // 4. Vẽ NPC Giảng viên hướng dẫn
+        teacher.render(gc, player);
+
+        // 5. Vẽ Quái vật Dummy
         dummy.render(gc);
 
-        // 5. Vẽ Player & Attack Hitbox
+        // 6. Vẽ Player & Attack Hitbox
         player.render(gc);
 
-        // 6. Vẽ các số sát thương bay lên
+        // 7. Vẽ các số sát thương bay lên
         for (DamagePopup popup : damagePopups) {
             popup.render(gc);
         }
 
-        // 7. Vẽ HUD thông số nhân vật & Thanh Năng Lượng
+        // 8. Vẽ Hộp thoại Hội thoại (Dialogue Box) nếu đang trò chuyện với NPC
+        if (teacher.isTalking()) {
+            renderDialogueBox(gc);
+        }
+
+        // 9. Vẽ HUD thông số nhân vật & Thanh Năng Lượng
         renderHUD(gc);
 
-        // 8. Vẽ thông báo tương tác nếu có
+        // 10. Vẽ thông báo tương tác
         if (notificationTimer > 0 && !notificationMessage.isEmpty()) {
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
             gc.setFill(Color.web("#50E3C2"));
             gc.fillText(notificationMessage, 450, 235);
         }
+    }
+
+    /**
+     * Hiển thị Hộp thoại Hội thoại (Dialogue Box) điện ảnh khi tương tác với NPC.
+     */
+    private void renderDialogueBox(GraphicsContext gc) {
+        double boxX = 220;
+        double boxY = 480;
+        double boxW = 840;
+        double boxH = 120;
+
+        // Khung hộp thoại nền tối mờ
+        gc.setFill(Color.color(0.06, 0.06, 0.12, 0.94));
+        gc.fillRoundRect(boxX, boxY, boxW, boxH, 14, 14);
+        gc.setStroke(Color.web("#50E3C2"));
+        gc.setLineWidth(2.0);
+        gc.strokeRoundRect(boxX, boxY, boxW, boxH, 14, 14);
+
+        // Tên NPC & danh xưng
+        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
+        gc.setFill(Color.web("#F1C40F"));
+        gc.fillText(teacher.getName() + " — " + teacher.getTitle(), boxX + 24, boxY + 30);
+
+        // Nội dung câu thoại
+        gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 14));
+        gc.setFill(Color.web("#ECF0F1"));
+        gc.fillText(teacher.getCurrentDialogue(), boxX + 24, boxY + 65);
+
+        // Gợi ý bấm phím [E] để tiếp tục
+        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 12));
+        gc.setFill(Color.web("#50E3C2"));
+        gc.fillText("Bấm [E] Để Tiếp Tục ➔", boxX + boxW - 170, boxY + boxH - 18);
     }
 
     private void renderHUD(GraphicsContext gc) {
@@ -349,21 +404,15 @@ public class App extends Application {
         gc.setFill(Color.web("#E74C3C"));
         gc.fillRoundRect(165, 61, 230 * hpRatio, 14, 6, 6);
 
-        // 2. THANH NĂNG LƯỢNG (ENERGY) — Sạc khi gây hoặc nhận sát thương
+        // 2. THANH NĂNG LƯỢNG (ENERGY) — Chỉ dành cho Siêu Chiêu Cuối [I]
         gc.setFill(Color.web("#00E5FF"));
         gc.fillText(String.format("NĂNG LƯỢNG: %.0f%%", player.getEnergy()), 40, 97);
 
         gc.setFill(Color.web("#2C2C3E"));
         gc.fillRoundRect(165, 86, 230, 14, 6, 6);
         double energyRatio = Math.max(0.0, Math.min(player.getEnergy() / player.getMaxEnergy(), 1.0));
-        // Đổi màu vàng hoàng kim khi đầy 100%
         gc.setFill(player.getEnergy() >= 100.0 ? Color.web("#F1C40F") : Color.web("#00D2D3"));
         gc.fillRoundRect(165, 86, 230 * energyRatio, 14, 6, 6);
-
-        // Vạch mốc 50% kích hoạt Ultimate [U]
-        gc.setStroke(Color.WHITE);
-        gc.setLineWidth(1.2);
-        gc.strokeLine(165 + 115, 86, 165 + 115, 100);
 
         // 3. CÁC CHỈ SỐ CƠ BẢN
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 12));
@@ -371,22 +420,20 @@ public class App extends Application {
         gc.fillText(String.format("ATK: %.0f   |   DEF: %.0f   |   SPD: %.0f px/s",
                 player.getAtk(), player.getDef(), player.getSpd()), 40, 125);
 
-        // 4. TRẠNG THÁI SKILL & GAME FEEL
-        String dj = player.canDoubleJump() ? "SẴN SÀNG" : "ĐÃ NHẢY";
+        // 4. TRẠNG THÁI SKILL & CHIÊU [U] TỰ DO
         String dash = player.getDashCooldownTimer() <= 0 ? "SẴN SÀNG" : String.format("%.1fs", player.getDashCooldownTimer());
-        String ultiStatus = player.getEnergy() >= 100 ? "SUPER ULTI [I] SẴN SÀNG!" :
-                           (player.getEnergy() >= 50 ? "ULTI [U] SẴN SÀNG" : "CHƯA ĐỦ NĂNG LƯỢNG");
+        String superUlti = player.getEnergy() >= 100 ? "SUPER ULTI [I] ĐÃ SẴN SÀNG!" : "Sạc năng lượng bằng [J][K][U]";
 
-        gc.fillText("Double Jump: " + dj + "   |   Dash [L]: " + dash, 40, 148);
-        gc.setFill(player.getEnergy() >= 50 ? Color.web("#50E3C2") : Color.web("#888899"));
-        gc.fillText("Trạng thái Chiêu Cuối: " + ultiStatus, 40, 172);
+        gc.fillText("Dash [L]: " + dash + "   |   Chiêu [U]: Tự Do (Hồi chiêu 0.85s)", 40, 148);
+        gc.setFill(player.getEnergy() >= 100 ? Color.web("#F1C40F") : Color.web("#888899"));
+        gc.fillText(superUlti, 40, 172);
 
-        // 5. THANH HƯỚNG DẪN ĐIỀU KHIỂN & COMBO GÓC DƯỚI
+        // 5. THANH HƯỚNG DẪN ĐIỀU KHIỂN & COMBO
         gc.setFill(Color.web("#9999AA"));
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 12));
-        gc.fillText("Di chuyển: [A][D] | Nhảy: [SPACE]/[W] | Nhặt đồ: [S] | Dash: [L] | Đánh: [J] Thường, [K] Mạnh | Combo: [W/S]+[J/K/U/I] | Dùng đồ: [1..4] | Thử đòn: [T]", 28, 600);
+        gc.fillText("Điều khiển: [A][D] Đi | [SPACE] Nhảy | [E] Tương tác NPC | [S] Nhặt đồ | [L] Dash Siêu Cấp | [J] Thường, [K] Mạnh | [U] Chiêu Tự Do | [I] Siêu Chiêu (100% NL) | [1..4] Dùng đồ", 20, 615);
 
-        // 6. HIỂN THỊ TÚI ĐỒ (INVENTORY)
+        // 6. TÚI ĐỒ (INVENTORY)
         renderInventoryHUD(gc);
     }
 
@@ -411,11 +458,9 @@ public class App extends Application {
             double slotX = startX + 16 + i * (slotSize + slotGap);
             double slotY = startY + 34;
 
-            // Nền ô đồ
             gc.setFill(Color.web("#1C1C2A"));
             gc.fillRoundRect(slotX, slotY, slotSize, slotSize, 8, 8);
 
-            // Viền ô đồ (sáng lên nếu là trang bị đang mặc)
             boolean isEquipped = false;
             if (i < items.size() && items.get(i) instanceof EquipmentItem eq && eq.isEquipped()) {
                 isEquipped = true;
@@ -425,12 +470,10 @@ public class App extends Application {
             gc.setLineWidth(isEquipped ? 2.2 : 1.2);
             gc.strokeRoundRect(slotX, slotY, slotSize, slotSize, 8, 8);
 
-            // Số thứ tự phím kích hoạt (1, 2, 3...)
             gc.setFill(Color.web("#F1C40F"));
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
             gc.fillText(String.valueOf(i + 1), slotX + 4, slotY + 12);
 
-            // Vẽ icon vật phẩm nếu ô có đồ
             if (i < items.size()) {
                 Item item = items.get(i);
                 double originalX = item.getX();
@@ -441,7 +484,6 @@ public class App extends Application {
                 item.setX(originalX);
                 item.setY(originalY);
 
-                // Nếu đang trang bị thì vẽ chữ [MẶC]
                 if (isEquipped) {
                     gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 9));
                     gc.setFill(Color.web("#2ECC71"));

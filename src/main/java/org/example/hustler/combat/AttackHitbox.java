@@ -46,30 +46,30 @@ public class AttackHitbox {
             return;
         }
 
-        // Đổi màu sắc hiển thị theo đẳng cấp chiêu thức
-        if (type.isSuperUltimate()) {
-            // Chiêu cuối tối thượng: Vàng hoàng kim & Tím sấm sét
+        // Đổi màu sắc hiển thị theo từng phân cấp chiêu thức
+        if (type.isSuperUltimateI()) {
+            // Chiêu cuối tối thượng [I]: Tím sấm sét và vàng hoàng kim
             gc.setFill(Color.color(0.9, 0.2, 1.0, 0.45));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#F1C40F"));
-            gc.setLineWidth(3.0);
+            gc.setLineWidth(3.2);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        } else if (type.isUltimate()) {
-            // Chiêu cuối thường: Xanh Cyan phát sáng
-            gc.setFill(Color.color(0.0, 0.8, 1.0, 0.40));
+        } else if (type.isSpecialSkillU()) {
+            // Kỹ năng đặc biệt [U] (không tốn năng lượng): Xanh ngọc Cyan rực rỡ
+            gc.setFill(Color.color(0.0, 0.85, 1.0, 0.40));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#00E5FF"));
             gc.setLineWidth(2.5);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         } else if (type == AttackType.HEAVY_K || type == AttackType.AERIAL_SLAM_W_K || type == AttackType.GROUND_QUAKE_S_K) {
-            // Đòn mạnh: Cam lửa rực cháy
+            // Đòn mạnh [K]: Cam lửa
             gc.setFill(Color.color(1.0, 0.45, 0.0, 0.40));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#FF6F00"));
             gc.setLineWidth(2.0);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         } else {
-            // Đòn thường / combo thường: Đỏ chiến đấu
+            // Đòn thường [J]: Đỏ chiến đấu
             gc.setFill(Color.color(1.0, 0.15, 0.15, 0.35));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#E53935"));
