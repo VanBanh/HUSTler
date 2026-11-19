@@ -2,7 +2,10 @@ package org.example.hustler.entity;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.AttackHitbox;
+import org.example.hustler.combat.AttackType;
 import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.Hitbox;
 import org.example.hustler.item.Inventory;
@@ -10,11 +13,12 @@ import org.example.hustler.item.Inventory;
 /**
  * Lớp điều khiển nhân vật chính (Player Controller) trong HUSTler.
  * <p>
- * Đảm bảo trọn vẹn các yêu cầu thiết kế của Thành viên 2:
- * 1. Platformer Game Feel: Coyote Time (0.1s), Jump Buffering (0.1s), Double Jump khi Level >= 2.
- * 2. Đóng gói (Encapsulation) chỉ số nghiêm ngặt: HP, ATK, DEF, SPD, LVL, EXP (không âm, không tràn HP).
- * 3. Combat Phản xạ: Invincibility frames (i-frames), Knockback, Attack Cooldown.
- * 4. Tích hợp Kho đồ (Inventory).
+ * Nâng cấp toàn diện:
+ * 1. Di chuyển tức thời, triệt tiêu hiện tượng trôi quán tính khi dừng phím.
+ * 2. Cơ chế Double Jump mượt mà, ổn định khi Level >= 2.
+ * 3. Kỹ năng Dash (phím L) lướt nhanh né đòn.
+ * 4. Hệ thống Thanh Năng Lượng (Energy Bar) sạc khi nhận đòn hoặc gây sát thương.
+ * 5. Hệ thống Combo đa dạng theo tổ hợp phím [W/S] + [J/K/U/I].
  */
 public class Player implements Combatable {
 
@@ -22,18 +26,20 @@ public class Player implements Combatable {
     public static final double GRAVITY = 1600.0;             // Gia tốc trọng trường (px/s^2)
     public static final double MAX_FALL_SPEED = 850.0;       // Vận tốc rơi tự do tối đa (px/s)
     public static final double JUMP_VELOCITY = 620.0;        // Vận tốc bật nhảy ban đầu (px/s)
-    public static final double COYOTE_TIME_MAX = 0.1;        // Dung sai Coyote Time (0.1 giây)
-    public static final double JUMP_BUFFER_MAX = 0.1;        // Dung sai Jump Buffering (0.1 giây)
-    public static final double ATTACK_COOLDOWN_MAX = 0.3;    // Hồi chiêu đánh thường (0.3 giây)
-    public static final double INVINCIBILITY_DURATION = 0.6; // Thời gian bất tử khi trúng đòn (0.6 giây)
+    public static final double COYOTE_TIME_MAX = 0.12;       // Dung sai Coyote Time (giây)
+    public static final double JUMP_BUFFER_MAX = 0.12;       // Dung sai Jump Buffering (giây)
+    public static final double INVINCIBILITY_DURATION = 0.6; // Thời gian bất tử khi trúng đòn (giây)
+    public static final double DASH_SPEED = 720.0;           // Tốc độ lướt Dash (px/s)
+    public static final double DASH_DURATION = 0.16;         // Thời gian lướt (giây)
+    public static final double DASH_COOLDOWN = 0.70;         // Thời gian hồi chiêu Dash (giây)
 
     // --- Tọa độ & Vật lý ---
     private double x;
     private double y;
     private double vx;
     private double vy;
-    private final double width;
-    private final double height;
+    private final double width = 42.0;
+    private final double height = 64.0;
     private boolean onGround;
     private boolean facingRight;
 
@@ -41,10 +47,17 @@ public class Player implements Combatable {
     private double coyoteTimer;
     private double jumpBufferTimer;
     private boolean canDoubleJump;
+    private double doubleJumpEffectTimer;
+
+    // --- Kỹ năng Dash (Lướt phím L) ---
+    private double dashTimer;
+    private double dashCooldownTimer;
 
     // --- Đóng gói chỉ số nhân vật (Stats) ---
     private double hp;
     private double maxHp;
+    private double energy;
+    private double maxEnergy;
     private double atk;
     private double def;
     private double spd;
@@ -52,10 +65,12 @@ public class Player implements Combatable {
     private double exp;
     private double maxExp;
 
-    // --- Trạng thái Combat & Phản xạ ---
+    // --- Combat, Combo & Năng lượng ---
     private double invincibilityTimer;
     private double attackCooldownTimer;
     private AttackHitbox currentAttack;
+    private String lastExecutedSkill;
+    private double skillBannerTimer;
 
     // --- Kho đồ ---
     private final Inventory inventory;
@@ -65,30 +80,37 @@ public class Player implements Combatable {
         this.y = startY;
         this.vx = 0.0;
         this.vy = 0.0;
-        this.width = 42.0;
-        this.height = 64.0;
         this.onGround = false;
         this.facingRight = true;
 
         // Khởi tạo Game Feel
         this.coyoteTimer = 0.0;
         this.jumpBufferTimer = 0.0;
-        this.canDoubleJump = false;
+        this.canDoubleJump = true;
+        this.doubleJumpEffectTimer = 0.0;
 
-        // Khởi tạo chỉ số cơ bản cho sinh viên năm nhất Bách Khoa
+        // Dash
+        this.dashTimer = 0.0;
+        this.dashCooldownTimer = 0.0;
+
+        // Chỉ số khởi tạo: Sinh viên năm 2 Bách Khoa (mở khóa Double Jump)
         this.maxHp = 100.0;
         this.hp = this.maxHp;
+        this.maxEnergy = 100.0;
+        this.energy = 0.0; // Bắt đầu từ 0 năng lượng, sạc bằng combat
         this.atk = 20.0;
         this.def = 5.0;
-        this.spd = 260.0;
-        this.lvl = 1;
+        this.spd = 280.0;
+        this.lvl = 2; // Level >= 2 đảm bảo kích hoạt Double Jump theo quy tắc
         this.exp = 0.0;
-        this.maxExp = 100.0;
+        this.maxExp = 150.0;
 
         // Combat & Inventory
         this.invincibilityTimer = 0.0;
         this.attackCooldownTimer = 0.0;
         this.currentAttack = null;
+        this.lastExecutedSkill = "";
+        this.skillBannerTimer = 0.0;
         this.inventory = new Inventory();
     }
 
@@ -101,17 +123,20 @@ public class Player implements Combatable {
         }
 
         // 1. Cập nhật các bộ đếm thời gian
-        if (coyoteTimer > 0) {
-            coyoteTimer -= deltaTime;
-        }
-        if (jumpBufferTimer > 0) {
-            jumpBufferTimer -= deltaTime;
-        }
-        if (attackCooldownTimer > 0) {
-            attackCooldownTimer -= deltaTime;
-        }
-        if (invincibilityTimer > 0) {
-            invincibilityTimer -= deltaTime;
+        if (coyoteTimer > 0) coyoteTimer -= deltaTime;
+        if (jumpBufferTimer > 0) jumpBufferTimer -= deltaTime;
+        if (attackCooldownTimer > 0) attackCooldownTimer -= deltaTime;
+        if (invincibilityTimer > 0) invincibilityTimer -= deltaTime;
+        if (dashCooldownTimer > 0) dashCooldownTimer -= deltaTime;
+        if (doubleJumpEffectTimer > 0) doubleJumpEffectTimer -= deltaTime;
+        if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
+
+        // Cập nhật trạng thái Dash
+        if (dashTimer > 0) {
+            dashTimer -= deltaTime;
+            vx = facingRight ? DASH_SPEED : -DASH_SPEED;
+            vy = 0.0; // Giữ thăng bằng trên không khi lướt
+            invincibilityTimer = Math.max(invincibilityTimer, 0.15); // Bất tử khi đang lướt
         }
 
         // Cập nhật đòn đánh đang kích hoạt
@@ -122,8 +147,8 @@ public class Player implements Combatable {
             }
         }
 
-        // 2. Trọng lực & Giới hạn tốc độ rơi
-        if (!onGround) {
+        // 2. Trọng lực & Giới hạn tốc độ rơi (không áp dụng khi đang lướt dash)
+        if (!onGround && dashTimer <= 0) {
             vy += GRAVITY * deltaTime;
             if (vy > MAX_FALL_SPEED) {
                 vy = MAX_FALL_SPEED;
@@ -140,22 +165,58 @@ public class Player implements Combatable {
         x += vx * deltaTime;
         y += vy * deltaTime;
 
-        // Ma sát làm chậm dần vận tốc ngang nếu không điều khiển di chuyển
-        vx *= Math.pow(0.01, deltaTime); // Giảm dần quán tính
-        if (Math.abs(vx) < 5.0) {
+        // Giữ nhân vật trong khung màn hình
+        if (x < 15) x = 15;
+        if (x + width > 1265) x = 1265 - width;
+    }
+
+    /**
+     * Di chuyển ngang theo delta-time.
+     * Triệt tiêu hoàn toàn độ trôi quán tính khi dừng phím.
+     */
+    public void moveHorizontal(double direction) {
+        if (dashTimer > 0) {
+            return; // Khi đang lướt Dash thì không đổi vận tốc ngang thường
+        }
+
+        if (direction > 0) {
+            vx = spd;
+            facingRight = true;
+        } else if (direction < 0) {
+            vx = -spd;
+            facingRight = false;
+        } else {
+            // Khi người chơi thả phím di chuyển: DỪNG NGAY LẬP TỨC, không trôi trượt
             vx = 0.0;
         }
     }
 
     /**
+     * Kích hoạt cú lướt né đòn (Dash) bằng phím L.
+     */
+    public boolean triggerDash() {
+        if (dashCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
+            return false;
+        }
+        dashTimer = DASH_DURATION;
+        dashCooldownTimer = DASH_COOLDOWN;
+        lastExecutedSkill = "Lướt Né Đòn [Dash]";
+        skillBannerTimer = 0.6;
+        return true;
+    }
+
+    /**
      * Lệnh kích hoạt nhảy từ người chơi.
-     * Tận dụng Coyote Time và Jump Buffering.
+     * Tận dụng Coyote Time và Double Jump ổn định.
      */
     public void triggerJump() {
+        if (dashTimer > 0 || !isAlive()) {
+            return;
+        }
+
         if (onGround || coyoteTimer > 0) {
             // Nhảy lần 1 hợp lệ từ mặt sàn hoặc trong thời gian Coyote Time
             performGroundJump();
-            coyoteTimer = 0.0;
         } else if (lvl >= 2 && canDoubleJump) {
             // Nhảy lần 2 (Double Jump) trên không khi Level >= 2
             performDoubleJump();
@@ -169,16 +230,19 @@ public class Player implements Combatable {
         vy = -JUMP_VELOCITY;
         onGround = false;
         coyoteTimer = 0.0;
-        canDoubleJump = true; // Sẵn sàng cho cú Double Jump tiếp theo
+        canDoubleJump = true; // Luôn nạp lại Double Jump cho cú nhảy tiếp theo
     }
 
     private void performDoubleJump() {
-        vy = -JUMP_VELOCITY * 0.92; // Cú nhảy thứ 2 có lực 92% nhảy thường
+        vy = -JUMP_VELOCITY * 0.95; // Cú nhảy thứ 2 có lực 95%
         canDoubleJump = false;      // Tiêu hao lượt nhảy kép
+        doubleJumpEffectTimer = 0.25; // Hiển thị vòng sáng nhảy kép
+        lastExecutedSkill = "Double Jump!";
+        skillBannerTimer = 0.5;
     }
 
     /**
-     * Cập nhật trạng thái chạm đất (ví dụ sau khi va chạm với sàn/platform).
+     * Cập nhật trạng thái chạm đất (sau khi va chạm với sàn/platform).
      */
     public void setOnGround(boolean grounded, double floorY) {
         this.onGround = grounded;
@@ -186,9 +250,8 @@ public class Player implements Combatable {
             this.y = floorY - this.height;
             this.vy = 0.0;
             this.coyoteTimer = COYOTE_TIME_MAX; // Nạp lại Coyote Time
-            this.canDoubleJump = (lvl >= 2);     // Nạp lại Double Jump nếu level đạt
+            this.canDoubleJump = true;          // Nạp lại Double Jump ngay khi chạm đất
         } else {
-            // Vừa rời khỏi sàn -> coyoteTimer bắt đầu đếm lùi từ COYOTE_TIME_MAX
             if (vy >= 0 && coyoteTimer <= 0) {
                 coyoteTimer = COYOTE_TIME_MAX;
             }
@@ -196,49 +259,91 @@ public class Player implements Combatable {
     }
 
     /**
-     * Di chuyển ngang theo delta-time.
-     *
-     * @param direction -1: Sang trái, 1: Sang phải, 0: Đứng yên
+     * Thực hiện đòn tấn công và tổ hợp combo theo phím chức năng và phím hướng [W/S].
      */
-    public void moveHorizontal(double direction) {
-        if (direction > 0) {
-            vx = spd;
-            facingRight = true;
-        } else if (direction < 0) {
-            vx = -spd;
-            facingRight = false;
-        }
-    }
-
-    /**
-     * Thực hiện đòn tấn công cơ bản (có hồi chiêu).
-     */
-    public AttackHitbox performAttack() {
-        if (attackCooldownTimer > 0 || !isAlive()) {
-            return null; // Đang trong hồi chiêu
+    public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
+        if (attackCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
+            return null;
         }
 
-        attackCooldownTimer = ATTACK_COOLDOWN_MAX;
-        double attackWidth = 48.0;
-        double attackHeight = 40.0;
-        double attackX = facingRight ? (x + width) : (x - attackWidth);
-        double attackY = y + 12.0;
+        AttackType chosenType = null;
 
-        double knockbackX = facingRight ? 280.0 : -280.0;
-        double knockbackY = -180.0;
+        if ("J".equalsIgnoreCase(actionKey)) {
+            // Nhóm phím J (Đánh thường & Combo J)
+            if (upHeld) {
+                chosenType = AttackType.UPPERCUT_W_J;
+                vy = -350.0; // Bật nhẹ nhân vật lên theo đòn đánh hất tung
+            } else if (downHeld) {
+                chosenType = AttackType.LOW_SWEEP_S_J;
+            } else {
+                chosenType = AttackType.NORMAL_J;
+            }
+        } else if ("K".equalsIgnoreCase(actionKey)) {
+            // Nhóm phím K (Đánh mạnh & Combo K)
+            if (upHeld) {
+                chosenType = AttackType.AERIAL_SLAM_W_K;
+            } else if (downHeld) {
+                chosenType = AttackType.GROUND_QUAKE_S_K;
+            } else {
+                chosenType = AttackType.HEAVY_K;
+            }
+        } else if ("U".equalsIgnoreCase(actionKey)) {
+            // Nhóm phím U (Ultimate thường: Tốn 50 Năng lượng)
+            if (energy < 50.0) {
+                lastExecutedSkill = "Cần 50 Năng Lượng cho [U]!";
+                skillBannerTimer = 0.8;
+                return null;
+            }
+            energy -= 50.0;
+            if (upHeld) {
+                chosenType = AttackType.HEAVEN_PILLAR_W_U;
+            } else if (downHeld) {
+                chosenType = AttackType.GROUND_WAVE_S_U;
+            } else {
+                chosenType = AttackType.ULTIMATE_U;
+            }
+        } else if ("I".equalsIgnoreCase(actionKey)) {
+            // Nhóm phím I (Super Ultimate tối thượng: Tốn 100 Năng lượng)
+            if (energy < 100.0) {
+                lastExecutedSkill = "Năng lượng chưa đầy 100% cho [I]!";
+                skillBannerTimer = 0.8;
+                return null;
+            }
+            energy = 0.0; // Tiêu thụ toàn bộ năng lượng
+            if (upHeld) {
+                chosenType = AttackType.SUPER_AERIAL_W_I;
+            } else if (downHeld) {
+                chosenType = AttackType.SUPER_BARRIER_S_I;
+            } else {
+                chosenType = AttackType.SUPER_ULTIMATE_I;
+            }
+        }
 
-        currentAttack = new AttackHitbox(
-            new Hitbox(attackX, attackY, attackWidth, attackHeight),
-            this.atk,
-            knockbackX,
-            knockbackY,
-            0.15 // Kéo dài trong 0.15s
-        );
+        if (chosenType == null) {
+            return null;
+        }
 
+        // Thiết lập thời gian hồi chiêu theo loại chiêu thức
+        attackCooldownTimer = chosenType.getCooldown();
+        lastExecutedSkill = chosenType.getSkillName();
+        skillBannerTimer = 0.8;
+
+        // Tính toán vị trí hitbox theo hướng nhân vật
+        double attackW = chosenType.getWidth();
+        double attackH = chosenType.getHeight();
+        double attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+        double attackY = y + (height / 2.0) - (attackH / 2.0);
+
+        // Đòn quét thấp hoặc đập đất đặt sát chân
+        if (chosenType == AttackType.LOW_SWEEP_S_J || chosenType == AttackType.GROUND_QUAKE_S_K || chosenType == AttackType.GROUND_WAVE_S_U) {
+            attackY = y + height - attackH;
+        }
+
+        currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
         return currentAttack;
     }
 
-    // --- Cài đặt Interface Combatable ---
+    // --- Cài đặt Interface Combatable & Tích Lũy Năng Lượng ---
 
     @Override
     public void takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
@@ -246,17 +351,27 @@ public class Player implements Combatable {
             return;
         }
 
-        // Tính toán sát thương sau khi trừ chỉ số phòng thủ (DEF)
         double damageTaken = Math.max(1.0, incomingDamage - def);
         setHp(hp - damageTaken);
 
-        // Kích hoạt khung thời gian bất tử (i-frames)
+        // Kích hoạt bất tử tạm thời (i-frames) và bị knockback
         this.invincibilityTimer = INVINCIBILITY_DURATION;
-
-        // Phản xạ Knockback: Đẩy văng nhân vật lùi lại
         this.vx = knockbackX;
         this.vy = knockbackY;
         this.onGround = false;
+
+        // SẠC NĂNG LƯỢNG KHI DÍNH ĐÒN: Tích lũy tỉ lệ thuận với sát thương nhận vào
+        addEnergy(damageTaken * 0.5 + 4.0);
+    }
+
+    /**
+     * Nạp năng lượng khi gây sát thương hoặc dính đòn (giới hạn [0, maxEnergy]).
+     */
+    public void addEnergy(double amount) {
+        if (amount <= 0 || !isAlive()) {
+            return;
+        }
+        this.energy = Math.clamp(this.energy + amount, 0.0, this.maxEnergy);
     }
 
     @Override
@@ -274,7 +389,7 @@ public class Player implements Combatable {
         return hp > 0;
     }
 
-    // --- Hồi phục & Kinh nghiệm (EXP / Level Up) ---
+    // --- Hồi máu & Level Up ---
 
     public void heal(double amount) {
         if (amount > 0 && isAlive()) {
@@ -283,9 +398,7 @@ public class Player implements Combatable {
     }
 
     public void addExp(double amount) {
-        if (amount <= 0) {
-            return;
-        }
+        if (amount <= 0) return;
         this.exp += amount;
         while (this.exp >= this.maxExp) {
             levelUp();
@@ -295,36 +408,49 @@ public class Player implements Combatable {
     private void levelUp() {
         this.exp -= this.maxExp;
         this.lvl++;
-        this.maxExp *= 1.4; // Tăng dần ngưỡng lên cấp tiếp theo
-
-        // Tăng chỉ số khi lên cấp
+        this.maxExp *= 1.4;
         this.maxHp += 20.0;
         this.atk += 6.0;
         this.def += 3.0;
         this.spd += 10.0;
-        this.hp = this.maxHp; // Hồi đầy máu khi thăng cấp
+        this.hp = this.maxHp;
+        this.lastExecutedSkill = "LEVEL UP! CẤP " + this.lvl;
+        this.skillBannerTimer = 1.2;
     }
 
     // --- Hiển thị đồ họa (Canvas Rendering) ---
 
     public void render(GraphicsContext gc) {
         if (!isAlive()) {
-            // Vẽ trạng thái bị gục
             gc.setFill(Color.web("#555566"));
             gc.fillRect(x, y + height - 16, width, 16);
             return;
         }
 
-        // Hiệu ứng nhấp nháy khi trong i-frames
-        if (isInvincible() && ((int) (invincibilityTimer * 20) % 2 == 0)) {
-            return; // Ẩn hình ở các frame xen kẽ tạo hiệu ứng bất tử
+        // Hiệu ứng bóng mờ khi Dash
+        if (dashTimer > 0) {
+            gc.setFill(Color.color(0.2, 0.8, 1.0, 0.35));
+            double shadowX = facingRight ? x - 24 : x + 24;
+            gc.fillRoundRect(shadowX, y, width, height, 8, 8);
         }
 
-        // 1. Vẽ nhân vật chính (Hình ảnh sinh viên Bách Khoa)
+        // Hiệu ứng vòng sáng Double Jump
+        if (doubleJumpEffectTimer > 0) {
+            gc.setStroke(Color.web("#50E3C2"));
+            gc.setLineWidth(2.5);
+            gc.strokeOval(x - 8, y + height - 10, width + 16, 12);
+        }
+
+        // Hiệu ứng nhấp nháy i-frames
+        if (isInvincible() && dashTimer <= 0 && ((int) (invincibilityTimer * 20) % 2 == 0)) {
+            return;
+        }
+
+        // 1. Thân nhân vật
         gc.setFill(Color.web("#2980B9"));
         gc.fillRoundRect(x, y, width, height, 8, 8);
 
-        // Mặt và mắt xác định hướng quay
+        // Mặt và mắt
         gc.setFill(Color.web("#F5CBA7"));
         gc.fillRoundRect(x + 4, y + 4, width - 8, 22, 6, 6);
 
@@ -338,12 +464,12 @@ public class Player implements Combatable {
         gc.setFill(Color.WHITE);
         gc.fillRect(x + (width / 2) - 2, y + 26, 4, 24);
 
-        // Viền nhân vật
+        // Viền
         gc.setStroke(Color.web("#1B4F72"));
         gc.setLineWidth(1.5);
         gc.strokeRoundRect(x, y, width, height, 8, 8);
 
-        // 2. Vẽ thanh máu mini trên đầu
+        // 2. Thanh máu mini trên đầu
         double barWidth = width + 10.0;
         double barHeight = 6.0;
         double barX = x - 5.0;
@@ -360,142 +486,76 @@ public class Player implements Combatable {
         gc.setLineWidth(0.8);
         gc.strokeRect(barX, barY, barWidth, barHeight);
 
-        // 3. Vẽ đòn đánh nếu đang hoạt động
+        // 3. Tên chiêu thức vừa xuất chiêu trên đầu nhân vật
+        if (skillBannerTimer > 0 && !lastExecutedSkill.isEmpty()) {
+            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
+            gc.setFill(Color.web("#FFEAA7"));
+            gc.fillText(lastExecutedSkill, x - 18, y - 24);
+        }
+
+        // 4. Vẽ đòn đánh nếu đang hoạt động
         if (currentAttack != null && currentAttack.isActive()) {
             currentAttack.render(gc);
         }
     }
 
-    // --- Getters & Setters có kiểm tra ràng buộc (Encapsulation) ---
+    // --- Getters & Setters ---
 
-    public double getX() {
-        return x;
-    }
+    public double getX() { return x; }
+    public void setX(double x) { this.x = x; }
 
-    public void setX(double x) {
-        this.x = x;
-    }
+    public double getY() { return y; }
+    public void setY(double y) { this.y = y; }
 
-    public double getY() {
-        return y;
-    }
+    public double getVx() { return vx; }
+    public void setVx(double vx) { this.vx = vx; }
 
-    public void setY(double y) {
-        this.y = y;
-    }
+    public double getVy() { return vy; }
+    public void setVy(double vy) { this.vy = vy; }
 
-    public double getVx() {
-        return vx;
-    }
+    public double getWidth() { return width; }
+    public double getHeight() { return height; }
 
-    public void setVx(double vx) {
-        this.vx = vx;
-    }
+    public boolean isOnGround() { return onGround; }
+    public boolean isFacingRight() { return facingRight; }
+    public void setFacingRight(boolean facingRight) { this.facingRight = facingRight; }
 
-    public double getVy() {
-        return vy;
-    }
+    public double getHp() { return hp; }
+    public void setHp(double hp) { this.hp = Math.clamp(hp, 0.0, this.maxHp); }
 
-    public void setVy(double vy) {
-        this.vy = vy;
-    }
-
-    public double getWidth() {
-        return width;
-    }
-
-    public double getHeight() {
-        return height;
-    }
-
-    public boolean isOnGround() {
-        return onGround;
-    }
-
-    public boolean isFacingRight() {
-        return facingRight;
-    }
-
-    public void setFacingRight(boolean facingRight) {
-        this.facingRight = facingRight;
-    }
-
-    public double getHp() {
-        return hp;
-    }
-
-    public void setHp(double hp) {
-        // Ràng buộc nghiêm ngặt: 0 <= hp <= maxHp
-        this.hp = Math.clamp(hp, 0.0, this.maxHp);
-    }
-
-    public double getMaxHp() {
-        return maxHp;
-    }
-
+    public double getMaxHp() { return maxHp; }
     public void setMaxHp(double maxHp) {
-        if (maxHp <= 0) {
-            throw new IllegalArgumentException("Max HP phải lớn hơn 0");
-        }
+        if (maxHp <= 0) throw new IllegalArgumentException("Max HP phải lớn hơn 0");
         this.maxHp = maxHp;
-        if (this.hp > this.maxHp) {
-            this.hp = this.maxHp;
-        }
+        if (this.hp > this.maxHp) this.hp = this.maxHp;
     }
 
-    public double getAtk() {
-        return atk;
-    }
+    public double getEnergy() { return energy; }
+    public double getMaxEnergy() { return maxEnergy; }
 
-    public void setAtk(double atk) {
-        this.atk = Math.max(0.0, atk);
-    }
+    public double getAtk() { return atk; }
+    public void setAtk(double atk) { this.atk = Math.max(0.0, atk); }
 
-    public double getDef() {
-        return def;
-    }
+    public double getDef() { return def; }
+    public void setDef(double def) { this.def = Math.max(0.0, def); }
 
-    public void setDef(double def) {
-        this.def = Math.max(0.0, def);
-    }
+    public double getSpd() { return spd; }
+    public void setSpd(double spd) { this.spd = Math.max(0.0, spd); }
 
-    public double getSpd() {
-        return spd;
-    }
+    public int getLvl() { return lvl; }
+    public void setLvl(int lvl) { this.lvl = Math.max(1, lvl); }
 
-    public void setSpd(double spd) {
-        this.spd = Math.max(0.0, spd);
-    }
+    public double getExp() { return exp; }
+    public double getMaxExp() { return maxExp; }
 
-    public int getLvl() {
-        return lvl;
-    }
+    public boolean canDoubleJump() { return canDoubleJump; }
+    public double getCoyoteTimer() { return coyoteTimer; }
+    public double getJumpBufferTimer() { return jumpBufferTimer; }
 
-    public void setLvl(int lvl) {
-        this.lvl = Math.max(1, lvl);
-    }
+    public boolean isDashing() { return dashTimer > 0; }
+    public double getDashCooldownTimer() { return dashCooldownTimer; }
 
-    public double getExp() {
-        return exp;
-    }
-
-    public double getMaxExp() {
-        return maxExp;
-    }
-
-    public boolean canDoubleJump() {
-        return canDoubleJump;
-    }
-
-    public double getCoyoteTimer() {
-        return coyoteTimer;
-    }
-
-    public double getJumpBufferTimer() {
-        return jumpBufferTimer;
-    }
-
-    public Inventory getInventory() {
-        return inventory;
-    }
+    public Inventory getInventory() { return inventory; }
+    public AttackHitbox getCurrentAttack() { return currentAttack; }
+    public String getLastExecutedSkill() { return lastExecutedSkill; }
 }

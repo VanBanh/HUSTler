@@ -26,8 +26,7 @@ public abstract class EquipmentItem extends Item {
     }
 
     /**
-     * Ghi đè phương thức useItem: Trang bị hoặc gỡ bỏ trang bị.
-     * Trang bị không bị biến mất khỏi túi đồ khi sử dụng.
+     * Sử dụng trang bị: Bật/tắt trạng thái trang bị lên nhân vật.
      */
     @Override
     public boolean useItem(Player player) {
@@ -39,12 +38,9 @@ public abstract class EquipmentItem extends Item {
         } else {
             equip(player);
         }
-        return false; // Không xóa khỏi túi đồ
+        return false; // Trang bị được lưu giữ trong túi đồ để có thể tháo/mặc linh hoạt
     }
 
-    /**
-     * Mặc trang bị lên nhân vật, cộng dồn chỉ số.
-     */
     public void equip(Player player) {
         if (!equipped && player != null) {
             equipped = true;
@@ -56,9 +52,6 @@ public abstract class EquipmentItem extends Item {
         }
     }
 
-    /**
-     * Tháo trang bị khỏi nhân vật, trừ bớt chỉ số đã cộng dồn.
-     */
     public void unequip(Player player) {
         if (equipped && player != null) {
             equipped = false;
@@ -72,7 +65,6 @@ public abstract class EquipmentItem extends Item {
 
     @Override
     public void applyEffect(Player player) {
-        // Áp dụng trang bị
         equip(player);
     }
 

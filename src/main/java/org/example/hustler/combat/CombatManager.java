@@ -14,7 +14,7 @@ public final class CombatManager {
      * Tính toán lượng sát thương thực nhận sau khi giảm trừ qua phòng ngự.
      * Đảm bảo luôn gây tối thiểu 1 điểm sát thương nếu đòn đánh trúng đích.
      *
-     * @param rawDamage Sát thương gốc
+     * @param rawDamage Sát thương gốc của kỹ năng
      * @param targetDef Chỉ số phòng thủ của đối phương
      * @return Lượng sát thương thực tế
      */
@@ -32,22 +32,24 @@ public final class CombatManager {
      *
      * @param attack Đòn đánh đang hoạt động
      * @param target Mục tiêu bị tấn công
-     * @return true nếu mục tiêu bị trúng đòn thành công, false nếu trượt hoặc mục tiêu đang bất tử
+     * @return Lượng sát thương gây ra (> 0 nếu trúng đích, 0 nếu trượt hoặc mục tiêu đang bất tử)
      */
-    public static boolean resolveAttack(AttackHitbox attack, Combatable target) {
+    public static double resolveAttack(AttackHitbox attack, Combatable target) {
         if (attack == null || !attack.isActive() || target == null || !target.isAlive()) {
-            return false;
+            return 0.0;
         }
 
         if (target.isInvincible()) {
-            return false; // Đối phương đang trong khung thời gian bất tử (i-frames)
+            return 0.0; // Đối phương đang trong khung thời gian bất tử (i-frames)
         }
 
         if (attack.getBounds().intersects(target.getHitbox())) {
-            target.takeDamage(attack.getDamage(), attack.getKnockbackX(), attack.getKnockbackY());
-            return true;
+            double finalDamage = attack.getDamage();
+            target.takeDamage(finalDamage, attack.getKnockbackX(), attack.getKnockbackY());
+            attack.markHit();
+            return finalDamage;
         }
 
-        return false;
+        return 0.0;
     }
 }

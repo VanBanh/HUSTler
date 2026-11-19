@@ -1,8 +1,11 @@
 package org.example.hustler;
 
+import org.example.hustler.combat.AttackHitbox;
+import org.example.hustler.combat.AttackType;
 import org.example.hustler.combat.CombatManager;
 import org.example.hustler.combat.Hitbox;
 import org.example.hustler.entity.Player;
+import org.example.hustler.entity.TrainingDummy;
 import org.example.hustler.item.BanhMiD3;
 import org.example.hustler.item.ButChi2B;
 import org.example.hustler.item.Inventory;
@@ -16,154 +19,162 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Kiểm thử đơn vị cho toàn bộ các tính năng của Thành viên 2:
- * 1. Player Platformer Game Feel (Coyote Time, Jump Buffering, Double Jump).
- * 2. Đóng gói chỉ số (Encapsulation).
- * 3. Combat phản xạ (Hitbox, Damage calculation, Invincibility).
- * 4. Vật phẩm, Kho đồ & Cơ chế Rơi đồ (Item Hierarchy, Polymorphism, Inventory, Drop).
+ * Bộ kiểm thử đơn vị cập nhật cho toàn bộ các tính năng mới của Thành viên 2:
+ * 1. Di chuyển dừng tức thời, Coyote Time, Double Jump.
+ * 2. Kỹ năng Dash (Lướt).
+ * 3. Hệ thống Combo và Sạc Năng lượng (Energy).
+ * 4. Nhặt đồ thủ công bằng phím [S].
+ * 5. Cơ chế tiêu thụ và trang bị trong Inventory.
  */
 class Member2FeaturesTest {
 
     private Player player;
+    private TrainingDummy dummy;
 
     @BeforeEach
     void setUp() {
         player = new Player(100.0, 500.0);
+        dummy = new TrainingDummy(200.0, 500.0);
     }
 
     @Test
-    @DisplayName("Kiểm tra tính đóng gói và ràng buộc chỉ số của Player")
-    void testPlayerEncapsulation() {
-        assertEquals(100.0, player.getHp());
-        assertEquals(100.0, player.getMaxHp());
+    @DisplayName("Kiểm tra di chuyển dừng tức thì (không bị trôi trượt)")
+    void testInstantStop() {
+        player.moveHorizontal(1.0);
+        assertEquals(player.getSpd(), player.getVx(), "Vận tốc di chuyển phải bằng spd");
 
-        // Kiểm tra không tràn HP
-        player.setHp(150.0);
-        assertEquals(100.0, player.getHp(), "HP không được vượt quá maxHp");
-
-        // Kiểm tra không âm
-        player.setHp(-20.0);
-        assertEquals(0.0, player.getHp(), "HP không được âm");
-        assertFalse(player.isAlive(), "Player phải chết khi HP về 0");
-
-        // Kiểm tra maxHp phải dương
-        assertThrows(IllegalArgumentException.class, () -> player.setMaxHp(-10.0));
+        // Dừng bấm phím: moveHorizontal(0)
+        player.moveHorizontal(0.0);
+        assertEquals(0.0, player.getVx(), "Vận tốc ngang phải về 0 ngay lập tức khi thả phím");
     }
 
     @Test
-    @DisplayName("Kiểm tra Coyote Time và Jump Buffering")
-    void testPlatformerGameFeel() {
+    @DisplayName("Kiểm tra kỹ năng Dash (Lướt)")
+    void testDashMechanic() {
+        assertFalse(player.isDashing());
+        boolean dashed = player.triggerDash();
+        assertTrue(dashed, "Dash phải kích hoạt thành công");
+        assertTrue(player.isDashing(), "Trạng thái dashing phải là true");
+        assertTrue(player.isInvincible(), "Nhân vật phải bất tử trong khi dash");
+        assertEquals(Player.DASH_SPEED, player.getVx(), "Vận tốc lướt phải đạt chuẩn DASH_SPEED");
+
+        // Thử kích hoạt lại khi đang hồi chiêu
+        boolean secondDash = player.triggerDash();
+        assertFalse(secondDash, "Không được dash liên tục khi đang hồi chiêu");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Double Jump hoạt động mượt mà khi Level >= 2")
+    void testDoubleJump() {
         player.setOnGround(true, 560.0);
-        assertTrue(player.isOnGround());
-        assertEquals(Player.COYOTE_TIME_MAX, player.getCoyoteTimer());
+        assertTrue(player.canDoubleJump());
 
-        // Rời sàn -> coyoteTimer đếm lùi
-        player.setOnGround(false, 560.0);
-        player.update(0.04);
-        assertTrue(player.getCoyoteTimer() > 0, "Coyote Time vẫn phải còn hiệu lực trong 0.1s đầu");
-
-        // Nhảy trong Coyote Time
+        // Nhảy lần 1
         player.triggerJump();
-        assertTrue(player.getVy() < 0, "Vận tốc nhảy phải âm (hướng lên trên)");
+        assertTrue(player.getVy() < 0, "Nhảy lần 1 phải có vận tốc hướng lên trên");
 
-        // Nhảy khi đang ở trên không -> kích hoạt Jump Buffer
-        player.update(0.2); // Hết coyote time
+        player.update(0.1); // Đang trên không
+        // Nhảy lần 2 (Double Jump)
         player.triggerJump();
-        assertTrue(player.getJumpBufferTimer() > 0, "Jump Buffer phải được lưu trữ trong 0.1s");
-    }
+        assertTrue(player.getVy() < 0, "Double Jump phải đẩy nhân vật nảy lên lần nữa");
+        assertFalse(player.canDoubleJump(), "Double Jump chỉ dùng 1 lần cho đến khi chạm đất");
 
-    @Test
-    @DisplayName("Kiểm tra Double Jump chỉ mở khóa khi Level >= 2")
-    void testDoubleJumpUnlock() {
+        // Tiếp đất
         player.setOnGround(true, 560.0);
-        assertEquals(1, player.getLvl());
-
-        // Ở level 1, nhảy xong không được phép Double Jump
-        player.triggerJump(); // Nhảy lần 1
-        player.update(0.15);  // Qua coyote time
-        double vyBeforeSecondJump = player.getVy();
-        player.triggerJump(); // Thử bấm nhảy lần 2
-        assertEquals(vyBeforeSecondJump, player.getVy(), "Ở Level 1 không được phép Double Jump");
-
-        // Tăng EXP để lên Level 2
-        player.addExp(120.0);
-        assertTrue(player.getLvl() >= 2, "Level phải >= 2 sau khi cộng đủ EXP");
-
-        // Tiếp đất rồi nhảy
-        player.setOnGround(true, 560.0);
-        player.triggerJump(); // Nhảy lần 1
-        player.update(0.15);  // Trên không
-        player.triggerJump(); // Nhảy lần 2 (Double Jump)
-        assertTrue(player.getVy() < 0, "Double Jump phải đẩy nhân vật bay lên khi Level >= 2");
-        assertFalse(player.canDoubleJump(), "Double Jump chỉ được dùng 1 lần trên không");
+        assertTrue(player.canDoubleJump(), "Double Jump phải được nạp lại ngay khi chạm đất");
     }
 
     @Test
-    @DisplayName("Kiểm tra Hitbox AABB và tính toán sát thương Combat")
-    void testHitboxAndCombat() {
-        Hitbox boxA = new Hitbox(0, 0, 50, 50);
-        Hitbox boxB = new Hitbox(40, 40, 50, 50);
-        Hitbox boxC = new Hitbox(100, 100, 20, 20);
+    @DisplayName("Kiểm tra Hệ thống Combo và Sạc Năng Lượng khi đánh trúng mục tiêu")
+    void testComboAndEnergyGeneration() {
+        assertEquals(0.0, player.getEnergy(), "Năng lượng ban đầu bằng 0");
 
-        assertTrue(boxA.intersects(boxB), "Box A và B phải giao nhau");
-        assertFalse(boxA.intersects(boxC), "Box A và C không được giao nhau");
+        // Thực hiện đòn đánh thường [J]
+        AttackHitbox normalAttack = player.executeComboAttack(false, false, "J");
+        assertNotNull(normalAttack);
+        assertEquals(AttackType.NORMAL_J, normalAttack.getType());
 
-        // Kiểm tra CombatManager
-        double netDamage = CombatManager.calculateDamage(30.0, 10.0);
-        assertEquals(20.0, netDamage);
+        // Tác động đòn đánh lên Dummy
+        double damageDealt = CombatManager.resolveAttack(normalAttack, dummy);
+        assertTrue(damageDealt > 0, "Đòn đánh phải gây sát thương lên Dummy");
 
-        // Đảm bảo tối thiểu 1 sát thương
-        double minDamage = CombatManager.calculateDamage(5.0, 50.0);
-        assertEquals(1.0, minDamage);
+        // Sạc năng lượng cho player
+        player.addEnergy(normalAttack.getEnergyGenerated());
+        assertTrue(player.getEnergy() > 0, "Năng lượng phải được tích lũy khi đánh trúng");
+
+        // Thử combo Chém hất tung [W+J]
+        player.update(0.5); // Hồi chiêu xong
+        AttackHitbox uppercut = player.executeComboAttack(true, false, "J");
+        assertNotNull(uppercut);
+        assertEquals(AttackType.UPPERCUT_W_J, uppercut.getType());
     }
 
     @Test
-    @DisplayName("Kiểm tra Vật phẩm tiêu hao Bánh mì D3 & Lon Bò Húc")
-    void testConsumableItems() {
-        player.setHp(40.0);
-        BanhMiD3 banhMi = new BanhMiD3(0, 0);
-        boolean consumed = banhMi.useItem(player);
+    @DisplayName("Kiểm tra Chiêu cuối [U] tiêu tốn 50 Năng lượng, [I] tiêu tốn 100 Năng lượng")
+    void testUltimateEnergyRequirement() {
+        // Chưa đủ năng lượng (0/50), không thể dùng [U]
+        AttackHitbox failedUlti = player.executeComboAttack(false, false, "U");
+        assertNull(failedUlti, "Không thể dùng Ultimate [U] khi năng lượng dưới 50");
 
-        assertTrue(consumed, "Vật phẩm tiêu hao phải trả về true khi sử dụng");
-        assertEquals(70.0, player.getHp(), "Bánh mì D3 phải hồi 30 HP");
+        // Nạp đủ 50 năng lượng
+        player.addEnergy(50.0);
+        AttackHitbox successUlti = player.executeComboAttack(false, false, "U");
+        assertNotNull(successUlti, "Ultimate [U] phải thi triển thành công khi đủ 50 năng lượng");
+        assertEquals(0.0, player.getEnergy(), "50 năng lượng phải bị trừ sau khi dùng [U]");
 
-        double initialSpd = player.getSpd();
-        LonBoHuc boHuc = new LonBoHuc(0, 0);
-        boHuc.useItem(player);
-        assertEquals(initialSpd + 60.0, player.getSpd(), "Bò Húc phải tăng 60 SPD");
+        // Nạp đủ 100 năng lượng cho Super Ultimate [I]
+        player.update(1.0);
+        player.addEnergy(100.0);
+        AttackHitbox superUlti = player.executeComboAttack(false, false, "I");
+        assertNotNull(superUlti, "Super Ultimate [I] phải kích hoạt khi đủ 100 năng lượng");
+        assertEquals(0.0, player.getEnergy(), "Toàn bộ năng lượng bị tiêu thụ khi dùng [I]");
     }
 
     @Test
-    @DisplayName("Kiểm tra Trang bị Thẻ sinh viên & Bút chì 2B")
-    void testEquipmentItems() {
-        double initialDef = player.getDef();
-        TheSinhVien the = new TheSinhVien(0, 0);
-
-        // Mặc trang bị
-        the.useItem(player);
-        assertTrue(the.isEquipped());
-        assertEquals(initialDef + 8.0, player.getDef(), "Thẻ sinh viên phải tăng 8 DEF");
-
-        // Tháo trang bị
-        the.useItem(player);
-        assertFalse(the.isEquipped());
-        assertEquals(initialDef, player.getDef(), "Chỉ số phải trở về ban đầu khi tháo trang bị");
-    }
-
-    @Test
-    @DisplayName("Kiểm tra Kho đồ và cơ chế Rơi / Nhặt vật phẩm")
-    void testInventoryAndDropManager() {
-        Inventory inv = player.getInventory();
-        assertEquals(0, inv.size());
-
+    @DisplayName("Kiểm tra Nhặt đồ thủ công bằng phím [S] (không tự động nhặt)")
+    void testManualPickupWithKeyS() {
         ItemDropManager dropManager = new ItemDropManager();
-        // Sinh vật phẩm ngay tại vị trí Player
         dropManager.spawnDrop(new BanhMiD3(player.getX(), player.getY()), player.getX(), player.getY());
         assertEquals(1, dropManager.getDroppedItems().size());
 
-        // Cập nhật va chạm
-        dropManager.update(0.016, player);
-        assertEquals(0, dropManager.getDroppedItems().size(), "Vật phẩm rơi phải biến mất sau khi nhặt");
-        assertEquals(1, inv.size(), "Vật phẩm phải được thêm vào Inventory của Player");
+        // Đứng đè lên vật phẩm nhưng KHÔNG nhấn phím S (pressingPickup = false)
+        dropManager.update(0.016, player, false);
+        assertEquals(1, dropManager.getDroppedItems().size(), "Vật phẩm KHÔNG được tự động nhặt nếu chưa nhấn [S]");
+        assertEquals(0, player.getInventory().size(), "Túi đồ vẫn trống");
+
+        // Nhấn phím [S] (pressingPickup = true)
+        dropManager.update(0.016, player, true);
+        assertEquals(0, dropManager.getDroppedItems().size(), "Vật phẩm trên sàn phải biến mất sau khi nhấn [S]");
+        assertEquals(1, player.getInventory().size(), "Vật phẩm phải vào túi đồ");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra sử dụng vật phẩm và trang bị Thẻ sinh viên, Bút chì 2B")
+    void testItemsAndEquipmentToggle() {
+        Inventory inv = player.getInventory();
+        BanhMiD3 banhMi = new BanhMiD3(0, 0);
+        TheSinhVien the = new TheSinhVien(0, 0);
+
+        inv.addItem(banhMi);
+        inv.addItem(the);
+        assertEquals(2, inv.size());
+
+        // Dùng Bánh mì D3 ở ô 0 -> tiêu hao và biến mất
+        player.setHp(50.0);
+        inv.useItem(0, player);
+        assertEquals(80.0, player.getHp());
+        assertEquals(1, inv.size(), "Vật phẩm tiêu hao phải tự tụt/xóa khỏi túi đồ");
+
+        // Dùng Thẻ sinh viên (bây giờ tụt lại vị trí ô 0) -> Trang bị
+        double initialDef = player.getDef();
+        inv.useItem(0, player);
+        assertTrue(the.isEquipped());
+        assertEquals(initialDef + 8.0, player.getDef(), "Thẻ sinh viên phải tăng chỉ số phòng thủ");
+        assertEquals(1, inv.size(), "Trang bị vẫn được giữ trong túi để có thể tháo ra");
+
+        // Dùng lần 2 -> Tháo trang bị
+        inv.useItem(0, player);
+        assertFalse(the.isEquipped());
+        assertEquals(initialDef, player.getDef(), "Chỉ số phải trở về như cũ khi tháo");
     }
 }

@@ -4,30 +4,33 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * Quản lý vùng đòn đánh tức thời (Attack Hitbox), sát thương và lực đẩy lùi
- * phát sinh trong một khoảng thời gian hữu hạn (duration).
+ * Quản lý vùng đòn đánh tức thời (Attack Hitbox), sát thương, lực đẩy lùi
+ * và lượng năng lượng sạc được theo loại chiêu thức (AttackType).
  */
 public class AttackHitbox {
 
+    private final AttackType type;
     private Hitbox bounds;
     private final double damage;
+    private final double energyGenerated;
     private final double knockbackX;
     private final double knockbackY;
     private double remainingDuration;
     private boolean active;
+    private boolean hasHitTarget;
 
-    public AttackHitbox(Hitbox bounds, double damage, double knockbackX, double knockbackY, double duration) {
+    public AttackHitbox(AttackType type, Hitbox bounds, double damageBonus, boolean facingRight) {
+        this.type = type;
         this.bounds = bounds;
-        this.damage = damage;
-        this.knockbackX = knockbackX;
-        this.knockbackY = knockbackY;
-        this.remainingDuration = duration;
+        this.damage = type.getDamage() + damageBonus;
+        this.energyGenerated = type.getEnergyGenerated();
+        this.knockbackX = facingRight ? type.getKnockbackX() : -type.getKnockbackX();
+        this.knockbackY = type.getKnockbackY();
+        this.remainingDuration = type.getActiveDuration();
         this.active = true;
+        this.hasHitTarget = false;
     }
 
-    /**
-     * Cập nhật thời gian tồn tại của vùng ra đòn theo delta-time.
-     */
     public void update(double deltaTime) {
         if (!active) {
             return;
@@ -38,22 +41,45 @@ public class AttackHitbox {
         }
     }
 
-    /**
-     * Cập nhật vị trí vùng đánh theo vị trí mới của chủ thể ra đòn.
-     */
-    public void updatePosition(double x, double y) {
-        this.bounds = new Hitbox(x, y, bounds.width(), bounds.height());
-    }
-
     public void render(GraphicsContext gc) {
         if (!active || bounds == null) {
             return;
         }
-        gc.setFill(Color.color(1.0, 0.2, 0.2, 0.4));
-        gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        gc.setStroke(Color.RED);
-        gc.setLineWidth(1.5);
-        gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+
+        // Đổi màu sắc hiển thị theo đẳng cấp chiêu thức
+        if (type.isSuperUltimate()) {
+            // Chiêu cuối tối thượng: Vàng hoàng kim & Tím sấm sét
+            gc.setFill(Color.color(0.9, 0.2, 1.0, 0.45));
+            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            gc.setStroke(Color.web("#F1C40F"));
+            gc.setLineWidth(3.0);
+            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        } else if (type.isUltimate()) {
+            // Chiêu cuối thường: Xanh Cyan phát sáng
+            gc.setFill(Color.color(0.0, 0.8, 1.0, 0.40));
+            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            gc.setStroke(Color.web("#00E5FF"));
+            gc.setLineWidth(2.5);
+            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        } else if (type == AttackType.HEAVY_K || type == AttackType.AERIAL_SLAM_W_K || type == AttackType.GROUND_QUAKE_S_K) {
+            // Đòn mạnh: Cam lửa rực cháy
+            gc.setFill(Color.color(1.0, 0.45, 0.0, 0.40));
+            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            gc.setStroke(Color.web("#FF6F00"));
+            gc.setLineWidth(2.0);
+            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        } else {
+            // Đòn thường / combo thường: Đỏ chiến đấu
+            gc.setFill(Color.color(1.0, 0.15, 0.15, 0.35));
+            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            gc.setStroke(Color.web("#E53935"));
+            gc.setLineWidth(1.8);
+            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        }
+    }
+
+    public AttackType getType() {
+        return type;
     }
 
     public Hitbox getBounds() {
@@ -62,6 +88,10 @@ public class AttackHitbox {
 
     public double getDamage() {
         return damage;
+    }
+
+    public double getEnergyGenerated() {
+        return energyGenerated;
     }
 
     public double getKnockbackX() {
@@ -78,5 +108,13 @@ public class AttackHitbox {
 
     public void deactivate() {
         this.active = false;
+    }
+
+    public boolean hasHitTarget() {
+        return hasHitTarget;
+    }
+
+    public void markHit() {
+        this.hasHitTarget = true;
     }
 }
