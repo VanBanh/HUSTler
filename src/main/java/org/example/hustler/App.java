@@ -154,12 +154,23 @@ public class App extends Application {
             }
 
             // 4. Phím Di Chuyển W / UP (BẤM SAU để tung combo hướng lên):
-            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó (cửa sổ combo đang mở):
+            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó hoặc đang giữ:
             //   -> Kích hoạt Combo Hướng Lên ([U+W] Thiên Trụ Khí, [J+W] Hất tung...) và TUYỆT ĐỐI KHÔNG NHẢY!
             // - Nếu không trong chuỗi combo: Nhảy bình thường!
             if (code == KeyCode.W || code == KeyCode.UP) {
-                if (player.canBranchCombo()) {
-                    player.executeComboAttack(true, false, player.getLastBaseActionKey());
+                boolean uActive = activeKeys.contains(KeyCode.U) || (now - lastUPressedTime < 750) || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean jActive = activeKeys.contains(KeyCode.J) || (now - lastJPressedTime < 750) || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean kActive = activeKeys.contains(KeyCode.K) || (now - lastKPressedTime < 750) || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean iActive = activeKeys.contains(KeyCode.I) || (now - lastIPressedTime < 750) || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
+
+                if (uActive) {
+                    player.executeComboAttack(true, false, "U");
+                } else if (jActive) {
+                    player.executeComboAttack(true, false, "J");
+                } else if (kActive) {
+                    player.executeComboAttack(true, false, "K");
+                } else if (iActive) {
+                    player.executeComboAttack(true, false, "I");
                 } else {
                     player.triggerJump();
                 }
@@ -168,11 +179,22 @@ public class App extends Application {
             }
 
             // 5. Phím Di Chuyển S / DOWN (BẤM SAU để tung combo hướng xuống):
-            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó (cửa sổ combo đang mở):
+            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó hoặc đang giữ:
             //   -> Kích hoạt Combo Hướng Xuống ([U+S] Hải Triều, [J+S] Quét chân...) và KHÔNG NHẶT ĐỒ!
             if (code == KeyCode.S || code == KeyCode.DOWN) {
-                if (player.canBranchCombo()) {
-                    player.executeComboAttack(false, true, player.getLastBaseActionKey());
+                boolean uActive = activeKeys.contains(KeyCode.U) || (now - lastUPressedTime < 750) || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean jActive = activeKeys.contains(KeyCode.J) || (now - lastJPressedTime < 750) || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean kActive = activeKeys.contains(KeyCode.K) || (now - lastKPressedTime < 750) || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
+                boolean iActive = activeKeys.contains(KeyCode.I) || (now - lastIPressedTime < 750) || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
+
+                if (uActive) {
+                    player.executeComboAttack(false, true, "U");
+                } else if (jActive) {
+                    player.executeComboAttack(false, true, "J");
+                } else if (kActive) {
+                    player.executeComboAttack(false, true, "K");
+                } else if (iActive) {
+                    player.executeComboAttack(false, true, "I");
                 }
             }
 

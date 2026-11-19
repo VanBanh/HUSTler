@@ -320,7 +320,7 @@ public class Player implements Combatable {
         }
 
         boolean isDirectional = upHeld || downHeld;
-        boolean isBranching = isDirectional && comboBranchTimer > 0 && actionKey.equalsIgnoreCase(lastBaseActionKey);
+        boolean isBranching = isDirectional && (comboBranchTimer > 0 || (currentAttack != null && currentAttack.isActive()));
 
         // Nếu đang hồi chiêu và KHÔNG PHẢI trong cửa sổ biến chuyển combo thì từ chối
         if (attackCooldownTimer > 0 && !isBranching) {
@@ -382,9 +382,10 @@ public class Player implements Combatable {
 
         // Quản lý cửa sổ biến chuyển combo (Branching)
         if (isDirectional) {
-            comboBranchTimer = 0.0; // Đã tung chiêu combo có hướng -> đóng cửa sổ nhánh
+            comboBranchTimer = 0.0;  // Đã tung chiêu combo có hướng -> đóng cửa sổ nhánh
+            lastBaseActionKey = "";  // Xóa key đệm để hoàn thành chuỗi combo
         } else {
-            comboBranchTimer = 0.35; // Mở cửa sổ 350ms cho phép bấm tiếp phím di chuyển W/S để tung combo
+            comboBranchTimer = 0.85; // Mở cửa sổ 850ms cho phép bấm tiếp phím di chuyển W/S để tung combo
             lastBaseActionKey = actionKey;
         }
 
@@ -413,7 +414,7 @@ public class Player implements Combatable {
     }
 
     public boolean canBranchCombo() {
-        return comboBranchTimer > 0 && lastBaseActionKey != null && !lastBaseActionKey.isEmpty();
+        return (comboBranchTimer > 0 || (currentAttack != null && currentAttack.isActive())) && lastBaseActionKey != null && !lastBaseActionKey.isEmpty();
     }
 
     public String getLastBaseActionKey() {
