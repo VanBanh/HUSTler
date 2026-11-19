@@ -69,6 +69,34 @@ class Member2FeaturesTest {
     }
 
     @Test
+    @DisplayName("Kiểm tra Cơ chế Combo: Bấm U/I/J/K trước rồi bấm phím di chuyển W/S sau để tung combo")
+    void testPressAttackKeyFirstThenDirectionForCombo() {
+        // 1. Test [U] trước rồi [W] sau -> Thiên Trụ Khí
+        AttackHitbox initialU = player.executeComboAttack(false, false, "U");
+        assertNotNull(initialU);
+        assertEquals(AttackType.ULTIMATE_U, initialU.getType());
+        assertTrue(player.canBranchCombo(), "Phải mở cửa sổ đệm cho phép bấm tiếp phím di chuyển");
+
+        // Bấm tiếp phím W trong cửa sổ đệm
+        AttackHitbox comboUW = player.executeComboAttack(true, false, player.getLastBaseActionKey());
+        assertNotNull(comboUW, "Phải biến chuyển thành công thành combo");
+        assertEquals(AttackType.HEAVEN_PILLAR_W_U, comboUW.getType(), "Đòn đánh phải là Thiên Trụ Khí");
+        assertFalse(player.canBranchCombo(), "Cửa sổ đệm đã được tiêu thụ");
+
+        // 2. Chờ hồi chiêu xong để test [J] trước rồi [S] sau -> Chém quét chân
+        player.update(1.5);
+        AttackHitbox initialJ = player.executeComboAttack(false, false, "J");
+        assertNotNull(initialJ);
+        assertEquals(AttackType.NORMAL_J, initialJ.getType());
+        assertTrue(player.canBranchCombo());
+
+        // Bấm tiếp phím S trong cửa sổ đệm
+        AttackHitbox comboJS = player.executeComboAttack(false, true, player.getLastBaseActionKey());
+        assertNotNull(comboJS);
+        assertEquals(AttackType.LOW_SWEEP_S_J, comboJS.getType(), "Đòn đánh phải là Chém quét chân");
+    }
+
+    @Test
     @DisplayName("Kiểm tra Siêu Chiêu Cuối [I] bắt buộc đủ 100% Năng lượng")
     void testSuperUltimateIRequiresFullEnergy() {
         // Năng lượng < 100 -> không thể dùng [I]

@@ -111,6 +111,8 @@ public class Player implements Combatable {
     private AttackHitbox currentAttack;
     private String lastExecutedSkill;
     private double skillBannerTimer;
+    private double comboBranchTimer;
+    private String lastBaseActionKey = "";
 
     // --- Kho đồ ---
     private final Inventory inventory;
@@ -170,6 +172,7 @@ public class Player implements Combatable {
         if (doubleJumpEffectTimer > 0) doubleJumpEffectTimer -= deltaTime;
         if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
         if (dashBurstTimer > 0) dashBurstTimer -= deltaTime;
+        if (comboBranchTimer > 0) comboBranchTimer -= deltaTime;
 
         // 2. Cập nhật Dash
         if (dashTimer > 0) {
@@ -307,10 +310,20 @@ public class Player implements Combatable {
     /**
      * Thực hiện đòn tấn công và tổ hợp combo.
      * <p>
-     * Hỗ trợ kích hoạt Thiên Trụ Khí [W+U] / [U+W] mượt mà với cột sáng năng lượng phóng thẳng đứng.
+     * Hỗ trợ chuẩn xác cơ chế: Bấm phím tấn công (U/I/J/K) TRƯỚC, rồi bấm phím di chuyển (W/S) SAU
+     * để biến chuyển (Branch/Morph) chiêu thức thành Combo uy lực ([U+W] Thiên Trụ Khí, [U+S] Hải Triều...).
+     * Đồng thời vẫn hỗ trợ giữ sẵn W/S rồi bấm U/I/J/K.
      */
     public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
-        if (attackCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
+        if (dashTimer > 0 || !isAlive()) {
+            return null;
+        }
+
+        boolean isDirectional = upHeld || downHeld;
+        boolean isBranching = isDirectional && comboBranchTimer > 0 && actionKey.equalsIgnoreCase(lastBaseActionKey);
+
+        // Nếu đang hồi chiêu và KHÔNG PHẢI trong cửa sổ biến chuyển combo thì từ chối
+        if (attackCooldownTimer > 0 && !isBranching) {
             return null;
         }
 
@@ -328,6 +341,7 @@ public class Player implements Combatable {
         } else if ("K".equalsIgnoreCase(actionKey)) {
             if (upHeld) {
                 chosenType = AttackType.AERIAL_SLAM_W_K;
+                vy = 300.0;
             } else if (downHeld) {
                 chosenType = AttackType.GROUND_QUAKE_S_K;
             } else {
@@ -336,20 +350,23 @@ public class Player implements Combatable {
         } else if ("U".equalsIgnoreCase(actionKey)) {
             // Nhóm phím U: KHÔNG CẦN TIÊU TỐN NỘI NĂNG! Dùng theo hồi chiêu, giúp sạc thêm năng lượng
             if (upHeld) {
-                chosenType = AttackType.HEAVEN_PILLAR_W_U; // Thiên Trụ Khí [W+U] hoặc [U+W]
+                chosenType = AttackType.HEAVEN_PILLAR_W_U; // Thiên Trụ Khí [U+W]
                 vy = -300.0; // Bật nhẹ người chơi lên không trung theo luồng khí
             } else if (downHeld) {
-                chosenType = AttackType.GROUND_WAVE_S_U;
+                chosenType = AttackType.GROUND_WAVE_S_U;   // Hải Triều Địa Chấn [U+S]
             } else {
-                chosenType = AttackType.ULTIMATE_U;
+                chosenType = AttackType.ULTIMATE_U;        // Sóng Xung Kích [U]
             }
         } else if ("I".equalsIgnoreCase(actionKey)) {
-            if (energy < 100.0) {
-                lastExecutedSkill = "Năng lượng chưa đầy 100% cho [I]!";
-                skillBannerTimer = 0.8;
-                return null;
+            // Chiêu I: Nếu là nhánh biến chiêu từ I thì năng lượng đã trừ ở lần bấm đầu
+            if (!isBranching) {
+                if (energy < 100.0) {
+                    lastExecutedSkill = "Năng lượng chưa đầy 100% cho [I]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy = 0.0;
             }
-            energy = 0.0;
             if (upHeld) {
                 chosenType = AttackType.SUPER_AERIAL_W_I;
             } else if (downHeld) {
@@ -361,6 +378,14 @@ public class Player implements Combatable {
 
         if (chosenType == null) {
             return null;
+        }
+
+        // Quản lý cửa sổ biến chuyển combo (Branching)
+        if (isDirectional) {
+            comboBranchTimer = 0.0; // Đã tung chiêu combo có hướng -> đóng cửa sổ nhánh
+        } else {
+            comboBranchTimer = 0.35; // Mở cửa sổ 350ms cho phép bấm tiếp phím di chuyển W/S để tung combo
+            lastBaseActionKey = actionKey;
         }
 
         attackCooldownTimer = chosenType.getCooldown();
@@ -385,6 +410,18 @@ public class Player implements Combatable {
 
         currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
         return currentAttack;
+    }
+
+    public boolean canBranchCombo() {
+        return comboBranchTimer > 0 && lastBaseActionKey != null && !lastBaseActionKey.isEmpty();
+    }
+
+    public String getLastBaseActionKey() {
+        return lastBaseActionKey;
+    }
+
+    public boolean isAttacking() {
+        return currentAttack != null && currentAttack.isActive();
     }
 
     // --- Cài đặt Interface Combatable & Tích Lũy Năng Lượng ---

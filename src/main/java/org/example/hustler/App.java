@@ -91,7 +91,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Combo Đa Hướng [W+U]/[U+W] & Dash Siêu Cấp");
+        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Combo: [U/I/J/K] Trước + Phím Di Chuyển [W/S] Sau");
 
         Canvas canvas = new Canvas(LOGIC_WIDTH, LOGIC_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
@@ -125,9 +125,6 @@ public class App extends Application {
             if (code == KeyCode.K) lastKPressedTime = now;
             if (code == KeyCode.I) lastIPressedTime = now;
 
-            boolean upActive = activeKeys.contains(KeyCode.W) || activeKeys.contains(KeyCode.UP) || (now - lastWPressedTime < 220);
-            boolean downActive = activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN) || (now - lastSPressedTime < 220);
-
             // 1. Phím [E]: Tương tác với NPC
             if (code == KeyCode.E) {
                 if (teacher.isPlayerInRange(player)) {
@@ -140,60 +137,43 @@ public class App extends Application {
                 player.triggerDash();
             }
 
-            // 3. Phím U (Kỹ năng đặc biệt tự do) & Hỗ trợ cả hai chiều [W+U] lẫn [U+W]
+            // 3. Phím Hành Động Tấn Công: U, I, J, K (BẤM TRƯỚC)
+            // Nếu người chơi đang giữ sẵn W/S thì tung chiêu combo ngay;
+            // Nếu không giữ W/S thì tung chiêu cơ bản và mở cửa sổ đệm chờ nút di chuyển tiếp theo!
+            boolean upHeld = activeKeys.contains(KeyCode.W) || activeKeys.contains(KeyCode.UP);
+            boolean downHeld = activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN);
+
             if (code == KeyCode.U) {
-                player.executeComboAttack(upActive, downActive, "U");
+                player.executeComboAttack(upHeld, downHeld, "U");
+            } else if (code == KeyCode.J) {
+                player.executeComboAttack(upHeld, downHeld, "J");
+            } else if (code == KeyCode.K) {
+                player.executeComboAttack(upHeld, downHeld, "K");
+            } else if (code == KeyCode.I) {
+                player.executeComboAttack(upHeld, downHeld, "I");
             }
 
-            // 4. Khi bấm phím W: Kiểm tra xem có đang bấm cùng tổ hợp chiêu hay không
+            // 4. Phím Di Chuyển W / UP (BẤM SAU để tung combo hướng lên):
+            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó (cửa sổ combo đang mở):
+            //   -> Kích hoạt Combo Hướng Lên ([U+W] Thiên Trụ Khí, [J+W] Hất tung...) và TUYỆT ĐỐI KHÔNG NHẢY!
+            // - Nếu không trong chuỗi combo: Nhảy bình thường!
             if (code == KeyCode.W || code == KeyCode.UP) {
-                boolean uActive = activeKeys.contains(KeyCode.U) || (now - lastUPressedTime < 220);
-                boolean jActive = activeKeys.contains(KeyCode.J) || (now - lastJPressedTime < 220);
-                boolean kActive = activeKeys.contains(KeyCode.K) || (now - lastKPressedTime < 220);
-                boolean iActive = activeKeys.contains(KeyCode.I) || (now - lastIPressedTime < 220);
-
-                if (uActive) {
-                    // Kích hoạt Combo [U+W] hoặc [W+U]: Thiên Trụ Khí
-                    player.executeComboAttack(true, false, "U");
-                } else if (jActive) {
-                    player.executeComboAttack(true, false, "J"); // [J+W] Chém hất tung
-                } else if (kActive) {
-                    player.executeComboAttack(true, false, "K"); // [K+W] Bổ củi
-                } else if (iActive) {
-                    player.executeComboAttack(true, false, "I"); // [I+W] Thiên Thạch
+                if (player.canBranchCombo()) {
+                    player.executeComboAttack(true, false, player.getLastBaseActionKey());
                 } else {
-                    // Nếu không bấm cùng phím chiêu thức nào thì nhảy bình thường
                     player.triggerJump();
                 }
             } else if (code == KeyCode.SPACE) {
                 player.triggerJump();
             }
 
-            // 5. Khi bấm phím S: Kiểm tra xem có đang bấm cùng tổ hợp chiêu hay không
+            // 5. Phím Di Chuyển S / DOWN (BẤM SAU để tung combo hướng xuống):
+            // - Nếu vừa bấm phím tấn công U/I/J/K trước đó (cửa sổ combo đang mở):
+            //   -> Kích hoạt Combo Hướng Xuống ([U+S] Hải Triều, [J+S] Quét chân...) và KHÔNG NHẶT ĐỒ!
             if (code == KeyCode.S || code == KeyCode.DOWN) {
-                boolean uActive = activeKeys.contains(KeyCode.U) || (now - lastUPressedTime < 220);
-                boolean jActive = activeKeys.contains(KeyCode.J) || (now - lastJPressedTime < 220);
-                boolean kActive = activeKeys.contains(KeyCode.K) || (now - lastKPressedTime < 220);
-                boolean iActive = activeKeys.contains(KeyCode.I) || (now - lastIPressedTime < 220);
-
-                if (uActive) {
-                    player.executeComboAttack(false, true, "U"); // [S+U] Hải Triều Địa Chấn
-                } else if (jActive) {
-                    player.executeComboAttack(false, true, "J"); // [S+J] Quét chân
-                } else if (kActive) {
-                    player.executeComboAttack(false, true, "K"); // [S+K] Địa chấn
-                } else if (iActive) {
-                    player.executeComboAttack(false, true, "I"); // [S+I] Kết giới
+                if (player.canBranchCombo()) {
+                    player.executeComboAttack(false, true, player.getLastBaseActionKey());
                 }
-            }
-
-            // 6. Phím J, K, I
-            if (code == KeyCode.J) {
-                player.executeComboAttack(upActive, downActive, "J");
-            } else if (code == KeyCode.K) {
-                player.executeComboAttack(upActive, downActive, "K");
-            } else if (code == KeyCode.I) {
-                player.executeComboAttack(upActive, downActive, "I");
             }
 
             // 7. Phím dùng đồ trong túi (1..6)
@@ -317,8 +297,8 @@ public class App extends Application {
             }
         }
 
-        // 5. Nhặt đồ thủ công bằng [S]
-        boolean pressingPickup = activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN);
+        // 5. Nhặt đồ thủ công bằng [S] (chỉ nhặt khi nhấn S và KHÔNG đang thực hiện đòn đánh/combo)
+        boolean pressingPickup = (activeKeys.contains(KeyCode.S) || activeKeys.contains(KeyCode.DOWN)) && !player.isAttacking() && !player.canBranchCombo();
         dropManager.update(deltaTime, player, pressingPickup);
 
         // 6. Cập nhật chữ sát thương bay
@@ -462,14 +442,14 @@ public class App extends Application {
         String dash = player.getDashCooldownTimer() <= 0 ? "SẴN SÀNG" : String.format("%.1fs", player.getDashCooldownTimer());
         String superUlti = player.getEnergy() >= 100 ? "SUPER ULTI [I] ĐÃ SẴN SÀNG!" : "Sạc năng lượng bằng [J][K][U]";
 
-        gc.fillText("Dash [L]: " + dash + "   |   Combo [W+U]/[U+W]: Thiên Trụ Khí", 40, 148);
+        gc.fillText("Dash [L]: " + dash + "   |   Combo: Bấm [U/I/J/K] trước rồi bấm [W]/[S]", 40, 148);
         gc.setFill(player.getEnergy() >= 100 ? Color.web("#F1C40F") : Color.web("#888899"));
         gc.fillText(superUlti, 40, 172);
 
         // 5. THANH HƯỚNG DẪN ĐIỀU KHIỂN & COMBO
         gc.setFill(Color.web("#9999AA"));
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 12));
-        gc.fillText("Phím: [A][D] Đi | [SPACE] Nhảy | [E] Nói chuyện | [S] Nhặt đồ | [L] Dash | [J] Thường | [K] Mạnh | [U] Sóng Xung Kích | [U+W] Thiên Trụ Khí | [I] Siêu Chiêu (100% NL)", 16, 615);
+        gc.fillText("Phím: [A][D] Đi | [SPACE] Nhảy | [E] Nói chuyện | [S] Nhặt đồ | [L] Dash | [J] Thường | [K] Mạnh | [U] Kỹ năng | [I] Siêu Chiêu | COMBO: Bấm [U/I/J/K] trước rồi bấm [W](Lên)/[S](Xuống)", 16, 615);
 
         // 6. TÚI ĐỒ (INVENTORY)
         renderInventoryHUD(gc);
