@@ -17,11 +17,10 @@ import java.util.List;
 /**
  * Lớp điều khiển nhân vật chính (Player Controller) trong HUSTler.
  * <p>
- * Nâng cấp đặc sắc:
- * 1. Hoạt ảnh Dash (Lướt) hiệu ứng bóng mờ đa tầng (Phantom Afterimages), vệt xé gió sonic và vòng sóng xung kích.
- * 2. Chiêu thức [U] (và combo [W+U], [S+U]) KHÔNG CẦN TIÊU TỐN NỘI NĂNG (dùng tự do theo hồi chiêu và giúp sạc năng lượng).
- * 3. Chỉ Siêu Chiêu Cuối [I] mới yêu cầu 100% Năng lượng tối thượng.
- * 4. Tương tác mượt mà với NPC và vật thể thông qua giao diện Interactable.
+ * Tính năng nổi bật:
+ * 1. Hoạt ảnh Dash bóng mờ (Phantom Afterimages) xé gió tốc độ cao.
+ * 2. Chiêu [U] và các combo [W+U] / [U+W] KHÔNG CẦN TIÊU TỐN NỘI NĂNG (sử dụng mượt mà bất kể thứ tự bấm phím).
+ * 3. Hỗ trợ đầy đủ tổ hợp chiêu thức đa hướng [W/S] + [J/K/U/I].
  */
 public class Player implements Combatable {
 
@@ -85,7 +84,6 @@ public class Player implements Combatable {
             if (life <= 0) return;
             double alpha = Math.max(0.0, life / maxLife);
 
-            // Vẽ bóng mờ màu xanh Neon phát quang
             gc.setFill(Color.color(0.0, 0.85, 1.0, alpha * 0.40));
             gc.fillRoundRect(x, y, width, height, 8, 8);
 
@@ -158,9 +156,6 @@ public class Player implements Combatable {
         this.inventory = new Inventory();
     }
 
-    /**
-     * Vòng lặp cập nhật trạng thái nhân vật theo thời gian thực (Delta-Time).
-     */
     public void update(double deltaTime) {
         if (!isAlive()) {
             return;
@@ -176,14 +171,13 @@ public class Player implements Combatable {
         if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
         if (dashBurstTimer > 0) dashBurstTimer -= deltaTime;
 
-        // 2. Xử lý hoạt ảnh và cơ chế Dash cao cấp
+        // 2. Cập nhật Dash
         if (dashTimer > 0) {
             dashTimer -= deltaTime;
             vx = facingRight ? DASH_SPEED : -DASH_SPEED;
             vy = 0.0;
             invincibilityTimer = Math.max(invincibilityTimer, 0.15);
 
-            // Sinh bóng mờ liên tục mỗi 0.035 giây
             dashGhostSpawnTimer -= deltaTime;
             if (dashGhostSpawnTimer <= 0) {
                 dashGhosts.add(new DashGhost(x, y, width, height, facingRight));
@@ -191,7 +185,7 @@ public class Player implements Combatable {
             }
         }
 
-        // Cập nhật và dọn dẹp danh sách bóng mờ Dash
+        // Cập nhật bóng mờ Dash
         Iterator<DashGhost> ghostIter = dashGhosts.iterator();
         while (ghostIter.hasNext()) {
             DashGhost ghost = ghostIter.next();
@@ -209,7 +203,7 @@ public class Player implements Combatable {
             }
         }
 
-        // 3. Trọng lực & Giới hạn tốc độ rơi (không tác dụng khi đang lướt dash)
+        // 3. Trọng lực & Giới hạn tốc độ rơi
         if (!onGround && dashTimer <= 0) {
             vy += GRAVITY * deltaTime;
             if (vy > MAX_FALL_SPEED) {
@@ -217,28 +211,23 @@ public class Player implements Combatable {
             }
         }
 
-        // 4. Jump Buffering: Tự động nhảy ngay khi tiếp đất nếu trước đó vừa bấm nhảy
+        // 4. Jump Buffering
         if (onGround && jumpBufferTimer > 0) {
             performGroundJump();
             jumpBufferTimer = 0.0;
         }
 
-        // 5. Cập nhật vị trí tọa độ
+        // 5. Cập nhật tọa độ
         x += vx * deltaTime;
         y += vy * deltaTime;
 
-        // Giới hạn trong màn chơi
         if (x < 15) x = 15;
         if (x + width > 1265) x = 1265 - width;
     }
 
-    /**
-     * Di chuyển ngang theo delta-time.
-     * Triệt tiêu hoàn toàn độ trôi quán tính khi dừng phím.
-     */
     public void moveHorizontal(double direction) {
         if (dashTimer > 0) {
-            return; // Đang lướt Dash thì giữ nguyên quán tính dash
+            return;
         }
 
         if (direction > 0) {
@@ -248,14 +237,10 @@ public class Player implements Combatable {
             vx = -spd;
             facingRight = false;
         } else {
-            // Thả phím: Dừng ngay lập tức!
-            vx = 0.0;
+            vx = 0.0; // Dừng ngay lập tức, không trôi trượt
         }
     }
 
-    /**
-     * Kích hoạt cú lướt né đòn (Dash) bằng phím L kèm hiệu ứng bùng nổ âm thanh.
-     */
     public boolean triggerDash() {
         if (dashCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
             return false;
@@ -263,8 +248,10 @@ public class Player implements Combatable {
         dashTimer = DASH_DURATION;
         dashCooldownTimer = DASH_COOLDOWN;
         dashGhostSpawnTimer = 0.0;
+        vx = facingRight ? DASH_SPEED : -DASH_SPEED;
+        vy = 0.0;
+        invincibilityTimer = Math.max(invincibilityTimer, 0.15);
 
-        // Điểm bùng nổ vòng sóng âm tại vị trí xuất phát dash
         dashBurstX = facingRight ? x : x + width;
         dashBurstY = y + (height / 2.0);
         dashBurstTimer = 0.22;
@@ -274,9 +261,6 @@ public class Player implements Combatable {
         return true;
     }
 
-    /**
-     * Lệnh kích hoạt nhảy từ người chơi.
-     */
     public void triggerJump() {
         if (dashTimer > 0 || !isAlive()) {
             return;
@@ -323,7 +307,7 @@ public class Player implements Combatable {
     /**
      * Thực hiện đòn tấn công và tổ hợp combo.
      * <p>
-     * CẬP NHẬT: Chiêu [U] KHÔNG CẦN TIÊU TỐN NĂNG LƯỢNG! Dùng tự do theo hồi chiêu và giúp sạc năng lượng.
+     * Hỗ trợ kích hoạt Thiên Trụ Khí [W+U] / [U+W] mượt mà với cột sáng năng lượng phóng thẳng đứng.
      */
     public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
         if (attackCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
@@ -333,7 +317,6 @@ public class Player implements Combatable {
         AttackType chosenType = null;
 
         if ("J".equalsIgnoreCase(actionKey)) {
-            // Nhóm phím J (Đánh thường & Combo J)
             if (upHeld) {
                 chosenType = AttackType.UPPERCUT_W_J;
                 vy = -350.0;
@@ -343,7 +326,6 @@ public class Player implements Combatable {
                 chosenType = AttackType.NORMAL_J;
             }
         } else if ("K".equalsIgnoreCase(actionKey)) {
-            // Nhóm phím K (Đánh mạnh & Combo K)
             if (upHeld) {
                 chosenType = AttackType.AERIAL_SLAM_W_K;
             } else if (downHeld) {
@@ -354,20 +336,20 @@ public class Player implements Combatable {
         } else if ("U".equalsIgnoreCase(actionKey)) {
             // Nhóm phím U: KHÔNG CẦN TIÊU TỐN NỘI NĂNG! Dùng theo hồi chiêu, giúp sạc thêm năng lượng
             if (upHeld) {
-                chosenType = AttackType.HEAVEN_PILLAR_W_U;
+                chosenType = AttackType.HEAVEN_PILLAR_W_U; // Thiên Trụ Khí [W+U] hoặc [U+W]
+                vy = -300.0; // Bật nhẹ người chơi lên không trung theo luồng khí
             } else if (downHeld) {
                 chosenType = AttackType.GROUND_WAVE_S_U;
             } else {
                 chosenType = AttackType.ULTIMATE_U;
             }
         } else if ("I".equalsIgnoreCase(actionKey)) {
-            // Nhóm phím I: Siêu chiêu cuối BÁCH KHOA TỐI THƯỢNG cần 100% Năng lượng!
             if (energy < 100.0) {
                 lastExecutedSkill = "Năng lượng chưa đầy 100% cho [I]!";
                 skillBannerTimer = 0.8;
                 return null;
             }
-            energy = 0.0; // Tiêu thụ trọn vẹn năng lượng
+            energy = 0.0;
             if (upHeld) {
                 chosenType = AttackType.SUPER_AERIAL_W_I;
             } else if (downHeld) {
@@ -383,14 +365,21 @@ public class Player implements Combatable {
 
         attackCooldownTimer = chosenType.getCooldown();
         lastExecutedSkill = chosenType.getSkillName();
-        skillBannerTimer = 0.8;
+        skillBannerTimer = 0.85;
 
         double attackW = chosenType.getWidth();
         double attackH = chosenType.getHeight();
         double attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
         double attackY = y + (height / 2.0) - (attackH / 2.0);
 
-        if (chosenType == AttackType.LOW_SWEEP_S_J || chosenType == AttackType.GROUND_QUAKE_S_K || chosenType == AttackType.GROUND_WAVE_S_U) {
+        // Định vị vùng đánh chuyên biệt cho từng loại combo:
+        if (chosenType == AttackType.HEAVEN_PILLAR_W_U) {
+            // Cột sáng năng lượng thẳng đứng bao quanh người chơi phóng vọt lên trời
+            attackW = 75.0;
+            attackH = 160.0;
+            attackX = x + (width / 2.0) - (attackW / 2.0);
+            attackY = y + height - attackH; // Đáy cột sáng chạm chân người chơi, đỉnh cột phóng cao lên trên
+        } else if (chosenType == AttackType.LOW_SWEEP_S_J || chosenType == AttackType.GROUND_QUAKE_S_K || chosenType == AttackType.GROUND_WAVE_S_U) {
             attackY = y + height - attackH;
         }
 
@@ -414,7 +403,6 @@ public class Player implements Combatable {
         this.vy = knockbackY;
         this.onGround = false;
 
-        // Sạc năng lượng khi dính đòn
         addEnergy(damageTaken * 0.5 + 5.0);
     }
 
@@ -427,7 +415,7 @@ public class Player implements Combatable {
 
     @Override
     public boolean isInvincible() {
-        return invincibilityTimer > 0;
+        return invincibilityTimer > 0 || dashTimer > 0;
     }
 
     @Override
@@ -470,12 +458,10 @@ public class Player implements Combatable {
     // --- Hiển thị đồ họa (Canvas Rendering) ---
 
     public void render(GraphicsContext gc) {
-        // 1. Vẽ toàn bộ bóng mờ ma ảnh Dash đa tầng
         for (DashGhost ghost : dashGhosts) {
             ghost.render(gc);
         }
 
-        // 2. Vẽ vòng sóng xung kích Sonic Boom tại điểm bắt đầu Dash
         if (dashBurstTimer > 0) {
             double ringRadius = (0.22 - dashBurstTimer) * 160.0;
             double alpha = Math.max(0.0, dashBurstTimer / 0.22);
@@ -490,7 +476,6 @@ public class Player implements Combatable {
             return;
         }
 
-        // 3. Vẽ vệt xé gió khí động học kéo dài sau lưng khi đang Dash
         if (dashTimer > 0) {
             double streakAlpha = Math.max(0.2, dashTimer / DASH_DURATION);
             gc.setStroke(Color.color(0.4, 0.9, 1.0, streakAlpha * 0.8));
@@ -505,34 +490,31 @@ public class Player implements Combatable {
             gc.strokeLine(tailX - (facingRight ? 10 : -10), y + 54, frontX, y + 54);
         }
 
-        // Hiệu ứng vòng sáng Double Jump
         if (doubleJumpEffectTimer > 0) {
             gc.setStroke(Color.web("#50E3C2"));
             gc.setLineWidth(2.5);
             gc.strokeOval(x - 8, y + height - 10, width + 16, 12);
         }
 
-        // Hiệu ứng nhấp nháy i-frames (khi không dash)
         if (isInvincible() && dashTimer <= 0 && ((int) (invincibilityTimer * 20) % 2 == 0)) {
             return;
         }
 
-        // 4. Biến dạng khí động học (Squash & Stretch) khi Dash giúp chuyển động sống động
         double renderW = width;
         double renderH = height;
         double renderX = x;
         double renderY = y;
 
         if (dashTimer > 0) {
-            renderW = width * 1.25;  // Kéo dài theo chiều ngang
-            renderH = height * 0.88; // Ép dẹp nhẹ theo chiều dọc
+            renderW = width * 1.25;
+            renderH = height * 0.88;
             renderY = y + (height - renderH);
             if (!facingRight) {
                 renderX = x - (renderW - width);
             }
         }
 
-        // 5. Thân nhân vật
+        // Thân nhân vật
         gc.setFill(Color.web("#2980B9"));
         gc.fillRoundRect(renderX, renderY, renderW, renderH, 8, 8);
 
@@ -550,7 +532,6 @@ public class Player implements Combatable {
         gc.setFill(Color.WHITE);
         gc.fillRect(renderX + (renderW / 2) - 2, renderY + 26, 4, renderH - 28);
 
-        // Viền nhân vật (sáng rực viền cyan nếu đang Dash)
         if (dashTimer > 0) {
             gc.setStroke(Color.web("#00E5FF"));
             gc.setLineWidth(2.5);
@@ -560,7 +541,7 @@ public class Player implements Combatable {
         }
         gc.strokeRoundRect(renderX, renderY, renderW, renderH, 8, 8);
 
-        // 6. Thanh máu mini trên đầu
+        // Thanh máu mini trên đầu
         double barWidth = width + 10.0;
         double barHeight = 6.0;
         double barX = x - 5.0;
@@ -577,14 +558,14 @@ public class Player implements Combatable {
         gc.setLineWidth(0.8);
         gc.strokeRect(barX, barY, barWidth, barHeight);
 
-        // 7. Banner tên chiêu thức
+        // Banner tên chiêu thức
         if (skillBannerTimer > 0 && !lastExecutedSkill.isEmpty()) {
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
             gc.setFill(Color.web("#FFEAA7"));
             gc.fillText(lastExecutedSkill, x - 18, y - 24);
         }
 
-        // 8. Vẽ đòn đánh nếu đang kích hoạt
+        // Vẽ đòn đánh
         if (currentAttack != null && currentAttack.isActive()) {
             currentAttack.render(gc);
         }

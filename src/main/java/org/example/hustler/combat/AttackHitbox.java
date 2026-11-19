@@ -5,7 +5,7 @@ import javafx.scene.paint.Color;
 
 /**
  * Quản lý vùng đòn đánh tức thời (Attack Hitbox), sát thương, lực đẩy lùi
- * và lượng năng lượng sạc được theo loại chiêu thức (AttackType).
+ * và hiệu ứng thị giác sắc nét cho từng loại chiêu thức.
  */
 public class AttackHitbox {
 
@@ -46,36 +46,59 @@ public class AttackHitbox {
             return;
         }
 
-        // Đổi màu sắc hiển thị theo từng phân cấp chiêu thức
+        // 1. Hiệu ứng đặc biệt cho Thiên Trụ Khí [W+U] / [U+W] (Cột sáng năng lượng thẳng đứng)
+        if (type == AttackType.HEAVEN_PILLAR_W_U) {
+            // Cột hào quang xanh ngọc Cyan
+            gc.setFill(Color.color(0.0, 0.9, 1.0, 0.45));
+            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+
+            // Lõi năng lượng trắng sáng giữa cột
+            gc.setFill(Color.color(1.0, 1.0, 1.0, 0.75));
+            gc.fillRect(bounds.x() + (bounds.width() / 2.0) - 7, bounds.y(), 14, bounds.height());
+
+            // Viền điện quang
+            gc.setStroke(Color.web("#00E5FF"));
+            gc.setLineWidth(2.5);
+            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            return;
+        }
+
+        // 2. Siêu Chiêu Cuối Tối Thượng [I]
         if (type.isSuperUltimateI()) {
-            // Chiêu cuối tối thượng [I]: Tím sấm sét và vàng hoàng kim
-            gc.setFill(Color.color(0.9, 0.2, 1.0, 0.45));
+            gc.setFill(Color.color(0.9, 0.2, 1.0, 0.48));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#F1C40F"));
             gc.setLineWidth(3.2);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        } else if (type.isSpecialSkillU()) {
-            // Kỹ năng đặc biệt [U] (không tốn năng lượng): Xanh ngọc Cyan rực rỡ
+            return;
+        }
+
+        // 3. Kỹ năng đặc biệt [U] (Sóng Xung Kích / Hải Triều Địa Chấn)
+        if (type.isSpecialSkillU()) {
             gc.setFill(Color.color(0.0, 0.85, 1.0, 0.40));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#00E5FF"));
             gc.setLineWidth(2.5);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        } else if (type == AttackType.HEAVY_K || type == AttackType.AERIAL_SLAM_W_K || type == AttackType.GROUND_QUAKE_S_K) {
-            // Đòn mạnh [K]: Cam lửa
+            return;
+        }
+
+        // 4. Đòn mạnh [K]
+        if (type == AttackType.HEAVY_K || type == AttackType.AERIAL_SLAM_W_K || type == AttackType.GROUND_QUAKE_S_K) {
             gc.setFill(Color.color(1.0, 0.45, 0.0, 0.40));
             gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
             gc.setStroke(Color.web("#FF6F00"));
             gc.setLineWidth(2.0);
             gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        } else {
-            // Đòn thường [J]: Đỏ chiến đấu
-            gc.setFill(Color.color(1.0, 0.15, 0.15, 0.35));
-            gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-            gc.setStroke(Color.web("#E53935"));
-            gc.setLineWidth(1.8);
-            gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            return;
         }
+
+        // 5. Đòn thường [J]
+        gc.setFill(Color.color(1.0, 0.15, 0.15, 0.35));
+        gc.fillRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        gc.setStroke(Color.web("#E53935"));
+        gc.setLineWidth(1.8);
+        gc.strokeRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
     }
 
     public AttackType getType() {

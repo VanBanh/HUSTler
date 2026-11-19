@@ -32,7 +32,7 @@ class Member2FeaturesTest {
     @BeforeEach
     void setUp() {
         player = new Player(100.0, 500.0);
-        dummy = new TrainingDummy(250.0, 500.0);
+        dummy = new TrainingDummy(180.0, 500.0);
         teacher = new GiangVienHuongDan(180.0, 500.0);
     }
 
