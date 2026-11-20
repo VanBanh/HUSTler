@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Quản lý cơ chế vật phẩm rơi trên bản đồ (Drop Logic).
- * Yêu cầu người chơi nhấn phím [S] khi đứng cạnh để nhặt, không tự động nhặt bừa bãi.
+ * Yêu cầu người chơi nhấn phím [E] khi đứng cạnh để nhặt, không tự động nhặt bừa bãi.
  */
 public class ItemDropManager {
 
@@ -66,7 +66,7 @@ public class ItemDropManager {
     }
 
     /**
-     * Hiển thị tất cả vật phẩm đang rơi và gợi ý phím [S] khi người chơi lại gần.
+     * Hiển thị tất cả vật phẩm đang rơi và gợi ý phím [E] khi người chơi lại gần.
      */
     public void render(GraphicsContext gc, Player player) {
         for (Item item : droppedItems) {
@@ -79,7 +79,7 @@ public class ItemDropManager {
             // 2. Vẽ hình ảnh vật phẩm
             item.render(gc);
 
-            // 3. Nếu Player đứng gần vật phẩm, hiện thông báo gợi ý "[S] Nhặt"
+            // 3. Nếu Player đứng gần vật phẩm, hiện thông báo gợi ý "[E] Nhặt"
             if (player != null && player.isAlive() && player.getHitbox().intersects(item.getHitbox())) {
                 double tipX = item.getX() - 10;
                 double tipY = item.getY() + item.getFloatOffset() - 12;
@@ -92,7 +92,7 @@ public class ItemDropManager {
 
                 gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
                 gc.setFill(Color.web("#F1C40F"));
-                gc.fillText("[S] Nhặt", tipX + 5, tipY);
+                gc.fillText("[E] Nhặt", tipX + 5, tipY);
             }
         }
     }

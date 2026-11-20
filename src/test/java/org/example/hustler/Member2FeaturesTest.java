@@ -22,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * 1. Hoạt ảnh & cơ chế Dash (Lướt).
  * 2. Chiêu [U] KHÔNG CẦN TIÊU TỐN NỘI NĂNG (chỉ chiêu [I] cần 100%).
  * 3. Tương tác chuẩn mực giữa Player và NPC qua giao diện Interactable.
- * 4. Nhặt đồ thủ công bằng phím [S] và quản lý túi đồ.
+ * 4. Nhặt đồ thủ công bằng phím [E] và quản lý túi đồ.
+ * 5. Cơ chế Đỡ đòn [S] giảm 75% sát thương và tăng tốc độ di chuyển lên 350 px/s.
  */
 class Member2FeaturesTest {
 
@@ -139,18 +140,18 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Nhặt đồ thủ công bằng [S] và cơ chế cố định ô (KHÔNG dồn sang trái khi dùng)")
+    @DisplayName("Kiểm tra Nhặt đồ thủ công bằng [E] và cơ chế cố định ô (KHÔNG dồn sang trái khi dùng)")
     void testManualPickupAndFixedSlotsNoShifting() {
         Inventory inv = player.getInventory();
         ItemDropManager dropManager = new ItemDropManager();
         dropManager.spawnDrop(new BanhMiD3(player.getX(), player.getY()), player.getX(), player.getY());
 
-        // Không bấm [S] -> không nhặt
+        // Không bấm [E] -> không nhặt
         dropManager.update(0.016, player, false);
         assertEquals(1, dropManager.getDroppedItems().size());
         assertEquals(0, inv.size());
 
-        // Bấm [S] -> nhặt vào túi (vào ô 0)
+        // Bấm [E] -> nhặt vào túi (vào ô 0)
         dropManager.update(0.016, player, true);
         assertEquals(0, dropManager.getDroppedItems().size());
         assertEquals(1, inv.size());
@@ -180,5 +181,42 @@ class Member2FeaturesTest {
         assertEquals(newBread, inv.getItem(0), "Vật phẩm mới nhặt phải lấp vào ô 0 đang trống");
         assertEquals(boHuc, inv.getItem(1));
         assertEquals(theSV, inv.getItem(2));
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Cơ chế Đỡ đòn [S]: Giảm 75% sát thương, 80% knockback và tăng năng lượng phản đòn")
+    void testBlockMechanicDamageReductionAndKnockback() {
+        assertFalse(player.isBlocking(), "Mặc định không trong trạng thái đỡ đòn");
+
+        // Bật trạng thái đỡ đòn
+        player.setBlocking(true);
+        assertTrue(player.isBlocking());
+
+        double initialHp = player.getHp();
+        double initialEnergy = player.getEnergy();
+
+        // Nhận đòn 40 sát thương với knockback (-200, -100) khi ĐANG ĐỠ ĐÒN
+        player.takeDamage(40.0, -200.0, -100.0);
+
+        // Công thức block: blockedIncoming = 40 * 0.25 = 10; effectiveDef = 5 * 1.5 = 7.5; damage = 10 - 7.5 = 2.5 HP
+        double expectedHp = initialHp - 2.5;
+        assertEquals(expectedHp, player.getHp(), 0.001, "Sát thương nhận vào phải được giảm thiểu mạnh mẽ khi đỡ đòn");
+
+        // Knockback giảm 80% (chỉ còn 20%): -200 * 0.20 = -40; -100 * 0.20 = -20
+        assertEquals(-40.0, player.getVx(), 0.001, "Lực đẩy lùi ngang phải giảm 80%");
+        assertEquals(-20.0, player.getVy(), 0.001, "Lực đẩy lùi dọc phải giảm 80%");
+
+        // Tích lũy năng lượng phản đòn
+        assertTrue(player.getEnergy() > initialEnergy, "Đỡ đòn thành công phải sạc thêm năng lượng phản đòn");
+
+        // Thả đỡ đòn
+        player.setBlocking(false);
+        assertFalse(player.isBlocking());
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Tốc độ di chuyển nhân vật tăng lên 350 px/s")
+    void testPlayerSpeedIncrease() {
+        assertEquals(350.0, player.getSpd(), "Tốc độ di chuyển Player phải đạt mức nhanh nhẹn 350.0 px/s");
     }
 }

@@ -114,6 +114,10 @@ public class Player implements Combatable {
     private double comboBranchTimer;
     private String lastBaseActionKey = "";
 
+    // --- Cơ chế Đỡ đòn (Guard / Block bằng phím S) ---
+    private boolean blocking;
+    private double blockSparkTimer;
+
     // --- Kho đồ ---
     private final Inventory inventory;
 
@@ -144,7 +148,7 @@ public class Player implements Combatable {
         this.energy = 0.0;
         this.atk = 20.0;
         this.def = 5.0;
-        this.spd = 280.0;
+        this.spd = 350.0; // Tăng tốc độ di chuyển nhanh nhạy hơn (350 px/s)
         this.lvl = 2; // Level >= 2 mở khóa Double Jump
         this.exp = 0.0;
         this.maxExp = 150.0;
@@ -173,6 +177,7 @@ public class Player implements Combatable {
         if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
         if (dashBurstTimer > 0) dashBurstTimer -= deltaTime;
         if (comboBranchTimer > 0) comboBranchTimer -= deltaTime;
+        if (blockSparkTimer > 0) blockSparkTimer -= deltaTime;
 
         // 2. Cập nhật Dash
         if (dashTimer > 0) {
@@ -234,10 +239,10 @@ public class Player implements Combatable {
         }
 
         if (direction > 0) {
-            vx = spd;
+            vx = blocking ? (spd * 0.35) : spd;
             facingRight = true;
         } else if (direction < 0) {
-            vx = -spd;
+            vx = blocking ? (-spd * 0.35) : -spd;
             facingRight = false;
         } else {
             vx = 0.0; // Dừng ngay lập tức, không trôi trượt
@@ -433,6 +438,24 @@ public class Player implements Combatable {
             return;
         }
 
+        // ĐỠ ĐÒN [S]: Giảm mạnh 75% sát thương gốc và 80% knockback
+        if (isBlocking()) {
+            double blockedIncoming = incomingDamage * 0.25; // Chỉ nhận 25% sát thương gốc
+            double effectiveDef = def * 1.5;                 // Tăng cường 50% phòng thủ khi thủ thế
+            double damageTaken = Math.max(1.0, blockedIncoming - effectiveDef);
+            setHp(hp - damageTaken);
+
+            this.invincibilityTimer = 0.15;
+            this.vx = knockbackX * 0.20; // Giảm 80% lực đẩy lùi
+            this.vy = knockbackY * 0.20;
+            this.onGround = false;
+            this.blockSparkTimer = 0.25; // Kích hoạt hiệu ứng tia lửa phòng thủ
+
+            // Thưởng lớn năng lượng phản đòn khi đỡ đòn thành công
+            addEnergy(damageTaken * 1.5 + 8.0);
+            return;
+        }
+
         double damageTaken = Math.max(1.0, incomingDamage - def);
         setHp(hp - damageTaken);
 
@@ -603,11 +626,58 @@ public class Player implements Combatable {
             gc.fillText(lastExecutedSkill, x - 18, y - 24);
         }
 
+        // Hiệu ứng Đỡ đòn (Guard Shield & Block Sparks)
+        if (blocking) {
+            double shieldRadius = 38.0;
+            double shieldCenterX = facingRight ? (renderX + renderW + 4) : (renderX - 4);
+            double shieldCenterY = renderY + (renderH / 2.0);
+
+            // Vòm khiên năng lượng phát sáng
+            gc.setStroke(Color.color(0.0, 0.9, 1.0, 0.85));
+            gc.setLineWidth(3.5);
+            if (facingRight) {
+                gc.strokeArc(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius,
+                        shieldRadius * 2, shieldRadius * 2, -65, 130, javafx.scene.shape.ArcType.OPEN);
+            } else {
+                gc.strokeArc(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius,
+                        shieldRadius * 2, shieldRadius * 2, 115, 130, javafx.scene.shape.ArcType.OPEN);
+            }
+
+            // Hào quang tỏa sáng của khiên
+            gc.setStroke(Color.color(0.95, 0.77, 0.06, 0.45));
+            gc.setLineWidth(7.0);
+            if (facingRight) {
+                gc.strokeArc(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
+                        (shieldRadius + 2) * 2, (shieldRadius + 2) * 2, -60, 120, javafx.scene.shape.ArcType.OPEN);
+            } else {
+                gc.strokeArc(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
+                        (shieldRadius + 2) * 2, (shieldRadius + 2) * 2, 120, 120, javafx.scene.shape.ArcType.OPEN);
+            }
+
+            // Tia lửa phản chấn khi đỡ trúng đòn
+            if (blockSparkTimer > 0) {
+                gc.setStroke(Color.WHITE);
+                gc.setLineWidth(2.0);
+                gc.strokeLine(shieldCenterX, shieldCenterY - 14, shieldCenterX + (facingRight ? 12 : -12), shieldCenterY - 22);
+                gc.strokeLine(shieldCenterX, shieldCenterY, shieldCenterX + (facingRight ? 16 : -16), shieldCenterY);
+                gc.strokeLine(shieldCenterX, shieldCenterY + 14, shieldCenterX + (facingRight ? 12 : -12), shieldCenterY + 22);
+            }
+
+            // Nhãn trạng thái trên đầu
+            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
+            gc.setFill(Color.web("#F1C40F"));
+            gc.fillText("[ĐỠ ĐÒN]", x - 2, y - 26);
+        }
+
         // Vẽ đòn đánh
         if (currentAttack != null && currentAttack.isActive()) {
             currentAttack.render(gc);
         }
     }
+
+    public boolean isBlocking() { return blocking; }
+    public void setBlocking(boolean blocking) { this.blocking = blocking; }
+    public double getBlockSparkTimer() { return blockSparkTimer; }
 
     // --- Getters & Setters ---
 
