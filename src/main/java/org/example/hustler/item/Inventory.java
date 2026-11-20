@@ -9,9 +9,12 @@ import java.util.List;
 /**
  * Quản lý kho đồ (Inventory) của Player theo cơ chế cố định ô (Fixed Slots).
  * <p>
- * ĐẢM BẢO: Khi người chơi dùng một vật phẩm tại ô X, ô X đó sẽ trở thành rỗng (null),
- * các vật phẩm ở các ô khác GIỮ NGUYÊN VỊ TRÍ, TUYỆT ĐỐI KHÔNG BỊ DỒN SANG TRÁI.
- * Khi nhặt vật phẩm mới, nó sẽ tự động lấp vào ô rỗng đầu tiên từ trái sang phải.
+ * ĐẢM BẢO: Khi người chơi dùng một vật phẩm tại ô X, ô X đó sẽ trở thành rỗng
+ * (null),
+ * các vật phẩm ở các ô khác GIỮ NGUYÊN VỊ TRÍ, TUYỆT ĐỐI KHÔNG BỊ DỒN SANG
+ * TRÁI.
+ * Khi nhặt vật phẩm mới, nó sẽ tự động lấp vào ô rỗng đầu tiên từ trái sang
+ * phải.
  */
 public class Inventory {
 
@@ -84,7 +87,8 @@ public class Inventory {
     /**
      * Sử dụng vật phẩm tại vị trí chỉ định.
      * <p>
-     * Nếu vật phẩm là ConsumableItem và được dùng thành công, ô đó sẽ được đặt lại thành null.
+     * Nếu vật phẩm là ConsumableItem và được dùng thành công, ô đó sẽ được đặt lại
+     * thành null.
      * CÁC Ô KHÁC GIỮ NGUYÊN VỊ TRÍ, KHÔNG BỊ DỒN SANG TRÁI.
      *
      * @param index  Vị trí ô đồ (0-based)
@@ -110,7 +114,8 @@ public class Inventory {
     }
 
     /**
-     * Trả về danh sách các ô đồ (danh sách có kích thước cố định = capacity, ô trống có giá trị null).
+     * Trả về danh sách các ô đồ (danh sách có kích thước cố định = capacity, ô
+     * trống có giá trị null).
      */
     public List<Item> getItems() {
         return Collections.unmodifiableList(slots);
