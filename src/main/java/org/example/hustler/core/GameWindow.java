@@ -21,6 +21,8 @@ public class GameWindow {
 
     public static final double LOGICAL_WIDTH = 1280.0;
     public static final double LOGICAL_HEIGHT = 720.0;
+    public static final double TARGET_WIDTH = LOGICAL_WIDTH;
+    public static final double TARGET_HEIGHT = LOGICAL_HEIGHT;
     public static final double ASPECT_RATIO = LOGICAL_WIDTH / LOGICAL_HEIGHT;
     public static final String DEFAULT_TITLE = "HUSTler: Con Đường Bách Khoa — Đại học Bách Khoa Hà Nội";
 

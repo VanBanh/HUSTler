@@ -381,7 +381,7 @@ public class Player extends Entity implements Combatable {
             comboBranchTimer = 0.0;  // Đã tung chiêu combo có hướng -> đóng cửa sổ nhánh
             lastBaseActionKey = "";  // Xóa key đệm để hoàn thành chuỗi combo
         } else {
-            comboBranchTimer = 0.85; // Mở cửa sổ 850ms cho phép bấm tiếp phím di chuyển W/S để tung combo
+            comboBranchTimer = 0.25; // Cửa sổ đệm 250ms chuẩn xác cho phép bấm tiếp phím di chuyển W/S để tung combo
             lastBaseActionKey = actionKey;
         }
 
@@ -424,9 +424,9 @@ public class Player extends Entity implements Combatable {
     // --- Cài đặt Interface Combatable & Tích Lũy Năng Lượng ---
 
     @Override
-    public void takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
+    public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
         if (!isAlive() || isInvincible()) {
-            return;
+            return 0.0;
         }
 
         // ĐỠ ĐÒN [S]: Giảm mạnh 75% sát thương gốc và 80% knockback
@@ -444,7 +444,7 @@ public class Player extends Entity implements Combatable {
 
             // Thưởng lớn năng lượng phản đòn khi đỡ đòn thành công
             addEnergy(damageTaken * 1.5 + 8.0);
-            return;
+            return damageTaken;
         }
 
         double damageTaken = Math.max(1.0, incomingDamage - def);
@@ -456,6 +456,7 @@ public class Player extends Entity implements Combatable {
         this.onGround = false;
 
         addEnergy(damageTaken * 0.5 + 5.0);
+        return damageTaken;
     }
 
     public void addEnergy(double amount) {

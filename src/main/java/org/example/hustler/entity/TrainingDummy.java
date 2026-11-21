@@ -120,15 +120,16 @@ public class TrainingDummy extends Entity implements Combatable {
     }
 
     @Override
-    public void takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
+    public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
         if (!isAlive() || isInvincible()) {
-            return;
+            return 0.0;
         }
         double netDamage = CombatManager.calculateDamage(incomingDamage, def);
         this.hp = Math.max(0.0, this.hp - netDamage);
         this.invincibilityTimer = 0.15; // i-frames ngắn để nhận combo mượt mà
         this.vx = knockbackX;
         this.vy = knockbackY;
+        return netDamage;
     }
 
     @Override

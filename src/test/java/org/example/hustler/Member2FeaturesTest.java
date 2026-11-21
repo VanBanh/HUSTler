@@ -219,4 +219,50 @@ class Member2FeaturesTest {
     void testPlayerSpeedIncrease() {
         assertEquals(350.0, player.getSpd(), "Tốc độ di chuyển Player phải đạt mức nhanh nhẹn 350.0 px/s");
     }
+
+    @Test
+    @DisplayName("Kiểm tra Đòn đánh AoE diện rộng trúng nhiều mục tiêu")
+    void testAoEAttackHitsMultipleTargets() {
+        TrainingDummy dummy1 = new TrainingDummy(180.0, 500.0);
+        TrainingDummy dummy2 = new TrainingDummy(220.0, 500.0);
+
+        AttackHitbox aoeAttack = player.executeComboAttack(false, false, "U");
+        assertNotNull(aoeAttack);
+        assertTrue(aoeAttack.getType().isAoE(), "Chiêu [U] phải là chiêu diện rộng AoE");
+
+        double dmg1 = CombatManager.resolveAttack(aoeAttack, dummy1);
+        double dmg2 = CombatManager.resolveAttack(aoeAttack, dummy2);
+
+        assertTrue(dmg1 > 0, "Quái 1 phải nhận sát thương từ chiêu AoE");
+        assertTrue(dmg2 > 0, "Quái 2 phải nhận sát thương từ chiêu AoE");
+        assertEquals(2, aoeAttack.getHitTargets().size(), "Chiêu AoE phải ghi nhận cả 2 mục tiêu");
+
+        // Đánh lại cùng mục tiêu trong cùng 1 lần vung chiêu -> không gây thêm sát thương
+        double duplicateDmg = CombatManager.resolveAttack(aoeAttack, dummy1);
+        assertEquals(0.0, duplicateDmg, "Cùng một quái không được nhận sát thương trùng lặp");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Tự động tháo trang bị khi xóa khỏi túi đồ (Bịt lỗi Equip Leak)")
+    void testEquipItemAutoUnequipOnRemoval() {
+        TheSinhVien theSV = new TheSinhVien(0, 0);
+        Inventory inv = player.getInventory();
+        inv.addItem(theSV);
+
+        double baseDef = player.getDef();
+        double baseMaxHp = player.getMaxHp();
+
+        // Mặc trang bị vào
+        theSV.equip(player);
+        assertTrue(theSV.isEquipped());
+        assertEquals(baseDef + theSV.getBonusDef(), player.getDef(), "Chỉ số DEF phải tăng khi mặc");
+        assertEquals(baseMaxHp + theSV.getBonusHp(), player.getMaxHp(), "Chỉ số Max HP phải tăng khi mặc");
+
+        // Xóa khỏi túi đồ bằng removeItem(item, player)
+        boolean removed = inv.removeItem(theSV, player);
+        assertTrue(removed);
+        assertFalse(theSV.isEquipped(), "Trang bị phải được tự động unequip");
+        assertEquals(baseDef, player.getDef(), 0.001, "Chỉ số DEF phải trở về mức ban đầu");
+        assertEquals(baseMaxHp, player.getMaxHp(), 0.001, "Chỉ số Max HP phải trở về mức ban đầu");
+    }
 }

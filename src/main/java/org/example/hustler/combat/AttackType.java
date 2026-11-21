@@ -96,4 +96,8 @@ public enum AttackType {
     public boolean isSuperUltimateI() {
         return this == SUPER_ULTIMATE_I || this == SUPER_AERIAL_W_I || this == SUPER_BARRIER_S_I;
     }
+
+    public boolean isAoE() {
+        return isSpecialSkillU() || isSuperUltimateI() || this == GROUND_QUAKE_S_K;
+    }
 }

@@ -12,8 +12,9 @@ public interface Combatable {
      * @param incomingDamage Lượng sát thương thô trước khi trừ phòng thủ
      * @param knockbackX     Vận tốc đẩy lùi theo trục X
      * @param knockbackY     Vận tốc đẩy lùi theo trục Y
+     * @return Lượng sát thương thực tế mà thực thể phải gánh chịu (sau khi trừ phòng thủ/khiên đỡ)
      */
-    void takeDamage(double incomingDamage, double knockbackX, double knockbackY);
+    double takeDamage(double incomingDamage, double knockbackX, double knockbackY);
 
     /**
      * Kiểm tra thực thể hiện tại có đang trong trạng thái bất tử tạm thời (i-frames) không.

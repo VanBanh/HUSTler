@@ -3,6 +3,9 @@ package org.example.hustler.combat;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Quản lý vùng đòn đánh tức thời (Attack Hitbox), sát thương, lực đẩy lùi
  * và hiệu ứng thị giác sắc nét cho từng loại chiêu thức.
@@ -17,7 +20,7 @@ public class AttackHitbox {
     private final double knockbackY;
     private double remainingDuration;
     private boolean active;
-    private boolean hasHitTarget;
+    private final Set<Combatable> hitTargets;
 
     public AttackHitbox(AttackType type, Hitbox bounds, double damageBonus, boolean facingRight) {
         this.type = type;
@@ -28,7 +31,7 @@ public class AttackHitbox {
         this.knockbackY = type.getKnockbackY();
         this.remainingDuration = type.getActiveDuration();
         this.active = true;
-        this.hasHitTarget = false;
+        this.hitTargets = new HashSet<>();
     }
 
     public void update(double deltaTime) {
@@ -133,11 +136,31 @@ public class AttackHitbox {
         this.active = false;
     }
 
+    public boolean canHitTarget(Combatable target) {
+        if (!active || target == null || hitTargets.contains(target)) {
+            return false;
+        }
+        if (!type.isAoE() && !hitTargets.isEmpty()) {
+            return false; // Chiêu đơn mục tiêu chỉ được đánh trúng 1 mục tiêu duy nhất
+        }
+        return true;
+    }
+
+    public void registerHit(Combatable target) {
+        if (target != null) {
+            hitTargets.add(target);
+        }
+    }
+
     public boolean hasHitTarget() {
-        return hasHitTarget;
+        return !hitTargets.isEmpty();
     }
 
     public void markHit() {
-        this.hasHitTarget = true;
+        // Tương thích ngược: Đánh dấu đã trúng ít nhất một mục tiêu
+    }
+
+    public Set<Combatable> getHitTargets() {
+        return hitTargets;
     }
 }

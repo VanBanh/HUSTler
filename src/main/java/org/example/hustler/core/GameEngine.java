@@ -179,18 +179,20 @@ public class GameEngine {
 
         // 4. Phân giải va chạm chiến đấu (Combat Resolution) giữa đòn đánh của Player và các quái trong phòng
         AttackHitbox attack = player.getCurrentAttack();
-        if (attack != null && attack.isActive() && !attack.hasHitTarget()) {
+        if (attack != null && attack.isActive()) {
             for (Entity entity : currentRoom.getEntities()) {
                 if (entity instanceof Combatable target && target.isAlive() && target != player) {
-                    double damageDealt = CombatManager.resolveAttack(attack, target);
-                    if (damageDealt > 0) {
-                        double energyGain = attack.getEnergyGenerated() + (damageDealt * 0.15);
-                        player.addEnergy(energyGain);
+                    if (attack.canHitTarget(target)) {
+                        double damageDealt = CombatManager.resolveAttack(attack, target);
+                        if (damageDealt > 0) {
+                            double energyGain = attack.getEnergyGenerated() + (damageDealt * 0.15);
+                            player.addEnergy(energyGain);
 
-                        Color damageColor = attack.getType().isSuperUltimateI() ? Color.web("#F1C40F") :
-                                (attack.getType().isSpecialSkillU() ? Color.web("#00E5FF") : Color.web("#FF7675"));
-                        showDamagePopup(entity.getX() + 10, entity.getY() - 12,
-                                String.format("-%.0f", damageDealt), damageColor);
+                            Color damageColor = attack.getType().isSuperUltimateI() ? Color.web("#F1C40F") :
+                                    (attack.getType().isSpecialSkillU() ? Color.web("#00E5FF") : Color.web("#FF7675"));
+                            showDamagePopup(entity.getX() + 10, entity.getY() - 12,
+                                    String.format("-%.0f", damageDealt), damageColor);
+                        }
                     }
                 }
             }

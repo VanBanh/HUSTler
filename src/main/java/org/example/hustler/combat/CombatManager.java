@@ -39,15 +39,15 @@ public final class CombatManager {
             return 0.0;
         }
 
-        if (target.isInvincible()) {
-            return 0.0; // Đối phương đang trong khung thời gian bất tử (i-frames)
+        if (target.isInvincible() || !attack.canHitTarget(target)) {
+            return 0.0; // Đối phương đang trong khung thời gian bất tử (i-frames) hoặc đã trúng đòn
         }
 
         if (attack.getBounds().intersects(target.getHitbox())) {
-            double finalDamage = attack.getDamage();
-            target.takeDamage(finalDamage, attack.getKnockbackX(), attack.getKnockbackY());
-            attack.markHit();
-            return finalDamage;
+            double rawDamage = attack.getDamage();
+            double actualDamage = target.takeDamage(rawDamage, attack.getKnockbackX(), attack.getKnockbackY());
+            attack.registerHit(target);
+            return actualDamage;
         }
 
         return 0.0;

@@ -18,10 +18,12 @@ import java.util.Set;
  * 1. Theo dõi các phím đang được giữ (activeKeys) để xử lý chuyển động mượt mà.
  * 2. Bộ đệm thời gian đa chiều (Bi-directional Combo Buffering) cho phép:
  *    - Bấm [W/S] trước rồi bấm [U/I/J/K] sau.
- *    - Bấm [U/I/J/K] trước rồi bấm [W/S] sau (trong cửa sổ đệm 750ms).
+ *    - Bấm [U/I/J/K] trước rồi bấm [W/S] sau (trong cửa sổ đệm chuẩn 250ms).
  * 3. Tách biệt hoàn toàn khỏi App.java, tuân thủ nguyên lý Đơn trách nhiệm (SRP).
  */
 public class InputManager {
+
+    private static final long COMBO_BUFFER_WINDOW_MS = 250; // Dung sai đệm combo chuẩn 250ms
 
     private final Set<KeyCode> activeKeys = new HashSet<>();
 
@@ -91,13 +93,13 @@ public class InputManager {
 
         // 4. Phím Di Chuyển W / UP (Trường hợp BẤM SAU để kích hoạt Combo hướng lên):
         if (code == KeyCode.W || code == KeyCode.UP) {
-            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < 750)
+            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < 750)
+            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < 750)
+            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < 750)
+            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
 
             if (uActive) {
@@ -117,13 +119,13 @@ public class InputManager {
 
         // 5. Phím [S] / DOWN: ĐỠ ĐÒN (Block) hoặc Kích hoạt Combo hướng xuống
         if (code == KeyCode.S || code == KeyCode.DOWN) {
-            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < 750)
+            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < 750)
+            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < 750)
+            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < 750)
+            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < COMBO_BUFFER_WINDOW_MS)
                     || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
 
             if (uActive) {

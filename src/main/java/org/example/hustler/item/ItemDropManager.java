@@ -36,11 +36,11 @@ public class ItemDropManager {
     }
 
     /**
-     * Cập nhật hoạt ảnh và kiểm tra nhặt đồ thủ công khi người chơi nhấn phím [S].
+     * Cập nhật hoạt ảnh và kiểm tra nhặt đồ thủ công khi người chơi nhấn phím [E].
      *
      * @param deltaTime           Khoảng thời gian giữa 2 khung hình
      * @param player              Người chơi
-     * @param isPressingPickupKey Người chơi có đang nhấn phím [S] hay không
+     * @param isPressingPickupKey Người chơi có đang nhấn phím [E] hay không
      */
     public void update(double deltaTime, Player player, boolean isPressingPickupKey) {
         if (player == null || !player.isAlive()) {
@@ -54,7 +54,7 @@ public class ItemDropManager {
 
             // Kiểm tra người chơi có đang đứng trong vùng nhặt đồ hay không
             if (player.getHitbox().intersects(item.getHitbox())) {
-                // CHỈ NHẶT KHI NHẤN PHÍM [S]
+                // CHỈ NHẶT KHI NHẤN PHÍM [E]
                 if (isPressingPickupKey) {
                     boolean added = player.getInventory().addItem(item);
                     if (added) {

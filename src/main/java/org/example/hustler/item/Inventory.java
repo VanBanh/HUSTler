@@ -70,18 +70,29 @@ public class Inventory {
 
     /**
      * Xóa vật phẩm khỏi kho đồ (chuyển ô chứa vật phẩm đó thành null).
+     * Tự động tháo trang bị (unequip) nếu món đồ đang được nhân vật mặc để tránh rò rỉ chỉ số.
      */
-    public boolean removeItem(Item item) {
+    public boolean removeItem(Item item, Player player) {
         if (item == null) {
             return false;
         }
         for (int i = 0; i < capacity; i++) {
             if (item.equals(slots.get(i))) {
+                if (item instanceof EquipmentItem eq && eq.isEquipped() && player != null) {
+                    eq.unequip(player);
+                }
                 slots.set(i, null);
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Xóa vật phẩm khỏi kho đồ (chuyển ô chứa vật phẩm đó thành null).
+     */
+    public boolean removeItem(Item item) {
+        return removeItem(item, null);
     }
 
     /**
