@@ -10,14 +10,8 @@ import org.example.hustler.combat.Hitbox;
  * Hình nộm luyện tập / Quái vật đại cương để người chơi thử nghiệm kỹ năng,
  * combo chiến đấu, tích lũy thanh năng lượng và kích hoạt chiêu cuối.
  */
-public class TrainingDummy implements Combatable {
+public class TrainingDummy extends Entity implements Combatable {
 
-    private double x;
-    private double y;
-    private double vx;
-    private double vy;
-    private final double width = 44.0;
-    private final double height = 68.0;
     private double hp;
     private double maxHp;
     private double def;
@@ -25,15 +19,17 @@ public class TrainingDummy implements Combatable {
     private double respawnTimer;
 
     public TrainingDummy(double x, double y) {
-        this.x = x;
-        this.y = y;
-        this.vx = 0.0;
-        this.vy = 0.0;
+        super(x, y, 44.0, 68.0);
         this.maxHp = 400.0;
         this.hp = this.maxHp;
         this.def = 6.0;
         this.invincibilityTimer = 0.0;
         this.respawnTimer = 0.0;
+    }
+
+    @Override
+    public void update(double deltaTime) {
+        update(deltaTime, 560.0);
     }
 
     public void update(double deltaTime, double floorY) {

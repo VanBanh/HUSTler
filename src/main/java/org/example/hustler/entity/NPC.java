@@ -19,15 +19,11 @@ import java.util.List;
  * 3. Quản lý hội thoại nhiều câu liên tiếp qua phím tương tác [E].
  * 4. Hỗ trợ giao diện hộp thoại hội thoại (Dialogue Box) sắc nét chuẩn game RPG.
  */
-public abstract class NPC implements Interactable {
+public abstract class NPC extends Entity implements Interactable {
 
     private final String id;
     private final String name;
     private final String title;
-    private double x;
-    private double y;
-    private final double width;
-    private final double height;
 
     // Danh sách lời thoại
     private final List<String> dialogues;
@@ -39,18 +35,20 @@ public abstract class NPC implements Interactable {
     private double bobbingOffset;
 
     protected NPC(String id, String name, String title, double x, double y, double width, double height) {
+        super(x, y, width > 0 ? width : 44.0, height > 0 ? height : 68.0);
         this.id = id;
         this.name = name;
         this.title = title;
-        this.x = x;
-        this.y = y;
-        this.width = width > 0 ? width : 44.0;
-        this.height = height > 0 ? height : 68.0;
         this.dialogues = new ArrayList<>();
         this.currentDialogueIndex = 0;
         this.talking = false;
         this.bobbingTimer = 0.0;
         this.bobbingOffset = 0.0;
+    }
+
+    @Override
+    public void render(GraphicsContext gc) {
+        render(gc, null);
     }
 
     public void addDialogue(String line) {

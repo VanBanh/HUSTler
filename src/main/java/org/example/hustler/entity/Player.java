@@ -22,7 +22,7 @@ import java.util.List;
  * 2. Chiêu [U] và các combo [W+U] / [U+W] KHÔNG CẦN TIÊU TỐN NỘI NĂNG (sử dụng mượt mà bất kể thứ tự bấm phím).
  * 3. Hỗ trợ đầy đủ tổ hợp chiêu thức đa hướng [W/S] + [J/K/U/I].
  */
-public class Player implements Combatable {
+public class Player extends Entity implements Combatable {
 
     // --- Các hằng số vật lý & Game Feel ---
     public static final double GRAVITY = 1600.0;             // Gia tốc trọng trường (px/s^2)
@@ -35,13 +35,7 @@ public class Player implements Combatable {
     public static final double DASH_DURATION = 0.18;         // Thời gian lướt (giây)
     public static final double DASH_COOLDOWN = 0.65;         // Hồi chiêu Dash (giây)
 
-    // --- Tọa độ & Vật lý ---
-    private double x;
-    private double y;
-    private double vx;
-    private double vy;
-    private final double width = 42.0;
-    private final double height = 64.0;
+    // --- Trạng thái mặt đất & Hướng nhìn ---
     private boolean onGround;
     private boolean facingRight;
 
@@ -122,10 +116,7 @@ public class Player implements Combatable {
     private final Inventory inventory;
 
     public Player(double startX, double startY) {
-        this.x = startX;
-        this.y = startY;
-        this.vx = 0.0;
-        this.vy = 0.0;
+        super(startX, startY, 42.0, 64.0);
         this.onGround = false;
         this.facingRight = true;
 
