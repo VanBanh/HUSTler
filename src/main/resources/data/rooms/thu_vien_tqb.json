@@ -1,0 +1,50 @@
+{
+  "id": "thu_vien_tqb",
+  "name": "Thư viện Tạ Quang Bửu - ĐHBK Hà Nội",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "library_focus",
+  "spawnPoint": { "x": 130, "y": 550 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 270, "y": 500, "width": 230, "height": 22 },
+    { "x": 560, "y": 410, "width": 250, "height": 22 },
+    { "x": 860, "y": 490, "width": 220, "height": 22 }
+  ],
+  "npcs": [
+    {
+      "id": "npc_thu_thu",
+      "name": "Thủ Thư Tạ Quang Bửu",
+      "x": 660,
+      "y": 330,
+      "action": "STUDY_BUFF",
+      "dialogueId": "dialogue_thu_thu"
+    }
+  ],
+  "enemies": [
+    { "type": "DiemF", "x": 930, "y": 320 }
+  ],
+  "portals": [
+    {
+      "id": "portal_tqb_to_parabol",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "cong_parabol",
+      "targetX": 1080,
+      "targetY": 550
+    },
+    {
+      "id": "portal_tqb_to_cantin",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "cantin_d3",
+      "targetX": 130,
+      "targetY": 550
+    }
+  ]
+}

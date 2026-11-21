@@ -1,0 +1,37 @@
+{
+  "id": "stadium_hust",
+  "name": "Sân vận động Bách Khoa - Chạy Deadline Thể Chất",
+  "safeZone": false,
+  "spawnPoint": { "x": 140, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 270, "y": 500, "width": 220, "height": 22 },
+    { "x": 580, "y": 405, "width": 240, "height": 22 },
+    { "x": 890, "y": 325, "width": 220, "height": 22 }
+  ],
+  "portals": [
+    {
+      "x": 35,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "cantin_d3",
+      "targetX": 1120,
+      "targetY": 544
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc_giang_vien_the_chat",
+      "name": "Thầy Giáo Thể Chất",
+      "x": 1120,
+      "y": 540,
+      "dialogueId": "dialogue_giang_vien"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 340, "y": 448 },
+    { "type": "TruotMon", "x": 660, "y": 565 },
+    { "type": "BossCTDLGT", "x": 870, "y": 554 }
+  ]
+}

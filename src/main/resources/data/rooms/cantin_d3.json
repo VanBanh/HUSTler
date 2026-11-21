@@ -1,0 +1,46 @@
+{
+  "id": "cantin_d3",
+  "name": "Căn tin D3 - Đại học Bách Khoa Hà Nội",
+  "width": 1280,
+  "height": 720,
+  "safeZone": true,
+  "bgm": "cantin_chill",
+  "spawnPoint": { "x": 130, "y": 550 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 460, "y": 475, "width": 320, "height": 22 }
+  ],
+  "npcs": [
+    {
+      "id": "npc_co_ban_com",
+      "name": "Cô Bán Cơm D3",
+      "x": 600,
+      "y": 540,
+      "action": "HEAL_FULL",
+      "dialogueId": "dialogue_co_ban_com"
+    }
+  ],
+  "enemies": [],
+  "portals": [
+    {
+      "id": "portal_cantin_to_tqb",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "thu_vien_tqb",
+      "targetX": 1080,
+      "targetY": 550
+    },
+    {
+      "id": "portal_cantin_to_stadium",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "stadium_hust",
+      "targetX": 130,
+      "targetY": 550
+    }
+  ]
+}
