@@ -1,0 +1,169 @@
+package org.example.hustler.combat;
+
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import org.example.hustler.entity.Entity;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Đạn bắn ra trong hệ thống chiến đấu.
+ * Hỗ trợ cả đạn thông thường lẫn đạn phân nhánh đệ quy ("Cây nhị phân phân nhánh" của các Boss môn học).
+ */
+public class Projectile extends Entity {
+
+    private final double damage;
+    private final boolean fromEnemy;
+    private double lifeTime;
+    private double maxLifeTime;
+    private Color color;
+
+    // Cấu hình cho chiêu "Cây nhị phân phân nhánh" (Binary Tree Branching)
+    private boolean branchingEnabled = false;
+    private int remainingBranches = 0;
+    private double branchInterval = 0.35;
+    private double branchTimer = 0.0;
+    private double branchSpreadAngleRad = Math.toRadians(28);
+    private final List<Projectile> childProjectiles = new ArrayList<>();
+
+    public Projectile(double x, double y, double vx, double vy, double damage, boolean fromEnemy) {
+        this(x, y, 12, 12, vx, vy, damage, fromEnemy, 4.0,
+                fromEnemy ? Color.web("#FF5252") : Color.web("#50E3C2"));
+    }
+
+    public Projectile(double x, double y, double width, double height,
+                      double vx, double vy, double damage, boolean fromEnemy,
+                      double maxLifeTime, Color color) {
+        super(x, y, width, height);
+        this.vx = vx;
+        this.vy = vy;
+        this.damage = damage;
+        this.fromEnemy = fromEnemy;
+        this.maxLifeTime = maxLifeTime;
+        this.lifeTime = 0.0;
+        this.color = color != null ? color : Color.web("#FF5252");
+    }
+
+    /**
+     * Kích hoạt cơ chế tự tách nhánh như cây nhị phân sau mỗi khoảng thời gian {@code branchInterval}.
+     *
+     * @param depth           Số tầng phân nhánh còn lại (mỗi tầng tách thành 2 nhánh trái/phải).
+     * @param branchInterval  Thời gian bay trước khi tách thành 2 nhánh con (giây).
+     * @param spreadAngleRad  Góc lệch trái/phải (radian) so với hướng bay hiện tại.
+     */
+    public Projectile configureBinaryBranching(int depth, double branchInterval, double spreadAngleRad) {
+        this.branchingEnabled = depth > 0;
+        this.remainingBranches = Math.max(0, depth);
+        this.branchInterval = Math.max(0.05, branchInterval);
+        this.branchSpreadAngleRad = spreadAngleRad;
+        this.branchTimer = 0.0;
+        return this;
+    }
+
+    @Override
+    public void update(double deltaTime) {
+        if (!active) {
+            return;
+        }
+
+        x += vx * deltaTime;
+        y += vy * deltaTime;
+        lifeTime += deltaTime;
+
+        if (branchingEnabled && remainingBranches > 0) {
+            branchTimer += deltaTime;
+            if (branchTimer >= branchInterval) {
+                spawnBinaryChildren();
+                active = false;
+                return;
+            }
+        }
+
+        if (lifeTime >= maxLifeTime) {
+            active = false;
+        }
+    }
+
+    private void spawnBinaryChildren() {
+        double speed = Math.hypot(vx, vy);
+        double baseAngle = Math.atan2(vy, vx);
+        double leftAngle = baseAngle - branchSpreadAngleRad;
+        double rightAngle = baseAngle + branchSpreadAngleRad;
+
+        Projectile leftChild = new Projectile(
+                x, y, width, height,
+                Math.cos(leftAngle) * speed,
+                Math.sin(leftAngle) * speed,
+                damage, fromEnemy,
+                Math.max(0.5, maxLifeTime - lifeTime),
+                color
+        );
+        leftChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
+
+        Projectile rightChild = new Projectile(
+                x, y, width, height,
+                Math.cos(rightAngle) * speed,
+                Math.sin(rightAngle) * speed,
+                damage, fromEnemy,
+                Math.max(0.5, maxLifeTime - lifeTime),
+                color
+        );
+        rightChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
+
+        childProjectiles.add(leftChild);
+        childProjectiles.add(rightChild);
+    }
+
+    public List<Projectile> consumeChildProjectiles() {
+        if (childProjectiles.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Projectile> spawned = new ArrayList<>(childProjectiles);
+        childProjectiles.clear();
+        return spawned;
+    }
+
+    public List<Projectile> getPendingChildProjectiles() {
+        return Collections.unmodifiableList(childProjectiles);
+    }
+
+    public double getDamage() {
+        return damage;
+    }
+
+    public boolean isFromEnemy() {
+        return fromEnemy;
+    }
+
+    public boolean isBranchingEnabled() {
+        return branchingEnabled;
+    }
+
+    public int getRemainingBranches() {
+        return remainingBranches;
+    }
+
+    public Color getColor() {
+        return color;
+    }
+
+    public void setColor(Color color) {
+        if (color != null) {
+            this.color = color;
+        }
+    }
+
+    @Override
+    public void render(GraphicsContext gc) {
+        if (!active || gc == null) {
+            return;
+        }
+        gc.setFill(color);
+        gc.fillOval(x, y, width, height);
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(1.0);
+        gc.strokeOval(x, y, width, height);
+    }
+}

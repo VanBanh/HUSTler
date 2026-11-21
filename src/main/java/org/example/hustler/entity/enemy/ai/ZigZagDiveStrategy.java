@@ -1,0 +1,176 @@
+package org.example.hustler.entity.enemy.ai;
+
+import org.example.hustler.entity.Player;
+import org.example.hustler.entity.enemy.Enemy;
+
+/**
+ * Chiến thuật cho Quái "Điểm F" ({@code FGradeEnemy}):
+ * <ul>
+ *   <li><b>PATROL_ZIGZAG</b>: Bay lượn theo quỹ đạo hình sin / zig-zag trên không.</li>
+ *   <li><b>LOCK_AND_DIVE</b>: Khi phát hiện Player trong tầm ({@code detectionRange}), khóa vị trí mục tiêu
+ *       và lao xuống bổ nhào (dive attack) với tốc độ cao.</li>
+ *   <li><b>ASCEND_RECOVERY</b>: Sau khi hoàn tất cú bổ nhào (chạm độ sâu mục tiêu hoặc hết thời gian lao),
+ *       bay vọt lên lại độ cao tuần tra ban đầu rồi tiếp tục bay zig-zag.</li>
+ * </ul>
+ */
+public class ZigZagDiveStrategy implements EnemyAIStrategy {
+
+    public enum State {
+        PATROL_ZIGZAG,
+        LOCK_AND_DIVE,
+        ASCEND_RECOVERY
+    }
+
+    private State state = State.PATROL_ZIGZAG;
+    private double timeElapsed = 0.0;
+    private double baseAltitudeY = Double.NaN;
+    private double horizontalDirection = 1.0;
+
+    private final double zigZagAmplitude;
+    private final double zigZagFrequency;
+    private final double detectionRange;
+    private final double diveSpeedMultiplier;
+    private final double diveCooldownDuration;
+    private double cooldownTimer = 0.0;
+
+    private double diveTargetX;
+    private double diveTargetY;
+    private double diveTimer = 0.0;
+    private static final double MAX_DIVE_DURATION = 1.4;
+
+    public ZigZagDiveStrategy() {
+        this(50.0, 4.5, 340.0, 2.8, 1.8);
+    }
+
+    public ZigZagDiveStrategy(double zigZagAmplitude, double zigZagFrequency,
+                              double detectionRange, double diveSpeedMultiplier,
+                              double diveCooldownDuration) {
+        this.zigZagAmplitude = zigZagAmplitude;
+        this.zigZagFrequency = zigZagFrequency;
+        this.detectionRange = detectionRange;
+        this.diveSpeedMultiplier = diveSpeedMultiplier;
+        this.diveCooldownDuration = diveCooldownDuration;
+    }
+
+    @Override
+    public void execute(Enemy enemy, Player target, double deltaTime) {
+        if (enemy == null || !enemy.isActive() || enemy.isDead() || deltaTime <= 0) {
+            return;
+        }
+
+        if (Double.isNaN(baseAltitudeY)) {
+            baseAltitudeY = enemy.getY();
+        }
+
+        timeElapsed += deltaTime;
+        if (cooldownTimer > 0) {
+            cooldownTimer = Math.max(0.0, cooldownTimer - deltaTime);
+        }
+
+        switch (state) {
+            case PATROL_ZIGZAG -> executeZigZagPatrol(enemy, target, deltaTime);
+            case LOCK_AND_DIVE -> executeDiveAttack(enemy, target, deltaTime);
+            case ASCEND_RECOVERY -> executeAscendRecovery(enemy, deltaTime);
+        }
+    }
+
+    private void executeZigZagPatrol(Enemy enemy, Player target, double deltaTime) {
+        double speed = enemy.getSpeed();
+
+        double vx = horizontalDirection * speed;
+        double vy = Math.cos(timeElapsed * zigZagFrequency) * zigZagAmplitude * zigZagFrequency * 0.35;
+
+        double nextX = enemy.getX() + vx * deltaTime;
+        if (nextX < 60) {
+            nextX = 60;
+            horizontalDirection = 1.0;
+        } else if (nextX + enemy.getWidth() > 1860) {
+            nextX = 1860 - enemy.getWidth();
+            horizontalDirection = -1.0;
+        }
+
+        double nextY = baseAltitudeY + Math.sin(timeElapsed * zigZagFrequency) * zigZagAmplitude;
+        enemy.setVx(vx);
+        enemy.setVy(vy);
+        enemy.setX(nextX);
+        enemy.setY(nextY);
+
+        if (target != null && !target.isDead() && cooldownTimer <= 0) {
+            double distance = enemy.distanceTo(target);
+            if (distance <= detectionRange) {
+                lockTargetAndStartDive(enemy, target);
+            }
+        }
+    }
+
+    private void lockTargetAndStartDive(Enemy enemy, Player target) {
+        this.state = State.LOCK_AND_DIVE;
+        this.diveTargetX = target.getCenterX();
+        this.diveTargetY = Math.max(target.getCenterY(), baseAltitudeY + 60.0);
+        this.diveTimer = 0.0;
+
+        double dx = diveTargetX - enemy.getCenterX();
+        double dy = diveTargetY - enemy.getCenterY();
+        double len = Math.hypot(dx, dy);
+        double diveSpeed = enemy.getSpeed() * diveSpeedMultiplier;
+
+        if (len > 1e-4) {
+            enemy.setVx((dx / len) * diveSpeed);
+            enemy.setVy((dy / len) * diveSpeed);
+        } else {
+            enemy.setVx(0);
+            enemy.setVy(diveSpeed);
+        }
+    }
+
+    private void executeDiveAttack(Enemy enemy, Player target, double deltaTime) {
+        diveTimer += deltaTime;
+        enemy.setX(enemy.getX() + enemy.getVx() * deltaTime);
+        enemy.setY(enemy.getY() + enemy.getVy() * deltaTime);
+
+        if (target != null && !target.isDead() && enemy.intersects(target)) {
+            target.takeDamage(enemy.getDamage());
+            transitionToAscend(enemy);
+            return;
+        }
+
+        double distToLockedPoint = Math.hypot(diveTargetX - enemy.getCenterX(), diveTargetY - enemy.getCenterY());
+        if (distToLockedPoint <= 20.0 || diveTimer >= MAX_DIVE_DURATION || enemy.getY() >= diveTargetY) {
+            transitionToAscend(enemy);
+        }
+    }
+
+    private void transitionToAscend(Enemy enemy) {
+        this.state = State.ASCEND_RECOVERY;
+        double ascendSpeed = enemy.getSpeed() * 2.0;
+        enemy.setVx(horizontalDirection * enemy.getSpeed() * 0.5);
+        enemy.setVy(-ascendSpeed);
+    }
+
+    private void executeAscendRecovery(Enemy enemy, double deltaTime) {
+        enemy.setX(enemy.getX() + enemy.getVx() * deltaTime);
+        enemy.setY(enemy.getY() + enemy.getVy() * deltaTime);
+
+        if (enemy.getY() <= baseAltitudeY) {
+            enemy.setY(baseAltitudeY);
+            this.state = State.PATROL_ZIGZAG;
+            this.cooldownTimer = diveCooldownDuration;
+        }
+    }
+
+    public State getState() {
+        return state;
+    }
+
+    public double getDetectionRange() {
+        return detectionRange;
+    }
+
+    public double getBaseAltitudeY() {
+        return baseAltitudeY;
+    }
+
+    public void setBaseAltitudeY(double baseAltitudeY) {
+        this.baseAltitudeY = baseAltitudeY;
+    }
+}
