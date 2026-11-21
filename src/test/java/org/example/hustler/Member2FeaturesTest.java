@@ -265,4 +265,39 @@ class Member2FeaturesTest {
         assertEquals(baseDef, player.getDef(), 0.001, "Chỉ số DEF phải trở về mức ban đầu");
         assertEquals(baseMaxHp, player.getMaxHp(), 0.001, "Chỉ số Max HP phải trở về mức ban đầu");
     }
+
+    @Test
+    @DisplayName("Kiểm tra Chặn lỗi spam combo [W+J]/[W+U] bay lên cao vô hạn (Infinite Fly Fix)")
+    void testSpammingAirComboDoesNotInfiniteFly() {
+        // Cho player ở trên không trung
+        player.setOnGround(false, 560.0);
+        player.setY(300.0);
+        player.setVy(0.0);
+        assertTrue(player.canAirUppercut(), "Lần đầu ở trên không được phép dùng 1 lần hất tung");
+
+        // Tung chiêu Uppercut lần 1 trên không
+        AttackHitbox firstUppercut = player.executeComboAttack(true, false, "J");
+        assertNotNull(firstUppercut);
+        assertTrue(player.getVy() < 0, "Lần đầu trên không được hất tung nhẹ");
+        assertFalse(player.canAirUppercut(), "Đã dùng xong lượt hất tung trên không");
+
+        // Chờ hết hồi chiêu và tiếp tục spam [W+J] trên không khi CHƯA CHẠM ĐẤT
+        player.update(0.5);
+        double currentVyBeforeSpam = player.getVy();
+        AttackHitbox secondUppercut = player.executeComboAttack(true, false, "J");
+        assertNotNull(secondUppercut);
+        // Không được cấp thêm vận tốc âm (-350) nữa để tránh bay vô hạn
+        assertTrue(player.getVy() >= 0.0, "Spam lần 2 trên không không được cấp thêm lực bay lên vô hạn");
+
+        // Thử ép Player bay lên sát trần (y = -10, vy = -400) -> phải bị chặn ở ceiling y = 12 và vy = 0
+        player.setY(10.0);
+        player.setVy(-400.0);
+        player.update(0.016);
+        assertEquals(12.0, player.getY(), 0.001, "Nhân vật phải bị chặn ở trần phòng (y = 12), không bay mất khỏi màn hình");
+        assertEquals(0.0, player.getVy(), 0.001, "Vận tốc bay lên phải bị triệt tiêu khi chạm trần phòng");
+
+        // Tiếp đất -> hồi lại lượt hất tung
+        player.setOnGround(true, 560.0);
+        assertTrue(player.canAirUppercut(), "Tiếp đất phải hồi lại lượt hất tung trên không");
+    }
 }

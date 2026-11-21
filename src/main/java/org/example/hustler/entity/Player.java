@@ -43,6 +43,7 @@ public class Player extends Entity implements Combatable {
     private double coyoteTimer;
     private double jumpBufferTimer;
     private boolean canDoubleJump;
+    private boolean canAirUppercut;
     private double doubleJumpEffectTimer;
 
     // --- Kỹ năng Dash & Hoạt ảnh bóng mờ cao cấp ---
@@ -124,6 +125,7 @@ public class Player extends Entity implements Combatable {
         this.coyoteTimer = 0.0;
         this.jumpBufferTimer = 0.0;
         this.canDoubleJump = true;
+        this.canAirUppercut = true;
         this.doubleJumpEffectTimer = 0.0;
 
         // Dash
@@ -222,6 +224,12 @@ public class Player extends Entity implements Combatable {
 
         if (x < 15) x = 15;
         if (x + width > 1265) x = 1265 - width;
+        if (y < 12) {
+            y = 12;
+            if (vy < 0) {
+                vy = 0; // Chặn chạm trần phòng, ngăn bay mất khỏi đỉnh màn hình
+            }
+        }
     }
 
     public void moveHorizontal(double direction) {
@@ -279,11 +287,13 @@ public class Player extends Entity implements Combatable {
         onGround = false;
         coyoteTimer = 0.0;
         canDoubleJump = true;
+        canAirUppercut = true;
     }
 
     private void performDoubleJump() {
         vy = -JUMP_VELOCITY * 0.95;
         canDoubleJump = false;
+        canAirUppercut = true;
         doubleJumpEffectTimer = 0.25;
         lastExecutedSkill = "Double Jump!";
         skillBannerTimer = 0.5;
@@ -296,6 +306,7 @@ public class Player extends Entity implements Combatable {
             this.vy = 0.0;
             this.coyoteTimer = COYOTE_TIME_MAX;
             this.canDoubleJump = true;
+            this.canAirUppercut = true;
         } else {
             if (vy >= 0 && coyoteTimer <= 0) {
                 coyoteTimer = COYOTE_TIME_MAX;
@@ -328,7 +339,16 @@ public class Player extends Entity implements Combatable {
         if ("J".equalsIgnoreCase(actionKey)) {
             if (upHeld) {
                 chosenType = AttackType.UPPERCUT_W_J;
-                vy = -350.0;
+                if (onGround) {
+                    vy = -350.0;
+                    onGround = false;
+                } else if (canAirUppercut) {
+                    vy = -280.0; // Cho phép hất tung trên không 1 lần duy nhất trước khi tiếp đất
+                    canAirUppercut = false;
+                } else {
+                    // Đã dùng hết lượt hất trên không: không cấp thêm lực bay để tránh bay cao vô hạn
+                    vy = Math.min(vy, 0.0);
+                }
             } else if (downHeld) {
                 chosenType = AttackType.LOW_SWEEP_S_J;
             } else {
@@ -347,7 +367,15 @@ public class Player extends Entity implements Combatable {
             // Nhóm phím U: KHÔNG CẦN TIÊU TỐN NỘI NĂNG! Dùng theo hồi chiêu, giúp sạc thêm năng lượng
             if (upHeld) {
                 chosenType = AttackType.HEAVEN_PILLAR_W_U; // Thiên Trụ Khí [U+W]
-                vy = -300.0; // Bật nhẹ người chơi lên không trung theo luồng khí
+                if (onGround) {
+                    vy = -300.0; // Bật nhẹ người chơi lên không trung theo luồng khí
+                    onGround = false;
+                } else if (canAirUppercut) {
+                    vy = -240.0; // Bật luồng khí trên không 1 lần duy nhất
+                    canAirUppercut = false;
+                } else {
+                    vy = Math.min(vy, 0.0);
+                }
             } else if (downHeld) {
                 chosenType = AttackType.GROUND_WAVE_S_U;   // Hải Triều Địa Chấn [U+S]
             } else {
@@ -721,6 +749,7 @@ public class Player extends Entity implements Combatable {
     public double getMaxExp() { return maxExp; }
 
     public boolean canDoubleJump() { return canDoubleJump; }
+    public boolean canAirUppercut() { return canAirUppercut; }
     public double getCoyoteTimer() { return coyoteTimer; }
     public double getJumpBufferTimer() { return jumpBufferTimer; }
 
