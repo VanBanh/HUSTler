@@ -1,0 +1,37 @@
+{
+  "id": "d9_dsa_year2",
+  "name": "Giảng Đường D9 — Năm 2: Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
+  "academicYear": 2,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "d5_calculus_year1",
+    "RIGHT": "b1_os_year3"
+  },
+  "platforms": [
+    { "x": 280, "y": 740, "width": 260, "height": 22, "label": "Node Trái (Left)" },
+    { "x": 780, "y": 560, "width": 340, "height": 22, "label": "Node Gốc (Root)" },
+    { "x": 1300, "y": 740, "width": 260, "height": 22, "label": "Node Phải (Right)" },
+    { "x": 520, "y": 420, "width": 220, "height": 20, "label": "Tầng Đệ Quy" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_gv_cntt",
+      "name": "Giảng Viên Trường CNTT&TT",
+      "title": "Tòa D9",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Đánh bại Boss Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
+      "dialogueIdle": "Boss CTDL & GT vừa đánh tầm gần vừa bắn Cây Nhị Phân và tạo quái nhỏ! Khi Boss tạo trên 5 quái nhỏ thì khiên bất tử sẽ biến mất!",
+      "dialogueInProgress": "Hãy né các nhánh đạn đệ quy và thoát khỏi vòng lặp while(true)!",
+      "dialogueCompleted": "Xuất sắc vượt qua Năm 2! Hãy tiến sang cổng PHẢI tới tòa B1 cho kỳ học Năm 3!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_DSA",
+      "x": 1400,
+      "y": 808
+    }
+  ]
+}

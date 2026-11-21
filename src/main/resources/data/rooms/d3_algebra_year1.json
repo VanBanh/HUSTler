@@ -1,0 +1,37 @@
+{
+  "id": "d3_algebra_year1",
+  "name": "Giảng Đường D3 — Năm 1: Môn Đại Số (MI1141)",
+  "academicYear": 1,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "parabol_gate_year1",
+    "RIGHT": "d5_calculus_year1"
+  },
+  "platforms": [
+    { "x": 280, "y": 740, "width": 260, "height": 22, "label": "Bàn Học Tầng 1" },
+    { "x": 740, "y": 600, "width": 360, "height": 22, "label": "Bục Giảng Đại Số" },
+    { "x": 1280, "y": 740, "width": 260, "height": 22, "label": "Bàn Học Phải" },
+    { "x": 520, "y": 450, "width": 240, "height": 20, "label": "Tầng 2 D3" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_giang_vien_toan",
+      "name": "GV Viện Toán Ứng Dụng",
+      "title": "Giảng đường D3",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Vượt qua kỳ thi Đại Số Tuyến Tính (MI1141)",
+      "dialogueIdle": "Boss Đại Số đang bật Khiên Bất Tử và sẽ liên tục gọi Quái nhỏ! Chỉ khi Boss gọi trên 5 quái nhỏ thì khiên mới vỡ để bạn tấn công Boss!",
+      "dialogueInProgress": "Hãy tiêu diệt các quái nhỏ do Boss gọi ra. Đủ trên 5 quái là khiên của Boss sẽ vỡ!",
+      "dialogueCompleted": "Qua môn Đại Số xuất sắc (+4 tín chỉ)! Hãy sang cổng PHẢI tới tòa D5 thi Giải Tích 1!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_DAI_SO",
+      "x": 1360,
+      "y": 808
+    }
+  ]
+}

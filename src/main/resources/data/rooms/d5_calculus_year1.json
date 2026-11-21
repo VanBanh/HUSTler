@@ -1,0 +1,36 @@
+{
+  "id": "d5_calculus_year1",
+  "name": "Giảng Đường D5 — Năm 1: Môn Giải Tích 1 (MI1111)",
+  "academicYear": 1,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "d3_algebra_year1",
+    "RIGHT": "d9_dsa_year2"
+  },
+  "platforms": [
+    { "x": 300, "y": 730, "width": 280, "height": 22, "label": "Bục Tích Phân 1" },
+    { "x": 760, "y": 580, "width": 360, "height": 22, "label": "Đỉnh Chuỗi Taylor" },
+    { "x": 1300, "y": 730, "width": 280, "height": 22, "label": "Bục Tích Phân 2" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_dan_anh_k65",
+      "name": "Đàn Anh K65",
+      "title": "CLB Hỗ Trợ Học Tập",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Chinh phục Giải Tích 1 (MI1111) để lên Năm 2",
+      "dialogueIdle": "Boss Giải Tích 1 tự sinh ra các quái nhỏ (Điểm F, Trượt Môn, Deadline). Chờ Boss tạo trên 5 quái để phá khiên rồi dồn sát thương nhé!",
+      "dialogueInProgress": "Cẩn thận đòn đập quyền trượng tầm gần và tia tích phân của Boss!",
+      "dialogueCompleted": "Chúc mừng em hoàn thành Năm 1 Đại Cương! Đi qua cổng PHẢI để vào tòa D9 học Năm 2!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_GIAI_TICH_1",
+      "x": 1380,
+      "y": 808
+    }
+  ]
+}

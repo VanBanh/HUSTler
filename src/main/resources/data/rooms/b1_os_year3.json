@@ -1,0 +1,36 @@
+{
+  "id": "b1_os_year3",
+  "name": "Tòa Nhà B1 — Năm 3: Hệ Điều Hành & Mạng (IT3070)",
+  "academicYear": 3,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "d9_dsa_year2",
+    "RIGHT": "c1_thesis_year4"
+  },
+  "platforms": [
+    { "x": 300, "y": 730, "width": 280, "height": 22, "label": "Thread Pool 1" },
+    { "x": 780, "y": 580, "width": 360, "height": 22, "label": "Kernel Space" },
+    { "x": 1300, "y": 730, "width": 280, "height": 22, "label": "Thread Pool 2" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_gv_he_thong",
+      "name": "Trưởng Nhóm Lab Hệ Thống",
+      "title": "Tòa B1",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Xử lý Deadlock và vượt qua Boss Hệ Điều Hành (IT3070)",
+      "dialogueIdle": "Boss Hệ Điều Hành tự fork() ra các tiến trình quái con! Đợi nó sinh trên 5 quái con để phá khiên rồi tiêu diệt!",
+      "dialogueInProgress": "Cẩn thận vùng khóa DEADLOCK! và đòn cận chiến của Boss Hệ Điều Hành!",
+      "dialogueCompleted": "Chúc mừng hoàn thành Năm 3! Tiến qua cổng PHẢI về Tòa C1 bảo vệ Đồ Án Tốt Nghiệp!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_HE_DIEU_HANH",
+      "x": 1400,
+      "y": 808
+    }
+  ]
+}

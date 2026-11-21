@@ -1,0 +1,466 @@
+package org.example.hustler.world;
+
+import javafx.geometry.Rectangle2D;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import org.example.hustler.combat.InfiniteLoopZone;
+import org.example.hustler.combat.Projectile;
+import org.example.hustler.core.Renderable;
+import org.example.hustler.core.Updatable;
+import org.example.hustler.data.EnemySpawnData;
+import org.example.hustler.data.NpcData;
+import org.example.hustler.data.PlatformData;
+import org.example.hustler.data.RoomData;
+import org.example.hustler.entity.Npc;
+import org.example.hustler.entity.Player;
+import org.example.hustler.entity.enemy.CourseBoss;
+import org.example.hustler.entity.enemy.Enemy;
+import org.example.hustler.entity.enemy.EnemyFactory;
+import org.example.hustler.entity.enemy.FGradeEnemy;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Một căn phòng / bản đồ cố định (Node trong Đồ thị Thế giới HUST).
+ */
+public class Room implements Updatable, Renderable {
+
+    public static final double DEFAULT_ROOM_WIDTH = 1920.0;
+    public static final double DEFAULT_ROOM_HEIGHT = 1080.0;
+    public static final double DEFAULT_GROUND_Y = 920.0;
+
+    private final String id;
+    private final String name;
+    private final int academicYear;
+    private final double width;
+    private final double height;
+    private final double groundY = DEFAULT_GROUND_Y;
+
+    private Player player;
+    private final List<Enemy> enemies = new ArrayList<>();
+    private final List<Npc> npcs = new ArrayList<>();
+    private final List<Platform> platforms = new ArrayList<>();
+    private final List<Projectile> projectiles = new ArrayList<>();
+    private final List<InfiniteLoopZone> loopZones = new ArrayList<>();
+    private final Map<EdgeDirection, String> neighbors = new EnumMap<>(EdgeDirection.class);
+
+    public Room(String id, String name) {
+        this(id, name, 1, DEFAULT_ROOM_WIDTH, DEFAULT_ROOM_HEIGHT);
+    }
+
+    public Room(String id, String name, double width, double height) {
+        this(id, name, 1, width, height);
+    }
+
+    public Room(String id, String name, int academicYear, double width, double height) {
+        this.id = id;
+        this.name = name;
+        this.academicYear = Math.max(1, academicYear);
+        this.width = width > 0 ? width : DEFAULT_ROOM_WIDTH;
+        this.height = height > 0 ? height : DEFAULT_ROOM_HEIGHT;
+    }
+
+    /**
+     * Khởi tạo một {@link Room} hoàn chỉnh từ cấu hình {@link RoomData}.
+     */
+    public static Room fromRoomData(RoomData data) {
+        if (data == null) {
+            throw new IllegalArgumentException("RoomData không được null.");
+        }
+        Room room = new Room(
+                data.getId() != null ? data.getId() : "unknown_room",
+                data.getName() != null ? data.getName() : "Giảng Đường HUST",
+                data.getAcademicYear() > 0 ? data.getAcademicYear() : 1,
+                data.getWidth() > 0 ? data.getWidth() : DEFAULT_ROOM_WIDTH,
+                data.getHeight() > 0 ? data.getHeight() : DEFAULT_ROOM_HEIGHT
+        );
+
+        if (data.getPlatforms() != null && !data.getPlatforms().isEmpty()) {
+            for (PlatformData pd : data.getPlatforms()) {
+                if (pd != null && pd.getWidth() > 0 && pd.getHeight() > 0) {
+                    room.addPlatform(new Platform(pd.getX(), pd.getY(), pd.getWidth(), pd.getHeight(), pd.getLabel()));
+                }
+            }
+        } else {
+            room.initDefaultPlatforms();
+        }
+
+        if (data.getEnemies() != null) {
+            for (EnemySpawnData spawn : data.getEnemies()) {
+                if (spawn != null && spawn.getType() != null && !spawn.getType().isBlank()) {
+                    Enemy enemy = EnemyFactory.createEnemy(spawn.getType(), spawn.getX(), spawn.getY());
+                    if (enemy instanceof CourseBoss courseBoss) {
+                        courseBoss.enableSpawnProtectionShield();
+                    }
+                    room.addEnemy(enemy);
+                }
+            }
+        }
+
+        if (data.getNpcs() != null) {
+            for (NpcData npcData : data.getNpcs()) {
+                if (npcData != null && npcData.getName() != null) {
+                    Npc npc = new Npc(
+                            npcData.getId() != null ? npcData.getId() : "npc",
+                            npcData.getName(),
+                            npcData.getTitle() != null ? npcData.getTitle() : "Giảng viên",
+                            npcData.getX(),
+                            npcData.getY(),
+                            npcData.getQuestTitle() != null ? npcData.getQuestTitle() : "Qua môn",
+                            npcData.getDialogueIdle() != null ? npcData.getDialogueIdle() : "Hãy hoàn thành bài thi!",
+                            npcData.getDialogueInProgress() != null ? npcData.getDialogueInProgress() : "Cố lên em!",
+                            npcData.getDialogueCompleted() != null ? npcData.getDialogueCompleted() : "Chúc mừng em đã qua môn!"
+                    );
+                    npc.setY(room.getGroundY() - npc.getHeight());
+                    room.addNpc(npc);
+                }
+            }
+        }
+
+        if (data.getNeighbors() != null) {
+            for (Map.Entry<String, String> entry : data.getNeighbors().entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isBlank()) {
+                    try {
+                        EdgeDirection dir = EdgeDirection.valueOf(entry.getKey().trim().toUpperCase(Locale.ROOT));
+                        room.setNeighbor(dir, entry.getValue().trim());
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            }
+        }
+
+        return room;
+    }
+
+    /**
+     * Đồng bộ lại máu và sát thương của toàn bộ Quái/Boss đang có trong phòng theo cài đặt {@link org.example.hustler.core.GameSettings}.
+     */
+    public void refreshDifficultyForAllEnemies() {
+        for (Enemy enemy : enemies) {
+            enemy.applyDifficultySettings();
+        }
+    }
+
+    public void initDefaultPlatforms() {
+        platforms.clear();
+        platforms.add(new Platform(280, 740, 280, 22, "Bục Tầng 1 Trái"));
+        platforms.add(new Platform(780, 610, 340, 22, "Bục Giữa Giảng Đường"));
+        platforms.add(new Platform(1320, 740, 280, 22, "Bục Tầng 1 Phải"));
+        platforms.add(new Platform(480, 460, 240, 20, "Tầng Cao Trái"));
+        platforms.add(new Platform(1180, 460, 240, 20, "Tầng Cao Phải"));
+    }
+
+    public void addPlatform(Platform platform) {
+        if (platform != null) {
+            platforms.add(platform);
+        }
+    }
+
+    public List<Platform> getPlatforms() {
+        return Collections.unmodifiableList(platforms);
+    }
+
+    public void setNeighbor(EdgeDirection direction, String targetRoomId) {
+        if (direction != null && targetRoomId != null && !targetRoomId.isBlank()) {
+            neighbors.put(direction, targetRoomId);
+        }
+    }
+
+    public String getNeighbor(EdgeDirection direction) {
+        return neighbors.get(direction);
+    }
+
+    public Map<EdgeDirection, String> getNeighbors() {
+        return Collections.unmodifiableMap(neighbors);
+    }
+
+    public Rectangle2D getPortalBounds(EdgeDirection direction) {
+        double gateThickness = 48.0;
+        return switch (direction) {
+            case LEFT -> new Rectangle2D(0, 320, gateThickness, groundY - 320);
+            case RIGHT -> new Rectangle2D(width - gateThickness, 320, gateThickness, groundY - 320);
+            case UP -> new Rectangle2D((width - 280.0) / 2.0, 0, 280.0, gateThickness);
+            case DOWN -> new Rectangle2D((width - 280.0) / 2.0, height - gateThickness, 280.0, gateThickness);
+        };
+    }
+
+    public EdgeDirection checkTriggeredEdge(Player player) {
+        if (player == null || player.isDead()) {
+            return null;
+        }
+        Rectangle2D playerBounds = player.getBounds();
+        for (Map.Entry<EdgeDirection, String> entry : neighbors.entrySet()) {
+            EdgeDirection dir = entry.getKey();
+            boolean canPass = isCleared() || dir == EdgeDirection.LEFT || dir == EdgeDirection.DOWN;
+            if (canPass && playerBounds.intersects(getPortalBounds(dir))) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    public void addEnemy(Enemy enemy) {
+        if (enemy != null) {
+            if (player != null) {
+                enemy.setTarget(player);
+            }
+            if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
+                enemy.setY(groundY - enemy.getHeight());
+            }
+            enemies.add(enemy);
+        }
+    }
+
+    public void addNpc(Npc npc) {
+        if (npc != null) {
+            npcs.add(npc);
+        }
+    }
+
+    public void addProjectile(Projectile projectile) {
+        if (projectile != null) {
+            projectiles.add(projectile);
+        }
+    }
+
+    public void addLoopZone(InfiniteLoopZone zone) {
+        if (zone != null) {
+            loopZones.add(zone);
+        }
+    }
+
+    @Override
+    public void update(double deltaTime) {
+        if (player != null && player.isActive() && !player.isDead()) {
+            player.update(deltaTime, platforms, groundY);
+            player.clampToRoom(width, height, 6.0);
+        }
+
+        for (Npc npc : npcs) {
+            npc.update(deltaTime);
+        }
+
+        List<Enemy> newlySpawnedMinions = new ArrayList<>();
+        Iterator<Enemy> enemyIterator = enemies.iterator();
+        while (enemyIterator.hasNext()) {
+            Enemy enemy = enemyIterator.next();
+            if (!enemy.isActive() || enemy.isDead()) {
+                newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+                projectiles.addAll(enemy.consumeSpawnedProjectiles());
+                loopZones.addAll(enemy.consumeSpawnedLoopZones());
+                enemyIterator.remove();
+                continue;
+            }
+            enemy.update(deltaTime, player);
+            if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
+                enemy.setY(groundY - enemy.getHeight());
+            }
+            newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+            projectiles.addAll(enemy.consumeSpawnedProjectiles());
+            loopZones.addAll(enemy.consumeSpawnedLoopZones());
+        }
+
+        for (Enemy minion : newlySpawnedMinions) {
+            addEnemy(minion);
+        }
+
+        Iterator<InfiniteLoopZone> zoneIterator = loopZones.iterator();
+        while (zoneIterator.hasNext()) {
+            InfiniteLoopZone zone = zoneIterator.next();
+            zone.update(deltaTime);
+            if (!zone.isActive()) {
+                zoneIterator.remove();
+                continue;
+            }
+            if (player != null) {
+                zone.applyEffectIfInside(player, deltaTime);
+            }
+        }
+
+        List<Projectile> branchedProjectiles = new ArrayList<>();
+        Iterator<Projectile> projIterator = projectiles.iterator();
+        while (projIterator.hasNext()) {
+            Projectile p = projIterator.next();
+            p.update(deltaTime);
+            branchedProjectiles.addAll(p.consumeChildProjectiles());
+
+            if (!p.isActive()) {
+                projIterator.remove();
+                continue;
+            }
+
+            if (p.isFromEnemy()) {
+                if (player != null && !player.isDead() && p.intersects(player)) {
+                    player.takeDamage(p.getDamage());
+                    p.setActive(false);
+                    projIterator.remove();
+                }
+            } else {
+                for (Enemy enemy : enemies) {
+                    if (enemy.isActive() && !enemy.isDead() && p.intersects(enemy)) {
+                        enemy.takeDamage(p.getDamage());
+                        newlySpawnedMinions.clear();
+                        newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+                        p.setActive(false);
+                        projIterator.remove();
+                        break;
+                    }
+                }
+                for (Enemy minion : newlySpawnedMinions) {
+                    addEnemy(minion);
+                }
+            }
+        }
+
+        projectiles.addAll(branchedProjectiles);
+    }
+
+    public void applyPlayerMeleeHitbox(Rectangle2D hitbox, double meleeDamage) {
+        if (hitbox == null || meleeDamage <= 0) {
+            return;
+        }
+        List<Enemy> newlySpawnedMinions = new ArrayList<>();
+        for (Enemy enemy : enemies) {
+            if (enemy.isActive() && !enemy.isDead() && enemy.getBounds().intersects(hitbox)) {
+                enemy.takeDamage(meleeDamage);
+                newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+            }
+        }
+        for (Enemy minion : newlySpawnedMinions) {
+            addEnemy(minion);
+        }
+    }
+
+    @Override
+    public void render(GraphicsContext gc) {
+        if (gc == null) {
+            return;
+        }
+
+        gc.setFill(Color.web("#1F2430"));
+        gc.fillRect(16, groundY, width - 32, height - groundY - 16);
+        gc.setStroke(Color.web("#5C677D"));
+        gc.setLineWidth(3.0);
+        gc.strokeLine(16, groundY, width - 16, groundY);
+
+        for (Platform platform : platforms) {
+            platform.render(gc);
+        }
+
+        renderEdgePortals(gc);
+
+        for (InfiniteLoopZone zone : loopZones) {
+            zone.render(gc);
+        }
+        for (Npc npc : npcs) {
+            npc.render(gc);
+        }
+        if (player != null) {
+            player.render(gc);
+        }
+        for (Enemy enemy : enemies) {
+            enemy.render(gc);
+        }
+        for (Projectile projectile : projectiles) {
+            projectile.render(gc);
+        }
+    }
+
+    private void renderEdgePortals(GraphicsContext gc) {
+        for (Map.Entry<EdgeDirection, String> entry : neighbors.entrySet()) {
+            EdgeDirection dir = entry.getKey();
+            Rectangle2D rect = getPortalBounds(dir);
+            boolean unlocked = isCleared() || dir == EdgeDirection.LEFT || dir == EdgeDirection.DOWN;
+
+            gc.setFill(unlocked ? Color.rgb(80, 227, 194, 0.25) : Color.rgb(255, 82, 82, 0.22));
+            gc.fillRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+
+            gc.setStroke(unlocked ? Color.web("#50E3C2") : Color.web("#FF5252"));
+            gc.setLineWidth(3.0);
+            gc.strokeRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+
+            gc.setFill(unlocked ? Color.web("#A7FFEB") : Color.web("#FF8A80"));
+            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
+            String gateText = (unlocked ? "CỔNG MỞ -> " : "KHÓA -> ") + entry.getValue();
+            double tx = switch (dir) {
+                case LEFT -> 56;
+                case RIGHT -> width - 230;
+                case UP, DOWN -> rect.getMinX() + 20;
+            };
+            double ty = switch (dir) {
+                case LEFT, RIGHT -> groundY - 40;
+                case UP -> 52;
+                case DOWN -> height - 44;
+            };
+            gc.fillText(gateText, tx, ty);
+        }
+    }
+
+    public void clearTransientCombatEntities() {
+        projectiles.clear();
+        loopZones.clear();
+    }
+
+    public boolean isCleared() {
+        return enemies.stream().allMatch(Enemy::isDead);
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getAcademicYear() {
+        return academicYear;
+    }
+
+    public double getWidth() {
+        return width;
+    }
+
+    public double getHeight() {
+        return height;
+    }
+
+    public double getGroundY() {
+        return groundY;
+    }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    public void setPlayer(Player player) {
+        this.player = player;
+        for (Enemy enemy : enemies) {
+            enemy.setTarget(player);
+        }
+    }
+
+    public List<Enemy> getEnemies() {
+        return Collections.unmodifiableList(enemies);
+    }
+
+    public List<Npc> getNpcs() {
+        return Collections.unmodifiableList(npcs);
+    }
+
+    public List<Projectile> getProjectiles() {
+        return Collections.unmodifiableList(projectiles);
+    }
+
+    public List<InfiniteLoopZone> getLoopZones() {
+        return Collections.unmodifiableList(loopZones);
+    }
+}

@@ -1,24 +1,30 @@
 package org.example.hustler.entity.enemy;
 
+import javafx.geometry.Rectangle2D;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.GameSettings;
+import org.example.hustler.data.RoomLoader;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.DesperateAttackStrategy;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
 import org.example.hustler.entity.enemy.ai.SplitBehaviorStrategy;
 import org.example.hustler.entity.enemy.ai.ZigZagDiveStrategy;
+import org.example.hustler.world.Platform;
+import org.example.hustler.world.Room;
+import org.example.hustler.world.WorldGraph;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test kiểm thử toàn diện hệ thống Quái vật, AI Strategy và Boss môn học:
+ * Unit Test kiểm thử toàn diện:
  * <ul>
  *   <li>Factory Pattern ({@link EnemyFactory}): Khởi tạo đúng Quái Điểm F, Trượt Môn, Deadline và Boss các môn học.</li>
  *   <li>Strategy Pattern ({@link ZigZagDiveStrategy}, {@link SplitBehaviorStrategy}, {@link DsaPhaseStrategy},
@@ -128,12 +134,14 @@ class EnemyAndAiStrategyTest {
 
     @Test
     @DisplayName("Boss đầu màn chơi không thể mất máu cho đến khi tự tạo ra trên 5 quái nhỏ (>= 6 quái)")
-    void testBossInvulnerableUntilMoreThanFiveMinionsSpawned() {
-        CourseBoss boss = ((AlgebraBoss) EnemyFactory.createEnemy("BOSS_DAI_SO", 1320, 808))
-                .enableSpawnProtectionShield();
-        Player player = new Player(400, 852);
-        boss.setTarget(player);
+    void testBossInvulnerableUntilMoreThanFiveMinionsSpawned() throws IOException {
+        RoomLoader loader = new RoomLoader();
+        Room d3Room = loader.loadFromResource("/data/rooms/d3_algebra_year1.json");
+        Player player = new Player(400, d3Room.getGroundY() - 68);
+        d3Room.setPlayer(player);
 
+        assertEquals(1, d3Room.getEnemies().size());
+        CourseBoss boss = (CourseBoss) d3Room.getEnemies().get(0);
         assertTrue(boss.isInvulnerableUntilMinionsSpawned(), "Khi mới vào màn chơi Boss phải bật Khiên Bất Tử");
 
         double fullHp = boss.getMaxHealth();
@@ -227,5 +235,42 @@ class EnemyAndAiStrategyTest {
             fEnemy.update(0.05, nearPlayer);
         }
         assertEquals(ZigZagDiveStrategy.State.ASCEND_RECOVERY, strategy.getState());
+    }
+
+    @Test
+    @DisplayName("Player nhảy lên bục địa hình (Platform), tung đòn đánh cận chiến và chuyển Map qua WorldGraph")
+    void testPlayerPlatformJumpMeleeAndWorldTransition() throws IOException {
+        RoomLoader loader = new RoomLoader();
+        WorldGraph graph = WorldGraph.loadDefaultHustCampus(loader);
+        Player player = new Player(350, Room.DEFAULT_GROUND_Y - 68);
+        player.setGravityEnabled(true);
+        player.setOnGround(true);
+
+        graph.setCurrentRoom("parabol_gate_year1", player);
+        Room parabolRoom = graph.getCurrentRoom();
+        assertFalse(parabolRoom.getPlatforms().isEmpty(), "Map phải có các bục địa hình (Platform) để nhảy lên");
+
+        assertTrue(player.jump(), "Player đứng trên mặt đất phải nhảy được");
+        assertTrue(player.getVy() < 0, "Khi nhảy vận tốc vy phải hướng lên trên (< 0)");
+
+        Platform firstPlatform = parabolRoom.getPlatforms().get(0);
+        player.setX(firstPlatform.getX() + 20);
+        player.setY(firstPlatform.getY() - player.getHeight() - 4);
+        player.setVy(120.0);
+        player.update(0.05, parabolRoom.getPlatforms(), parabolRoom.getGroundY());
+        assertTrue(player.isOnGround(), "Player rơi xuống mặt trên của Platform phải đứng được trên Platform");
+        assertEquals(firstPlatform.getY() - player.getHeight(), player.getY(), 1e-4);
+
+        Rectangle2D slashBox = player.triggerAttackAnimation();
+        assertTrue(player.isAttacking());
+        assertNotNull(slashBox);
+
+        for (Enemy e : parabolRoom.getEnemies()) {
+            e.takeDamage(9999.0);
+        }
+        player.setX(1885);
+        player.setY(parabolRoom.getGroundY() - player.getHeight());
+        assertTrue(graph.checkAndTransition(player));
+        assertEquals("d3_algebra_year1", graph.getCurrentRoom().getId());
     }
 }
