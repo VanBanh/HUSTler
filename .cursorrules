@@ -1,0 +1,23 @@
+# AI Coding Guidelines for HUSTler Project
+
+You are an AI assistant working on "HUSTler: Con Đường Bách Khoa" - an OOP 2D Action ARPG course project at Hanoi University of Science and Technology (HUST).
+
+## Core Architecture Rules (MANDATORY)
+1. **Single Source of Truth**: Always read and strictly adhere to `ARCHITECTURE.md`.
+2. **Never turn `App.java` into a God Class**:
+   - `App.java` must only handle JavaFX Stage/Scene/Canvas setup (< 60 lines).
+   - Input processing belongs in `org.example.hustler.core.InputManager`.
+   - HUD/UI rendering belongs in `org.example.hustler.ui.GameHUD`.
+   - Game loop and state belong in `org.example.hustler.core.GameEngine`.
+   - World and entity updates belong in `org.example.hustler.world.Room`.
+3. **OOP & SOLID Principles**:
+   - Every entity in the room must inherit from `org.example.hustler.entity.Entity`.
+   - Combat entities must implement `org.example.hustler.combat.Combatable`.
+   - Interactive objects/NPCs must implement `org.example.hustler.entity.npc.Interactable`.
+   - Screen-to-screen transitions follow the graph in `org.example.hustler.world.WorldGraph`.
+4. **Cross-Platform Compatibility**:
+   - Development is done across Linux (Wayland/Xwayland) and Windows.
+   - Resource paths MUST be case-sensitive and loaded via classpath (`getClass().getResourceAsStream(...)`).
+   - Do not use hardcoded OS file paths.
+5. **Testing**:
+   - Keep all unit tests in `src/test/java/org/example/hustler/` passing (`./mvnw test`).

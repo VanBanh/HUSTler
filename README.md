@@ -4,6 +4,9 @@ Dự án game 2D được phát triển bằng Java của nhóm 10 môn học L�
 
 Repository này lưu trữ mã nguồn, tài nguyên, tài liệu và các cấu hình cần thiết để các thành viên cùng phát triển dự án.
 
+> 📐 **QUY CHUẨN KIẾN TRÚC & PHÂN CÔNG NHIỆM VỤ**:  
+> Đọc kỹ tài liệu **[ARCHITECTURE.md](ARCHITECTURE.md)** trước khi viết code. Tài liệu này quy định cấu trúc package chuẩn OOP, ranh giới trách nhiệm cho từng thành viên trong nhóm 5 người, và chỉ dẫn cho các trợ lý AI để tránh xung đột mã nguồn.
+
 ## 1. Công nghệ sử dụng
 
 - **Ngôn ngữ:** Java (JDK mục tiêu: **Java 21 LTS**)
