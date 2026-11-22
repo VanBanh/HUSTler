@@ -104,7 +104,8 @@ public class MainMenuState implements GameState {
                 gsm.setVolumePercent(pct);
                 return;
             }
-            if (mx >= 540 && mx <= 740 && my >= 445 && my <= 495) {
+            if ((mx >= 540 && mx <= 740 && my >= 445 && my <= 495)
+                    || mx < 340 || mx > 940 || my < 195 || my > 525) {
                 showSettings = false;
             }
             return;
@@ -266,7 +267,7 @@ public class MainMenuState implements GameState {
                 {"A / D  hoặc  ◀ / ▶", "Chạy mượt mà trên mặt đất và điều hướng trên không"},
                 {"SPACE", "Nhảy vượt chướng ngại vật (hỗ trợ Coyote Time)"},
                 {"E", "Tương tác với NPC mở khóa chương truyện & Vào Cổng"},
-                {"Phím 1 / 2  hoặc  Chuột", "Chọn nhánh trả lời trong hộp thoại phân nhánh"},
+                {"Phím 1 - 4 / Mũi tên + ENTER", "Chọn phương án trả lời trong hộp thoại phân nhánh"},
                 {"ESC", "Mở Menu tạm dừng & chỉnh âm lượng"}
         };
 
@@ -329,6 +330,10 @@ public class MainMenuState implements GameState {
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 17));
         gc.fillText("XÁC NHẬN", 640, 474);
+
+        gc.setFill(Color.web("#94A3B8"));
+        gc.setFont(Font.font("Segoe UI", 13));
+        gc.fillText("Nhấn ESC, ENTER hoặc Click [XÁC NHẬN] để lưu & quay lại", 640, 514);
     }
 
     @Override
