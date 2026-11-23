@@ -6,32 +6,27 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.DesperateAttackStrategy;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
+import org.example.hustler.world.Platform;
 
 import java.io.InputStream;
+import java.util.List;
 
 /**
- * Lớp Boss Môn Học tại Đại Học Bách Khoa Hà Nội (Đại Số, Giải Tích 1, CTDL & GT, Hệ Điều Hành, Đồ Án Tốt Nghiệp).
- * <p>
- * Cơ chế đặc biệt của Boss:
+ * Lớp Boss Môn Học tại Đại Học Bách Khoa Hà Nội (Đại Số, Giải Tích 1, CTDL & GT, Hệ Điều Hành, Đồ Án Tốt Nghiệp)
+ * được thiết kế theo cơ chế chiến đấu tốc độ cao của <b>Bleach vs Naruto</b>:
  * <ul>
- *   <li><b>Khiên Bất Tử Đầu Màn</b>: Khi mới vào màn chơi, Boss có khiên bảo vệ không thể mất máu.
- *       Định kỳ Boss tự triệu hồi các quái nhỏ (Điểm F, Trượt Môn, Deadline). Chỉ khi Boss đã tạo ra
- *       <b>trên 5 quái nhỏ</b> ({@code summonedMinionCount > 5}, tức từ con thứ 6 trở đi) thì khiên mới vỡ
- *       và Boss mới bắt đầu nhận sát thương.</li>
- *   <li><b>Kết hợp Tầm Xa & Đánh Tầm Gần</b>: Vừa bắn đạn/thả vùng khóa chân tầm xa (số tia đạn vừa phải, dễ nhìn),
- *       vừa vung quyền trượng đập cận chiến (Melee Smash) khi Player lại gần.</li>
- *   <li><b>Tốc độ di chuyển chậm rãi, uy lực</b>.</li>
- *   <li><b>Quản lý 3 Phase theo % máu</b>:
- *     <ul>
- *       <li>Phase 1 ({@code > 65%}): {@link DsaPhaseStrategy} (Phase 1).</li>
- *       <li>Phase 2 ({@code 30% - 65%}): {@link DsaPhaseStrategy} (Phase 2).</li>
- *       <li>Phase 3 ({@code < 30%}): Tự động gọi {@code setStrategy(new DesperateAttackStrategy())}.</li>
- *     </ul>
- *   </li>
+ *   <li><b>Giai đoạn Hỗ Trợ / Bất Tử Đầu Trận</b>: Khi mới vào trận, Boss chính bật trạng thái Bất Tử (không thể nhận sát thương),
+ *       lập tức triệu hồi <b>Boss phụ yếu hơn — "Kỳ Thi Giữa Kỳ" ({@link MidtermSubBoss})</b> lao vào đánh trực diện với người chơi.
+ *       Trong lúc Boss phụ còn sống, Boss chính đứng hỗ trợ tung đòn khống chế (khóa chân / làm chậm) lên người chơi.</li>
+ *   <li><b>Trực Tiếp Xuất Trận</b>: Ngay khi Boss phụ "Kỳ Thi Giữa Kỳ" bị người chơi đánh bại, khiên bất tử của Boss chính vỡ,
+ *       Boss chính trực tiếp lao vào giao chiến với tốc độ cao.</li>
+ *   <li><b>Cơ động kiểu Bleach vs Naruto</b>: Các Boss có tốc độ di chuyển nhanh, có thể nhảy cao lên các bục địa hình ({@link Platform}),
+ *       ưu tiên áp sát tấn công tầm gần (Melee Rush) và chỉ tung đòn tầm xa khi khoảng cách tới người chơi đủ lớn.</li>
  * </ul>
  */
 public class CourseBoss extends Enemy {
@@ -40,7 +35,10 @@ public class CourseBoss extends Enemy {
     public static final double DEFAULT_HEIGHT = 112.0;
     public static final double PHASE_1_THRESHOLD = 0.65;
     public static final double PHASE_3_THRESHOLD = 0.30;
-    public static final int REQUIRED_MINIONS_TO_UNLOCK_DAMAGE = 6; // "trên 5 quái" (>= 6)
+
+    public static final double GRAVITY = 1450.0;
+    public static final double JUMP_VELOCITY = -730.0;
+    public static final double FAST_BOSS_MIN_SPEED = 265.0;
 
     private final int academicYear;
     private final String courseCode;
@@ -49,12 +47,17 @@ public class CourseBoss extends Enemy {
     private int currentPhase = 1;
     private Image sprite;
 
-    // Cơ chế triệu hồi quái con từ Boss lớn & Khiên bất tử trước khi tạo trên 5 quái
+    // Cơ chế Bleach vs Naruto: Bất tử đầu trận + Triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" + Tung đòn khống chế hỗ trợ
     private boolean shieldActive = false;
+    private MidtermSubBoss midtermSubBoss = null;
+    private boolean subBossSummoned = false;
     private int summonedMinionCount = 0;
-    private double baseSummonInterval = 2.6;
-    private double summonTimer = 0.0;
-    private static final int MAX_TOTAL_SUMMONS = 8;
+    private double supportControlCooldownTimer = 0.0;
+    private static final double BASE_SUPPORT_CONTROL_INTERVAL = 3.2;
+
+    // Cơ chế nhảy & vật lý theo phương thẳng đứng
+    private boolean onGround = true;
+    private double jumpCooldownTimer = 0.0;
 
     // Hoạt ảnh đánh tầm gần (Melee Smash)
     private double meleeAnimTimer = 0.0;
@@ -62,9 +65,10 @@ public class CourseBoss extends Enemy {
     public CourseBoss(String name, int academicYear, String courseCode, String badgeText,
                       String trapZoneLabel, double x, double y,
                       double maxHealth, double damage, double speed) {
-        // Giảm tốc độ di chuyển của Boss chậm lại (tối đa khoảng 55 - 65 px/s)
+        // Tốc độ di chuyển nhanh chuẩn đối kháng Bleach vs Naruto (>= 265 px/s)
         super(name, x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
-                maxHealth, damage, Math.min(speed, 58.0), new DsaPhaseStrategy(1, trapZoneLabel));
+                maxHealth, damage, Math.max(speed, FAST_BOSS_MIN_SPEED),
+                new DsaPhaseStrategy(1, trapZoneLabel));
         this.academicYear = academicYear;
         this.courseCode = courseCode != null ? courseCode : "MI1111";
         this.badgeText = badgeText != null ? badgeText : "BOSS";
@@ -84,42 +88,150 @@ public class CourseBoss extends Enemy {
     }
 
     /**
-     * Kích hoạt cơ chế Khiên Bất Tử đầu màn chơi: Boss không thể mất máu cho đến khi tạo ra trên 5 quái nhỏ.
+     * Kích hoạt trạng thái Bất Tử đầu trận: Boss chính sẽ triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ"
+     * và miễn nhiễm sát thương cho đến khi Boss phụ bị tiêu diệt.
      */
     public CourseBoss enableSpawnProtectionShield() {
-        this.shieldActive = (this.summonedMinionCount < REQUIRED_MINIONS_TO_UNLOCK_DAMAGE);
+        this.shieldActive = true;
+        if (!subBossSummoned) {
+            summonMidtermSubBoss();
+        }
         return this;
     }
 
-    public boolean isInvulnerableUntilMinionsSpawned() {
-        return shieldActive && summonedMinionCount < REQUIRED_MINIONS_TO_UNLOCK_DAMAGE;
+    /**
+     * Triệu hồi Boss phụ yếu hơn ("Kỳ Thi Giữa Kỳ" - {@link MidtermSubBoss}) ra giao chiến với người chơi.
+     */
+    public MidtermSubBoss summonMidtermSubBoss() {
+        if (midtermSubBoss != null && !midtermSubBoss.isDead() && midtermSubBoss.isActive()) {
+            return midtermSubBoss;
+        }
+        double spawnX = Math.max(120.0, this.x - 160.0);
+        double spawnY = this.y + (this.height - MidtermSubBoss.DEFAULT_HEIGHT);
+        double subMaxHp = Math.max(120.0, this.baseMaxHealth * 0.45);
+        double subDamage = Math.max(10.0, this.baseDamage * 0.65);
+        double subSpeed = Math.max(280.0, this.speed * 1.08);
+
+        midtermSubBoss = new MidtermSubBoss(this.name, this.courseCode, spawnX, spawnY, subMaxHp, subDamage, subSpeed);
+        midtermSubBoss.setTarget(this.target);
+        spawnMinion(midtermSubBoss);
+
+        subBossSummoned = true;
+        summonedMinionCount++;
+        shieldActive = true;
+        return midtermSubBoss;
     }
 
     /**
-     * Boss tự tạo ra 1 quái nhỏ xuất hiện xung quanh vị trí của Boss.
-     * Khi tổng số quái do Boss tạo ra đạt trên 5 ({@code >= 6}), khiên bất tử tự động vỡ.
+     * Tương thích với API gọi quái/boss phụ: triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" nếu chưa triệu hồi.
      */
     public Enemy summonOneMinion() {
-        String[] minionPool = {"DEADLINE", "DIEM_F", "TRUOT_MON"};
-        String chosenType = minionPool[summonedMinionCount % minionPool.length];
-
-        double offsetDir = (summonedMinionCount % 2 == 0) ? -1.0 : 1.0;
-        double spawnX = Math.max(80.0, Math.min(1800.0, getCenterX() + offsetDir * (90.0 + (summonedMinionCount * 18.0))));
-        double spawnY = "DIEM_F".equals(chosenType) ? Math.max(180.0, y - 160.0) : (y + height - 60.0);
-
-        Enemy minion = EnemyFactory.createEnemy(chosenType, spawnX, spawnY);
-        minion.setTarget(this.target);
-        spawnMinion(minion);
-
-        summonedMinionCount++;
-        if (summonedMinionCount >= REQUIRED_MINIONS_TO_UNLOCK_DAMAGE) {
-            shieldActive = false;
+        if (!subBossSummoned || midtermSubBoss == null) {
+            return summonMidtermSubBoss();
         }
-        return minion;
+        summonedMinionCount++;
+        return midtermSubBoss;
+    }
+
+    /**
+     * Kiểm tra xem Boss phụ "Kỳ Thi Giữa Kỳ" đã bị người chơi đánh bại hay chưa.
+     */
+    public boolean isMidtermSubBossDefeated() {
+        return subBossSummoned && (midtermSubBoss == null || midtermSubBoss.isDead() || !midtermSubBoss.isActive());
+    }
+
+    /**
+     * Boss chính bất tử khi đang bật khiên đầu trận và Boss phụ "Kỳ Thi Giữa Kỳ" vẫn còn sống.
+     * Ngay khi Boss phụ bị đánh bại, Boss chính hết bất tử và trực tiếp tham chiến.
+     */
+    public boolean isInvulnerableUntilMinionsSpawned() {
+        if (!shieldActive) {
+            return false;
+        }
+        if (!subBossSummoned) {
+            return true;
+        }
+        if (isMidtermSubBossDefeated()) {
+            shieldActive = false;
+            return false;
+        }
+        return true;
+    }
+
+    public boolean isInvulnerableWhileSubBossAlive() {
+        return isInvulnerableUntilMinionsSpawned();
+    }
+
+    /**
+     * Khi Boss phụ đang đánh nhau với người chơi, Boss chính đứng ngoài tung đòn khống chế (khóa chân & làm chậm).
+     */
+    public InfiniteLoopZone castSupportCrowdControl(Player targetPlayer) {
+        double zoneX = (targetPlayer != null) ? targetPlayer.getCenterX() : this.getCenterX() - 200.0;
+        double zoneY = (targetPlayer != null) ? targetPlayer.getCenterY() : this.getCenterY();
+
+        InfiniteLoopZone zone = new InfiniteLoopZone(
+                zoneX, zoneY,
+                92.0, 2.5, 0.42, 1.05,
+                this.damage * 0.12
+        ).withLabel(trapZoneLabel);
+        spawnLoopZone(zone);
+
+        if (targetPlayer != null && !targetPlayer.isDead()) {
+            zone.applyEffectIfInside(targetPlayer, 0.0);
+        }
+        return zone;
+    }
+
+    /**
+     * Thực hiện cú nhảy cao của Boss (nhảy lên các bục Platform hoặc nhảy áp sát người chơi).
+     */
+    public boolean jump() {
+        if (isDead() || !active) {
+            return false;
+        }
+        if (onGround && jumpCooldownTimer <= 0) {
+            this.vy = JUMP_VELOCITY;
+            this.onGround = false;
+            this.jumpCooldownTimer = 0.85;
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Cập nhật trọng lực và đáp lên bục địa hình (Platform) cho Boss chính.
+     */
+    public void updateVerticalPhysics(double deltaTime, List<Platform> platforms, double groundY) {
+        if (deltaTime <= 0 || isDead() || !active) {
+            return;
+        }
+        double prevBottom = y + height;
+        vy += GRAVITY * deltaTime;
+        y += vy * deltaTime;
+        onGround = false;
+
+        if (vy >= 0 && platforms != null) {
+            for (Platform p : platforms) {
+                boolean horizontalOverlap = (x + width - 8 > p.getX()) && (x + 8 < p.getX() + p.getWidth());
+                double platformTop = p.getY();
+                if (horizontalOverlap && prevBottom <= platformTop + 18.0 && (y + height) >= platformTop) {
+                    y = platformTop - height;
+                    vy = 0;
+                    onGround = true;
+                    break;
+                }
+            }
+        }
+
+        if (y + height >= groundY) {
+            y = groundY - height;
+            vy = 0;
+            onGround = true;
+        }
     }
 
     public void triggerMeleeSmashAnimation() {
-        this.meleeAnimTimer = 0.35;
+        this.meleeAnimTimer = 0.32;
         triggerAttackAnimation();
     }
 
@@ -127,26 +239,66 @@ public class CourseBoss extends Enemy {
         return meleeAnimTimer > 0;
     }
 
-    public double getEffectiveSummonInterval() {
-        return baseSummonInterval * GameSettings.getBossCooldownMultiplier();
+    public boolean isOnGround() {
+        return onGround;
+    }
+
+    public void setOnGround(boolean onGround) {
+        this.onGround = onGround;
+    }
+
+    public double getEffectiveSupportControlInterval() {
+        return BASE_SUPPORT_CONTROL_INTERVAL * GameSettings.getBossCooldownMultiplier();
+    }
+
+    @Override
+    public void update(double deltaTime, Player player) {
+        if (!active || isDead()) {
+            return;
+        }
+        if (player != null) {
+            this.target = player;
+        }
+
+        if (meleeAnimTimer > 0) {
+            meleeAnimTimer = Math.max(0.0, meleeAnimTimer - deltaTime);
+        }
+        if (jumpCooldownTimer > 0) {
+            jumpCooldownTimer = Math.max(0.0, jumpCooldownTimer - deltaTime);
+        }
+        if (attackAnimTimer > 0) {
+            attackAnimTimer = Math.max(0.0, attackAnimTimer - deltaTime);
+        }
+
+        // Nếu đang bật khiên đầu trận mà chưa triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" thì triệu hồi ngay
+        if (shieldActive && !subBossSummoned) {
+            summonMidtermSubBoss();
+        }
+
+        // Trong khi Boss phụ còn sống: Boss chính bất tử, đứng ngoài tung đòn khống chế hỗ trợ
+        if (isInvulnerableUntilMinionsSpawned()) {
+            vx = 0;
+            animTimer += deltaTime * 3.5;
+            if (this.target != null) {
+                facingDirection = (this.target.getCenterX() >= this.getCenterX()) ? 1 : -1;
+            }
+            if (deltaTime > 0) {
+                supportControlCooldownTimer += deltaTime;
+                double interval = getEffectiveSupportControlInterval();
+                if (supportControlCooldownTimer >= interval) {
+                    supportControlCooldownTimer -= interval;
+                    castSupportCrowdControl(this.target);
+                }
+            }
+            return;
+        }
+
+        // Khi Boss phụ "Kỳ Thi Giữa Kỳ" đã bị đánh bại -> Boss chính trực tiếp lao vào tấn công!
+        super.update(deltaTime, player);
     }
 
     @Override
     protected void onBeforeStrategyUpdate(double deltaTime, Player player) {
-        if (meleeAnimTimer > 0) {
-            meleeAnimTimer = Math.max(0.0, meleeAnimTimer - deltaTime);
-        }
-
-        // Tự động tạo quái nhỏ từ Boss lớn theo chu kỳ (có tính hệ số hồi chiêu từ GameSettings)
-        if (deltaTime > 0 && summonedMinionCount < MAX_TOTAL_SUMMONS) {
-            summonTimer += deltaTime;
-            double effectiveInterval = getEffectiveSummonInterval();
-            if (summonTimer >= effectiveInterval) {
-                summonTimer -= effectiveInterval;
-                summonOneMinion();
-            }
-        }
-
         evaluatePhaseTransition();
     }
 
@@ -220,6 +372,10 @@ public class CourseBoss extends Enemy {
         return badgeText;
     }
 
+    public MidtermSubBoss getMidtermSubBoss() {
+        return midtermSubBoss;
+    }
+
     public int getSummonedMinionCount() {
         return summonedMinionCount;
     }
@@ -230,13 +386,14 @@ public class CourseBoss extends Enemy {
 
     public String getPhaseStatusText() {
         if (isInvulnerableUntilMinionsSpawned()) {
-            return String.format("KHIÊN BẤT TỬ (Đã gọi %d/%d quái — Tạo > 5 quái để phá khiên!)",
-                    summonedMinionCount, REQUIRED_MINIONS_TO_UNLOCK_DAMAGE);
+            double subHpPct = (midtermSubBoss != null) ? (midtermSubBoss.getHealthPercentage() * 100.0) : 100.0;
+            return String.format("BẤT TỬ + KHỐNG CHẾ HỖ TRỢ (Hạ Boss phụ 'Kỳ Thi Giữa Kỳ' [%.0f%% HP] để Boss chính xuất trận!)",
+                    subHpPct);
         }
         return switch (currentPhase) {
-            case 1 -> "PHASE 1: Giữa Kỳ (Cận Chiến + Phân Nhánh)";
-            case 2 -> "PHASE 2: Cuối Kỳ (Đệ Quy Tăng Cường)";
-            case 3 -> "PHASE 3: Đề Thi Tuyệt Vọng (Tỏa Tròn 360°)";
+            case 1 -> "PHASE 1: Trực Tiếp Xuất Trận (Lướt Nhảy & Áp Sát Cận Chiến)";
+            case 2 -> "PHASE 2: Cuối Kỳ Bùng Nổ (Tốc Độ Cao & Liên Hoàn Trảm)";
+            case 3 -> "PHASE 3: Tuyệt Kỹ Cuối Kỳ (Áp Sát Cận Chiến + Bão Đạn 360°)";
             default -> "PHASE " + currentPhase;
         };
     }
@@ -266,8 +423,14 @@ public class CourseBoss extends Enemy {
 
         double cx = getCenterX();
         double cy = getCenterY();
-        double stride = Math.sin(animTimer) * 7.0;
+        double stride = Math.sin(animTimer * 1.35) * 9.5;
         double staffRaise = isAttackAnimating() ? -20.0 : 0.0;
+
+        // Vệt tàn ảnh (Flash-Step / Shunpo Afterimage) kiểu Bleach vs Naruto khi Boss di chuyển tốc độ cao
+        if (Math.abs(vx) > 160.0 && !isInvulnerableUntilMinionsSpawned()) {
+            gc.setFill(Color.rgb(80, 227, 194, 0.18));
+            gc.fillRoundRect(x - facingDirection * 22 + 8, y + 26, width - 16, height - 50, 16, 16);
+        }
 
         if (isInvulnerableUntilMinionsSpawned()) {
             gc.setFill(Color.rgb(0, 229, 255, 0.16));
@@ -326,7 +489,7 @@ public class CourseBoss extends Enemy {
 
     private void renderBossHud(GraphicsContext gc) {
         double canvasWidth = gc.getCanvas() != null ? gc.getCanvas().getWidth() : 1920.0;
-        double barWidth = 720.0;
+        double barWidth = 760.0;
         double barHeight = 20.0;
         double barX = (canvasWidth - barWidth) / 2.0;
         double barY = 44.0;
@@ -335,7 +498,7 @@ public class CourseBoss extends Enemy {
         gc.fillRoundRect(barX - 20, barY - 30, barWidth + 40, barHeight + 54, 12, 12);
 
         gc.setFill(isInvulnerableUntilMinionsSpawned() ? Color.web("#00E5FF") : Color.web("#FFD740"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
+        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
         String title = String.format("BOSS NĂM %d (%s): %s — %s",
                 academicYear, courseCode, name, getPhaseStatusText());
         gc.fillText(title, barX - 6, barY - 9);

@@ -11,13 +11,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật và Boss
+ * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật, Boss phụ và Boss chính
  * xuyên suốt 4 năm học tại Đại Học Bách Khoa Hà Nội (HUST).
  * <p>
  * Hỗ trợ:
  * <ul>
  *   <li>Quái đặc trưng: {@code "DIEM_F"} ({@link FGradeEnemy}), {@code "TRUOT_MON"} ({@link FailedCourseEnemy}),
  *       {@code "MINI_TRUOT_MON"} ({@link MiniFailedCourseEnemy}), {@code "DEADLINE"} ({@link BasicEnemy}).</li>
+ *   <li>Boss phụ (Kỳ Thi Giữa Kỳ): {@code "BOSS_GIUA_KY"} / {@code "MIDTERM_SUB_BOSS"} ({@link MidtermSubBoss}).</li>
  *   <li>Boss các môn học 4 năm:
  *     <ul>
  *       <li>Năm 1: {@code "BOSS_DAI_SO"} ({@link AlgebraBoss}), {@code "BOSS_GIAI_TICH_1"} ({@link CalculusBoss})</li>
@@ -74,6 +75,18 @@ public final class EnemyFactory {
                 "MINI_FAILED_COURSE_ENEMY"
         );
 
+        // 2c. Boss phụ "Kỳ Thi Giữa Kỳ" (MidtermSubBoss - Bleach vs Naruto Assist Sub-Boss)
+        registerAliases(MidtermSubBoss::new,
+                "BOSS_GIUA_KY",
+                "KI_THI_GIUA_KI",
+                "KY_THI_GIUA_KY",
+                "GIUA_KY",
+                "GIUA_KI",
+                "MIDTERM_BOSS",
+                "MIDTERM_SUB_BOSS",
+                "SUB_BOSS"
+        );
+
         // 3. Boss Năm 1: Đại Số (MI1141) & Giải Tích 1 (MI1111)
         registerAliases(AlgebraBoss::new,
                 "BOSS_DAI_SO",
@@ -113,7 +126,7 @@ public final class EnemyFactory {
 
         // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 780.0, 28.0, 128.0),
+                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 780.0, 28.0, 305.0),
                 "BOSS_HE_DIEU_HANH",
                 "HE_DIEU_HANH",
                 "BOSS_OS",
@@ -123,7 +136,7 @@ public final class EnemyFactory {
 
         // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 950.0, 32.0, 135.0),
+                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 950.0, 32.0, 315.0),
                 "BOSS_DO_AN",
                 "DO_AN_TOT_NGHIEP",
                 "BOSS_THESIS",

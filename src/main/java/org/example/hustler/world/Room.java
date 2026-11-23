@@ -19,6 +19,7 @@ import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.EnemyFactory;
 import org.example.hustler.entity.enemy.FGradeEnemy;
+import org.example.hustler.entity.enemy.MidtermSubBoss;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -216,6 +217,11 @@ public class Room implements Updatable, Renderable {
                 enemy.setY(groundY - enemy.getHeight());
             }
             enemies.add(enemy);
+            // Nếu Boss chính đã triệu hồi sẵn Boss phụ (Kỳ Thi Giữa Kỳ) khi khởi tạo, đưa luôn vào phòng
+            List<Enemy> initialMinions = enemy.consumeSpawnedMinions();
+            for (Enemy minion : initialMinions) {
+                addEnemy(minion);
+            }
         }
     }
 
@@ -248,6 +254,20 @@ public class Room implements Updatable, Renderable {
             npc.update(deltaTime);
         }
 
+        // Cập nhật các vùng khống chế đang tồn tại trước, sau đó mới thu nhận vùng khống chế mới do Boss vừa tung ra
+        Iterator<InfiniteLoopZone> zoneIterator = loopZones.iterator();
+        while (zoneIterator.hasNext()) {
+            InfiniteLoopZone zone = zoneIterator.next();
+            zone.update(deltaTime);
+            if (!zone.isActive()) {
+                zoneIterator.remove();
+                continue;
+            }
+            if (player != null) {
+                zone.applyEffectIfInside(player, deltaTime);
+            }
+        }
+
         List<Enemy> newlySpawnedMinions = new ArrayList<>();
         Iterator<Enemy> enemyIterator = enemies.iterator();
         while (enemyIterator.hasNext()) {
@@ -260,7 +280,12 @@ public class Room implements Updatable, Renderable {
                 continue;
             }
             enemy.update(deltaTime, player);
-            if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
+            // Cập nhật vật lý nhảy & đáp lên bục địa hình (Platform) cho Boss chính và Boss phụ
+            if (enemy instanceof CourseBoss courseBoss) {
+                courseBoss.updateVerticalPhysics(deltaTime, platforms, groundY);
+            } else if (enemy instanceof MidtermSubBoss subBoss) {
+                subBoss.updateVerticalPhysics(deltaTime, platforms, groundY);
+            } else if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
                 enemy.setY(groundY - enemy.getHeight());
             }
             newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
@@ -270,19 +295,6 @@ public class Room implements Updatable, Renderable {
 
         for (Enemy minion : newlySpawnedMinions) {
             addEnemy(minion);
-        }
-
-        Iterator<InfiniteLoopZone> zoneIterator = loopZones.iterator();
-        while (zoneIterator.hasNext()) {
-            InfiniteLoopZone zone = zoneIterator.next();
-            zone.update(deltaTime);
-            if (!zone.isActive()) {
-                zoneIterator.remove();
-                continue;
-            }
-            if (player != null) {
-                zone.applyEffectIfInside(player, deltaTime);
-            }
         }
 
         List<Projectile> branchedProjectiles = new ArrayList<>();

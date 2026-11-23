@@ -7,24 +7,27 @@ import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
+import org.example.hustler.entity.enemy.MidtermSubBoss;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chiến thuật cho Boss môn học ở Phase 1 & Phase 2:
+ * Chiến thuật hành động tốc độ cao theo phong cách <b>Bleach vs Naruto</b> cho Boss chính & Boss phụ (Phase 1 & Phase 2):
  * <ul>
- *   <li><b>Đánh tầm gần (Melee Smash)</b>: Khi Player tiến vào tầm gần ({@code <= 145px}), Boss vung quyền trượng
- *       đập mạnh gây sát thương cận chiến.</li>
- *   <li><b>Tấn công tầm xa 1 - "Cây nhị phân phân nhánh"</b>: Bắn 1 tia đạn gốc duy nhất hướng về Player,
- *       sau đó tự tách thành 2 nhánh trái/phải vừa phải (tránh quá nhiều tia gây rối mắt).</li>
- *   <li><b>Tấn công tầm xa 2 - "Vòng lặp vô tận"</b>: Tạo vùng khóa chân / làm chậm Player trong vài giây.</li>
+ *   <li><b>Ưu tiên di chuyển tốc độ cao & nhảy áp sát tấn công tầm gần</b>: Boss liên tục lao nhanh về phía người chơi,
+ *       tự động nhảy lên nếu người chơi đứng ở bục cao hơn hoặc nhảy áp sát trong lúc truy đuổi.</li>
+ *   <li><b>Đánh tầm gần (Melee Smash)</b>: Khi khoảng cách {@code <= 145px}, Boss lập tức tung đòn cận chiến mạnh mẽ.</li>
+ *   <li><b>Chỉ tấn công tầm xa khi khoảng cách đủ lớn</b> ({@code distance >= RANGED_ATTACK_MIN_DISTANCE = 380px}):
+ *       Khi người chơi giữ khoảng cách xa, Boss mới phóng đạn phân nhánh hoặc thả vùng khống chế tầm xa.</li>
  *   <li><b>Thời gian hồi chiêu</b> tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
  * </ul>
  */
 public class DsaPhaseStrategy implements EnemyAIStrategy {
 
     public static final double MELEE_ATTACK_RANGE = 145.0;
+    public static final double RANGED_ATTACK_MIN_DISTANCE = 380.0;
+    public static final double JUMP_HEIGHT_DIFFERENCE_TRIGGER = 65.0;
 
     private int phase;
     private double binaryTreeCooldownTimer = 0.0;
@@ -54,18 +57,18 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
     public void setPhase(int phase) {
         this.phase = Math.max(1, Math.min(2, phase));
         if (this.phase == 1) {
-            this.baseBinaryTreeInterval = 2.6;
-            this.baseInfiniteLoopInterval = 5.5;
-            this.baseMeleeInterval = 1.2;
-            this.binaryTreeDepth = 1; // 1 tia gốc -> tách thành 2 tia con (ít tia, rõ ràng)
-            this.projectileSpeed = 250.0;
+            this.baseBinaryTreeInterval = 2.4;
+            this.baseInfiniteLoopInterval = 5.0;
+            this.baseMeleeInterval = 0.85;
+            this.binaryTreeDepth = 1;
+            this.projectileSpeed = 320.0;
         } else {
-            // Phase 2 (30% - 65% máu): nhịp độ nhanh hơn một chút, tách 2 cấp (1 -> 2 -> 4 tia)
-            this.baseBinaryTreeInterval = 2.0;
-            this.baseInfiniteLoopInterval = 4.2;
-            this.baseMeleeInterval = 0.95;
+            // Phase 2 (30% - 65% máu): tốc độ áp sát và nhịp độ ra đòn nhanh hơn
+            this.baseBinaryTreeInterval = 1.85;
+            this.baseInfiniteLoopInterval = 3.9;
+            this.baseMeleeInterval = 0.68;
             this.binaryTreeDepth = 2;
-            this.projectileSpeed = 285.0;
+            this.projectileSpeed = 360.0;
         }
     }
 
@@ -81,46 +84,72 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             meleeCooldownTimer = Math.max(0.0, meleeCooldownTimer - deltaTime);
         }
 
-        // 1. Di chuyển chậm rãi áp sát trên mặt đất
-        moveSlowlyTowardsPlayer(enemy, target, deltaTime);
+        if (target == null || target.isDead()) {
+            enemy.setVx(0);
+            return;
+        }
 
-        // 2. Đánh tầm gần (Melee Smash) nếu Player ở trong tầm cận chiến
-        if (target != null && !target.isDead()) {
-            double dist = enemy.distanceTo(target);
-            if (dist <= MELEE_ATTACK_RANGE && meleeCooldownTimer <= 0) {
+        double initialDist = enemy.distanceTo(target);
+
+        // 1. CHỈ tấn công tầm xa khi khoảng cách tới người chơi ĐỦ LỚN (>= RANGED_ATTACK_MIN_DISTANCE)
+        if (initialDist >= RANGED_ATTACK_MIN_DISTANCE) {
+            double effectiveBinaryInterval = getBinaryTreeInterval();
+            if (binaryTreeCooldownTimer >= effectiveBinaryInterval) {
+                binaryTreeCooldownTimer = 0.0;
+                castBinaryTreeBranching(enemy, target);
+            }
+
+            double effectiveLoopInterval = getInfiniteLoopInterval();
+            if (infiniteLoopCooldownTimer >= effectiveLoopInterval) {
+                infiniteLoopCooldownTimer = 0.0;
+                castInfiniteLoop(enemy, target);
+            }
+        }
+
+        // 2. Luôn ưu tiên di chuyển tốc độ cao và nhảy áp sát Player để đánh tầm gần (không đi vượt quá vị trí Player)
+        rushAndJumpTowardsPlayer(enemy, target, deltaTime);
+
+        // 3. Nếu khoảng cách ban đầu nằm trong vùng truy đuổi cận chiến (< RANGED_ATTACK_MIN_DISTANCE) và đã áp sát, tung đòn cận chiến
+        double distAfterMove = enemy.distanceTo(target);
+        if (initialDist < RANGED_ATTACK_MIN_DISTANCE
+                && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)) {
+            if (meleeCooldownTimer <= 0) {
                 performMeleeAttack(enemy, target);
                 meleeCooldownTimer = getMeleeInterval();
             }
         }
+    }
 
-        // 3. Tấn công tầm xa: Chiêu "Cây nhị phân phân nhánh" (ít tia, hồi chiêu theo GameSettings)
-        double effectiveBinaryInterval = getBinaryTreeInterval();
-        if (binaryTreeCooldownTimer >= effectiveBinaryInterval) {
-            binaryTreeCooldownTimer = 0.0;
-            castBinaryTreeBranching(enemy, target);
+    private void rushAndJumpTowardsPlayer(Enemy enemy, Player target, double deltaTime) {
+        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.18 : 1.0);
+        double dx = target.getCenterX() - enemy.getCenterX();
+        double dy = target.getCenterY() - enemy.getCenterY();
+
+        // Lao nhanh áp sát theo phương ngang nhưng không vượt quá vị trí đứng cận chiến của Player
+        double absDx = Math.abs(dx);
+        if (absDx > 48.0) {
+            double dirX = Math.signum(dx);
+            double maxStep = Math.max(0.0, absDx - 48.0);
+            double actualStep = Math.min(moveSpeed * deltaTime, maxStep);
+            enemy.setVx(dirX * moveSpeed);
+            enemy.setX(enemy.getX() + dirX * actualStep);
+        } else {
+            enemy.setVx(0);
         }
 
-        // 4. Kỹ năng khống chế tầm xa: Chiêu "Vòng lặp vô tận" (hồi chiêu theo GameSettings)
-        double effectiveLoopInterval = getInfiniteLoopInterval();
-        if (infiniteLoopCooldownTimer >= effectiveLoopInterval) {
-            infiniteLoopCooldownTimer = 0.0;
-            castInfiniteLoop(enemy, target);
+        // Tự động nhảy lên nếu người chơi đứng cao hơn (trên bục Platform) hoặc nhảy lao vào khi đang truy đuổi
+        boolean targetIsHigher = dy < -JUMP_HEIGHT_DIFFERENCE_TRIGGER;
+        boolean gapJumpChase = absDx > 160.0 && absDx < 340.0 && dy < -20.0;
+        if (targetIsHigher || gapJumpChase) {
+            triggerBossJump(enemy);
         }
     }
 
-    private void moveSlowlyTowardsPlayer(Enemy enemy, Player target, double deltaTime) {
-        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.15 : 1.0);
-        if (target != null && !target.isDead()) {
-            double dx = target.getCenterX() - enemy.getCenterX();
-            if (Math.abs(dx) > 75.0) {
-                double dirX = Math.signum(dx);
-                enemy.setVx(dirX * moveSpeed);
-                enemy.setVy(0);
-                enemy.setX(enemy.getX() + enemy.getVx() * deltaTime);
-            } else {
-                enemy.setVx(0);
-                enemy.setVy(0);
-            }
+    private void triggerBossJump(Enemy enemy) {
+        if (enemy instanceof CourseBoss courseBoss) {
+            courseBoss.jump();
+        } else if (enemy instanceof MidtermSubBoss subBoss) {
+            subBoss.jump();
         }
     }
 
@@ -130,6 +159,8 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         }
         if (enemy instanceof CourseBoss courseBoss) {
             courseBoss.triggerMeleeSmashAnimation();
+        } else if (enemy instanceof MidtermSubBoss subBoss) {
+            subBoss.triggerMeleeSmashAnimation();
         } else {
             enemy.triggerAttackAnimation();
         }
@@ -197,23 +228,14 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         return binaryTreeDepth;
     }
 
-    /**
-     * Thời gian hồi chiêu "Cây nhị phân phân nhánh" thực tế sau khi nhân với {@link GameSettings#getBossCooldownMultiplier()}.
-     */
     public double getBinaryTreeInterval() {
         return baseBinaryTreeInterval * GameSettings.getBossCooldownMultiplier();
     }
 
-    /**
-     * Thời gian hồi chiêu "Vòng lặp vô tận" thực tế sau khi nhân với {@link GameSettings#getBossCooldownMultiplier()}.
-     */
     public double getInfiniteLoopInterval() {
         return baseInfiniteLoopInterval * GameSettings.getBossCooldownMultiplier();
     }
 
-    /**
-     * Thời gian hồi chiêu đánh tầm gần thực tế sau khi nhân với {@link GameSettings#getBossCooldownMultiplier()}.
-     */
     public double getMeleeInterval() {
         return baseMeleeInterval * GameSettings.getBossCooldownMultiplier();
     }

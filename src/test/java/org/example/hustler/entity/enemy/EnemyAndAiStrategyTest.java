@@ -24,13 +24,17 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test kiểm thử toàn diện:
+ * Unit Test kiểm thử toàn diện cơ chế Boss theo phong cách Bleach vs Naruto:
  * <ul>
- *   <li>Factory Pattern ({@link EnemyFactory}): Khởi tạo đúng Quái Điểm F, Trượt Môn, Deadline và Boss các môn học.</li>
- *   <li>Strategy Pattern ({@link ZigZagDiveStrategy}, {@link SplitBehaviorStrategy}, {@link DsaPhaseStrategy},
- *       {@link DesperateAttackStrategy}).</li>
- *   <li>Logic phân thân ở {@code <= 50%} máu của Quái "Trượt Môn" ({@link FailedCourseEnemy}).</li>
- *   <li>Logic Boss môn học: Khiên Bất Tử cho đến khi tạo trên 5 quái nhỏ, kết hợp đánh gần & tầm xa, chuyển 3 Phase.</li>
+ *   <li>Factory Pattern ({@link EnemyFactory}): Khởi tạo đúng Quái Điểm F, Trượt Môn, Boss phụ Kỳ Thi Giữa Kỳ và Boss các môn học.</li>
+ *   <li>Cơ chế Boss kiểu Bleach vs Naruto:
+ *     <ul>
+ *       <li>Boss chính bất tử khi vào trận, triệu hồi Boss phụ yếu hơn ("Kỳ Thi Giữa Kỳ" - {@link MidtermSubBoss}) để đánh với người chơi.</li>
+ *       <li>Trong lúc Boss phụ giao chiến, Boss chính đứng hỗ trợ tung đòn khống chế (khóa chân / làm chậm).</li>
+ *       <li>Ngay khi Boss phụ bị đánh bại, Boss chính mất bất tử và trực tiếp lao vào tấn công.</li>
+ *       <li>Các Boss có tốc độ di chuyển nhanh, có thể nhảy, ưu tiên áp sát tấn công tầm gần và chỉ tấn công tầm xa khi khoảng cách đủ lớn.</li>
+ *     </ul>
+ *   </li>
  *   <li>Hệ thống Cài Đặt Độ Khó ({@link GameSettings}): Tăng thời gian hồi chiêu của Boss, giảm sát thương và giảm máu của Quái.</li>
  * </ul>
  */
@@ -47,10 +51,11 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("EnemyFactory tạo đúng instance cho Quái thường và Boss các môn học 4 năm HUST")
+    @DisplayName("EnemyFactory tạo đúng instance cho Quái thường, Boss phụ Kỳ Thi Giữa Kỳ và Boss các môn học 4 năm HUST")
     void testEnemyFactoryCreatesCorrectInstances() {
         Enemy fGrade = EnemyFactory.createEnemy("DIEM_F", 100, 150);
         Enemy failedCourse = EnemyFactory.createEnemy("TRUOT_MON", 200, 250);
+        Enemy midtermSubBoss = EnemyFactory.createEnemy("BOSS_GIUA_KY", 600, 400);
         Enemy algebraBoss = EnemyFactory.createEnemy("BOSS_DAI_SO", 900, 400);
         Enemy calculusBoss = EnemyFactory.createEnemy("BOSS_GIAI_TICH_1", 900, 400);
         Enemy dsaBoss = EnemyFactory.createEnemy("BOSS_DSA", 900, 400);
@@ -63,6 +68,7 @@ class EnemyAndAiStrategyTest {
         assertInstanceOf(FailedCourseEnemy.class, failedCourse);
         assertInstanceOf(SplitBehaviorStrategy.class, failedCourse.getStrategy());
 
+        assertInstanceOf(MidtermSubBoss.class, midtermSubBoss);
         assertInstanceOf(AlgebraBoss.class, algebraBoss);
         assertInstanceOf(CalculusBoss.class, calculusBoss);
         assertInstanceOf(DsaBoss.class, dsaBoss);
@@ -71,6 +77,7 @@ class EnemyAndAiStrategyTest {
 
         assertInstanceOf(FGradeEnemy.class, EnemyFactory.createEnemy("Điểm F", 0, 0));
         assertInstanceOf(FailedCourseEnemy.class, EnemyFactory.createEnemy("Trượt Môn", 0, 0));
+        assertInstanceOf(MidtermSubBoss.class, EnemyFactory.createEnemy("Kỳ Thi Giữa Kỳ", 0, 0));
         assertInstanceOf(AlgebraBoss.class, EnemyFactory.createEnemy("Đại Số", 0, 0));
         assertInstanceOf(CalculusBoss.class, EnemyFactory.createEnemy("Giải Tích 1", 0, 0));
         assertInstanceOf(DsaBoss.class, EnemyFactory.createEnemy("Cấu Trúc Dữ Liệu & Giải Thuật", 0, 0));
@@ -108,12 +115,13 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Boss môn học chuyển đổi 3 Phase, tự động sang DesperateAttackStrategy khi máu < 30% và bắn ít tia")
-    void testCourseBossPhaseTransitionsAndDesperateStrategy() {
-        DsaBoss boss = new DsaBoss(900, 400, 1000.0, 25.0, 52.0);
-        Player player = new Player(600, 450);
+    @DisplayName("Boss môn học có tốc độ di chuyển nhanh, chuyển đổi 3 Phase và chỉ bắn tầm xa khi khoảng cách đủ lớn")
+    void testCourseBossFastSpeedPhaseTransitionsAndRangedDistanceCheck() {
+        DsaBoss boss = new DsaBoss(1200, 400, 1000.0, 25.0, 295.0);
+        Player farPlayer = new Player(400, 450); // Khoảng cách ~800px (>= 380px)
 
-        assertTrue(boss.getSpeed() <= 60.0, "Tốc độ di chuyển của Boss phải chậm lại");
+        assertTrue(boss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED,
+                "Tốc độ di chuyển của Boss phải nhanh theo phong cách Bleach vs Naruto");
 
         assertEquals(1, boss.getCurrentPhase());
         assertInstanceOf(DsaPhaseStrategy.class, boss.getStrategy());
@@ -127,94 +135,115 @@ class EnemyAndAiStrategyTest {
         assertEquals(3, boss.getCurrentPhase());
         assertInstanceOf(DesperateAttackStrategy.class, boss.getStrategy());
 
-        boss.update(0.7, player);
+        boss.update(0.7, farPlayer);
         List<Projectile> radialBullets = boss.consumeSpawnedProjectiles();
-        assertEquals(6, radialBullets.size(), "DesperateAttackStrategy bắn 6 tia tỏa tròn mỗi đợt để ít tia hơn");
+        assertEquals(6, radialBullets.size(), "Khi khoảng cách đủ lớn, DesperateAttackStrategy bắn 6 tia tỏa tròn");
     }
 
     @Test
-    @DisplayName("Boss đầu màn chơi không thể mất máu cho đến khi tự tạo ra trên 5 quái nhỏ (>= 6 quái)")
-    void testBossInvulnerableUntilMoreThanFiveMinionsSpawned() throws IOException {
+    @DisplayName("Cơ chế Bleach vs Naruto: Boss chính bất tử đầu trận, triệu hồi Boss phụ Kỳ Thi Giữa Kỳ & tung đòn khống chế, trực tiếp tấn công khi Boss phụ bị đánh bại")
+    void testBleachVsNarutoSubBossSummonSupportControlAndDirectEngagement() throws IOException {
         RoomLoader loader = new RoomLoader();
         Room d3Room = loader.loadFromResource("/data/rooms/d3_algebra_year1.json");
         Player player = new Player(400, d3Room.getGroundY() - 68);
         d3Room.setPlayer(player);
 
-        assertEquals(1, d3Room.getEnemies().size());
-        CourseBoss boss = (CourseBoss) d3Room.getEnemies().get(0);
-        assertTrue(boss.isInvulnerableUntilMinionsSpawned(), "Khi mới vào màn chơi Boss phải bật Khiên Bất Tử");
+        // Khi vào trận: Phòng có Boss chính và Boss phụ "Kỳ Thi Giữa Kỳ" vừa được triệu hồi
+        CourseBoss mainBoss = d3Room.getEnemies().stream()
+                .filter(e -> e instanceof CourseBoss)
+                .map(e -> (CourseBoss) e)
+                .findFirst()
+                .orElseThrow();
+        MidtermSubBoss subBoss = mainBoss.getMidtermSubBoss();
 
-        double fullHp = boss.getMaxHealth();
-        boss.takeDamage(200.0);
-        assertEquals(fullHp, boss.getHealth(), 1e-6, "Boss không thể mất máu khi chưa tạo trên 5 quái nhỏ");
+        assertNotNull(subBoss, "Boss chính phải triệu hồi Boss phụ Kỳ Thi Giữa Kỳ khi vào trận");
+        assertTrue(d3Room.getEnemies().contains(subBoss), "Boss phụ Kỳ Thi Giữa Kỳ phải có mặt trong màn chơi");
+        assertTrue(subBoss.getMaxHealth() < mainBoss.getMaxHealth(), "Boss phụ phải yếu hơn Boss chính (ít máu hơn)");
+        assertTrue(subBoss.getDamage() < mainBoss.getDamage(), "Boss phụ phải yếu hơn Boss chính (sát thương thấp hơn)");
 
-        for (int i = 0; i < 5; i++) {
-            boss.summonOneMinion();
-        }
-        assertEquals(5, boss.getSummonedMinionCount());
-        assertTrue(boss.isInvulnerableUntilMinionsSpawned(), "Mới tạo 5 quái nhỏ thì khiên vẫn chưa vỡ");
-        boss.takeDamage(200.0);
-        assertEquals(fullHp, boss.getHealth(), 1e-6);
+        // 1. Boss chính bất tử khi Boss phụ còn sống
+        assertTrue(mainBoss.isInvulnerableUntilMinionsSpawned(), "Boss chính phải bất tử khi Boss phụ Kỳ Thi Giữa Kỳ còn sống");
+        double fullBossHp = mainBoss.getMaxHealth();
+        mainBoss.takeDamage(300.0);
+        assertEquals(fullBossHp, mainBoss.getHealth(), 1e-6, "Boss chính không mất máu khi Boss phụ chưa bị đánh bại");
 
-        boss.summonOneMinion();
-        assertEquals(6, boss.getSummonedMinionCount());
-        assertFalse(boss.isInvulnerableUntilMinionsSpawned(), "Tạo trên 5 quái (6 quái) thì Boss phải mở khóa nhận sát thương");
+        // 2. Trong lúc Boss phụ đang chiến đấu, Boss chính đứng hỗ trợ tung đòn khống chế lên người chơi
+        d3Room.update(3.3);
+        assertFalse(d3Room.getLoopZones().isEmpty(), "Boss chính phải tung đòn khống chế hỗ trợ trong khi Boss phụ giao chiến");
+        assertTrue(player.isRooted() || player.isSlowed(), "Người chơi bị dính hiệu ứng khống chế từ đòn hỗ trợ của Boss chính");
 
-        boss.takeDamage(150.0);
-        assertEquals(fullHp - 150.0, boss.getHealth(), 1e-6, "Sau khi tạo trên 5 quái, Boss phải mất máu khi bị tấn công");
+        // 3. Đánh bại Boss phụ "Kỳ Thi Giữa Kỳ"
+        subBoss.takeDamage(subBoss.getMaxHealth() + 100.0);
+        assertTrue(subBoss.isDead(), "Boss phụ Kỳ Thi Giữa Kỳ đã bị đánh bại");
+        assertTrue(mainBoss.isMidtermSubBossDefeated());
+        assertFalse(mainBoss.isInvulnerableUntilMinionsSpawned(), "Khi Boss phụ bị đánh bại, Boss chính lập tức hết bất tử");
+
+        // 4. Boss chính trực tiếp lao vào tấn công với tốc độ cao và có thể nhận sát thương
+        double bossXBefore = mainBoss.getX();
+        mainBoss.update(0.25, player);
+        assertNotEquals(bossXBefore, mainBoss.getX(), "Boss chính phải trực tiếp di chuyển lao vào tấn công người chơi");
+
+        mainBoss.takeDamage(150.0);
+        assertEquals(fullBossHp - 150.0, mainBoss.getHealth(), 1e-6, "Sau khi Boss phụ bị hạ, Boss chính nhận sát thương bình thường");
+    }
+
+    @Test
+    @DisplayName("Các Boss có thể nhảy, ưu tiên di chuyển tấn công tầm gần và CHỈ tấn công tầm xa khi khoảng cách đủ lớn")
+    void testBossJumpFastMeleePriorityAndRangedOnlyAtLongDistance() {
+        DsaBoss boss = new DsaBoss(500, 808);
+        MidtermSubBoss subBoss = new MidtermSubBoss(450, 838);
+
+        // 1. Kiểm tra khả năng nhảy của Boss chính và Boss phụ
+        assertTrue(boss.jump(), "Boss chính đứng trên mặt đất phải nhảy được");
+        assertTrue(boss.getVy() < 0, "Khi Boss chính nhảy, vận tốc vy phải hướng lên trên (< 0)");
+
+        assertTrue(subBoss.jump(), "Boss phụ Kỳ Thi Giữa Kỳ phải nhảy được");
+        assertTrue(subBoss.getVy() < 0, "Khi Boss phụ nhảy, vận tốc vy phải hướng lên trên (< 0)");
+
+        // 2. Khi khoảng cách gần / trung bình (< 380px): Ưu tiên di chuyển áp sát đánh tầm gần, KHÔNG bắn tầm xa
+        Player midRangePlayer = new Player(720, 840); // Khoảng cách ~220px (< 380px)
+        boss.update(3.0, midRangePlayer);
+        assertTrue(boss.consumeSpawnedProjectiles().isEmpty(),
+                "Khi khoảng cách chưa đủ lớn (< 380px), Boss ưu tiên áp sát cận chiến và KHÔNG bắn đạn tầm xa");
+
+        // Khi đã áp sát trong tầm cận chiến (<= 145px), Boss tung đòn cận chiến gây sát thương
+        Player closePlayer = new Player(boss.getX() + 50, 840);
+        double initialHp = closePlayer.getHealth();
+        boss.update(1.0, closePlayer);
+        assertTrue(closePlayer.getHealth() < initialHp, "Boss phải đánh tầm gần gây sát thương khi áp sát người chơi");
+        assertTrue(boss.isMeleeSmashing(), "Boss phải kích hoạt hoạt ảnh chém/đập tầm gần");
+
+        // 3. Chỉ khi khoảng cách ĐỦ LỚN (>= 380px): Boss mới tung đòn tấn công tầm xa
+        Player farPlayer = new Player(boss.getX() + 650, 840); // Khoảng cách ~650px (>= 380px)
+        boss.update(2.6, farPlayer);
+        List<Projectile> rangedProjectiles = boss.consumeSpawnedProjectiles();
+        assertFalse(rangedProjectiles.isEmpty(),
+                "Khi khoảng cách tới người chơi đủ lớn (>= 380px), Boss phải tung chiêu bắn đạn tầm xa");
     }
 
     @Test
     @DisplayName("Cài đặt độ khó (GameSettings) tăng thời gian hồi chiêu của Boss, giảm sát thương và giảm máu của Quái")
     void testGameDifficultySettingsScaleCooldownDamageAndHealth() {
-        DsaBoss boss = new DsaBoss(800, 808, 1000.0, 20.0, 50.0);
+        DsaBoss boss = new DsaBoss(800, 808, 1000.0, 20.0, 295.0);
         FGradeEnemy fEnemy = new FGradeEnemy(400, 260, 100.0, 18.0, 165.0);
         DsaPhaseStrategy phaseStrategy = (DsaPhaseStrategy) boss.getStrategy();
 
         double normalBinaryCooldown = phaseStrategy.getBinaryTreeInterval();
         double normalLoopCooldown = phaseStrategy.getInfiniteLoopInterval();
 
-        // Chuyển sang chế độ Dễ (EASY: hồi chiêu Boss x1.75, sát thương x0.55, máu x0.60)
         GameSettings.setDifficulty(GameSettings.Difficulty.EASY);
         boss.applyDifficultySettings();
         fEnemy.applyDifficultySettings();
 
-        assertTrue(phaseStrategy.getBinaryTreeInterval() > normalBinaryCooldown,
-                "Ở chế độ Dễ, thời gian hồi chiêu Cây nhị phân của Boss phải tăng lên");
-        assertTrue(phaseStrategy.getInfiniteLoopInterval() > normalLoopCooldown,
-                "Ở chế độ Dễ, thời gian hồi chiêu Vòng lặp vô tận của Boss phải tăng lên");
+        assertTrue(phaseStrategy.getBinaryTreeInterval() > normalBinaryCooldown);
+        assertTrue(phaseStrategy.getInfiniteLoopInterval() > normalLoopCooldown);
         assertEquals(normalBinaryCooldown * 1.75, phaseStrategy.getBinaryTreeInterval(), 1e-6);
 
-        assertEquals(600.0, boss.getMaxHealth(), 1e-6, "Máu tối đa của Boss phải giảm xuống 60%");
-        assertEquals(11.0, boss.getDamage(), 1e-6, "Sát thương của Boss phải giảm xuống 55%");
+        assertEquals(600.0, boss.getMaxHealth(), 1e-6);
+        assertEquals(11.0, boss.getDamage(), 1e-6);
 
-        assertEquals(60.0, fEnemy.getMaxHealth(), 1e-6, "Máu của Quái Điểm F phải giảm xuống 60%");
-        assertEquals(18.0 * 0.55, fEnemy.getDamage(), 1e-6, "Sát thương của Quái Điểm F phải giảm xuống 55%");
-    }
-
-    @Test
-    @DisplayName("Boss kết hợp cả đánh tầm gần (Melee Smash) và tấn công tầm xa (Cây nhị phân & Vòng lặp vô tận)")
-    void testBossMeleeAndRangedSkills() {
-        DsaBoss boss = new DsaBoss(500, 808);
-        Player nearPlayer = new Player(560, 840);
-        DsaPhaseStrategy phaseStrategy = (DsaPhaseStrategy) boss.getStrategy();
-
-        double initialPlayerHp = nearPlayer.getHealth();
-        boss.update(0.1, nearPlayer);
-        assertTrue(nearPlayer.getHealth() < initialPlayerHp, "Boss phải đánh tầm gần gây sát thương khi Player đứng gần");
-        assertTrue(boss.isMeleeSmashing(), "Boss phải kích hoạt hoạt ảnh đập quyền trượng tầm gần");
-
-        List<Projectile> initialBranches = phaseStrategy.castBinaryTreeBranching(boss, nearPlayer);
-        assertEquals(1, initialBranches.size(), "Mỗi lần bắn Cây nhị phân chỉ phóng 1 tia gốc để tránh quá nhiều tia");
-        Projectile rootBullet = initialBranches.get(0);
-        rootBullet.update(0.40);
-        List<Projectile> childNodes = rootBullet.consumeChildProjectiles();
-        assertEquals(2, childNodes.size(), "Tia gốc tách thành đúng 2 nhánh con trái/phải");
-
-        InfiniteLoopZone zone = phaseStrategy.castInfiniteLoop(boss, nearPlayer);
-        assertNotNull(zone);
-        assertTrue(nearPlayer.isRooted(), "Player trong vùng lặp phải bị khóa chân");
-        assertTrue(nearPlayer.isSlowed(), "Player trong vùng lặp phải bị làm chậm");
+        assertEquals(60.0, fEnemy.getMaxHealth(), 1e-6);
+        assertEquals(18.0 * 0.55, fEnemy.getDamage(), 1e-6);
     }
 
     @Test
@@ -248,17 +277,17 @@ class EnemyAndAiStrategyTest {
 
         graph.setCurrentRoom("parabol_gate_year1", player);
         Room parabolRoom = graph.getCurrentRoom();
-        assertFalse(parabolRoom.getPlatforms().isEmpty(), "Map phải có các bục địa hình (Platform) để nhảy lên");
+        assertFalse(parabolRoom.getPlatforms().isEmpty());
 
-        assertTrue(player.jump(), "Player đứng trên mặt đất phải nhảy được");
-        assertTrue(player.getVy() < 0, "Khi nhảy vận tốc vy phải hướng lên trên (< 0)");
+        assertTrue(player.jump());
+        assertTrue(player.getVy() < 0);
 
         Platform firstPlatform = parabolRoom.getPlatforms().get(0);
         player.setX(firstPlatform.getX() + 20);
         player.setY(firstPlatform.getY() - player.getHeight() - 4);
         player.setVy(120.0);
         player.update(0.05, parabolRoom.getPlatforms(), parabolRoom.getGroundY());
-        assertTrue(player.isOnGround(), "Player rơi xuống mặt trên của Platform phải đứng được trên Platform");
+        assertTrue(player.isOnGround());
         assertEquals(firstPlatform.getY() - player.getHeight(), player.getY(), 1e-4);
 
         Rectangle2D slashBox = player.triggerAttackAnimation();
