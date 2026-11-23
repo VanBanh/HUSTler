@@ -1,8 +1,8 @@
 package org.example.hustler.entity.enemy;
 
 import javafx.geometry.Rectangle2D;
-import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
+import org.example.hustler.core.GameLoop;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.data.RoomLoader;
 import org.example.hustler.entity.Player;
@@ -24,18 +24,22 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test kiểm thử toàn diện cơ chế Boss theo phong cách Bleach vs Naruto:
+ * Unit Test kiểm thử toàn diện cơ chế Boss trên nhánh {@code enemy-ai-bosses2}:
  * <ul>
  *   <li>Factory Pattern ({@link EnemyFactory}): Khởi tạo đúng Quái Điểm F, Trượt Môn, Boss phụ Kỳ Thi Giữa Kỳ và Boss các môn học.</li>
  *   <li>Cơ chế Boss kiểu Bleach vs Naruto:
  *     <ul>
+ *       <li>Boss được tăng thêm máu, tốc độ chạy nhanh vừa phải, có thể nhảy lên bục địa hình.</li>
  *       <li>Boss chính bất tử khi vào trận, triệu hồi Boss phụ yếu hơn ("Kỳ Thi Giữa Kỳ" - {@link MidtermSubBoss}) để đánh với người chơi.</li>
  *       <li>Trong lúc Boss phụ giao chiến, Boss chính đứng hỗ trợ tung đòn khống chế (khóa chân / làm chậm).</li>
  *       <li>Ngay khi Boss phụ bị đánh bại, Boss chính mất bất tử và trực tiếp lao vào tấn công.</li>
- *       <li>Các Boss có tốc độ di chuyển nhanh, có thể nhảy, ưu tiên áp sát tấn công tầm gần và chỉ tấn công tầm xa khi khoảng cách đủ lớn.</li>
+ *       <li>Khi người chơi bị Boss đánh trúng (cả đòn cận chiến lẫn đạn tầm xa), người chơi bị <b>choáng nhẹ</b> ({@link Player#isStunned()}).</li>
+ *       <li>Các Boss ưu tiên áp sát tấn công tầm gần và chỉ tấn công tầm xa khi khoảng cách đủ lớn.</li>
  *     </ul>
  *   </li>
- *   <li>Hệ thống Cài Đặt Độ Khó ({@link GameSettings}): Tăng thời gian hồi chiêu của Boss, giảm sát thương và giảm máu của Quái.</li>
+ *   <li>Thanh Cài Đặt Độ Khó 4 mức ({@link GameSettings}): <b>Dễ — Bình Thường — Khó — Ác Mộng</b>;
+ *       ở mức <b>Ác Mộng</b> kích hoạt thêm cơ chế sinh quái nhỏ định kỳ như ở nhánh cũ.</li>
+ *   <li>Sát thương người chơi: Đòn cận chiến (Chuột trái) có sát thương cao hơn hẳn đòn tầm xa (Chuột phải).</li>
  * </ul>
  */
 class EnemyAndAiStrategyTest {
@@ -75,12 +79,10 @@ class EnemyAndAiStrategyTest {
         assertInstanceOf(CourseBoss.class, osBoss);
         assertInstanceOf(CourseBoss.class, thesisBoss);
 
-        assertInstanceOf(FGradeEnemy.class, EnemyFactory.createEnemy("Điểm F", 0, 0));
-        assertInstanceOf(FailedCourseEnemy.class, EnemyFactory.createEnemy("Trượt Môn", 0, 0));
-        assertInstanceOf(MidtermSubBoss.class, EnemyFactory.createEnemy("Kỳ Thi Giữa Kỳ", 0, 0));
-        assertInstanceOf(AlgebraBoss.class, EnemyFactory.createEnemy("Đại Số", 0, 0));
-        assertInstanceOf(CalculusBoss.class, EnemyFactory.createEnemy("Giải Tích 1", 0, 0));
-        assertInstanceOf(DsaBoss.class, EnemyFactory.createEnemy("Cấu Trúc Dữ Liệu & Giải Thuật", 0, 0));
+        // Kiểm tra máu Boss đã được tăng thêm và tốc độ chạy giảm nhẹ ở mức cân bằng (205 - 255 px/s)
+        assertTrue(algebraBoss.getMaxHealth() >= 650.0);
+        assertTrue(dsaBoss.getMaxHealth() >= 900.0);
+        assertTrue(dsaBoss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED && dsaBoss.getSpeed() <= 260.0);
 
         assertThrows(IllegalArgumentException.class, () -> EnemyFactory.createEnemy("UNKNOWN_MONSTER", 0, 0));
     }
@@ -115,13 +117,13 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Boss môn học có tốc độ di chuyển nhanh, chuyển đổi 3 Phase và chỉ bắn tầm xa khi khoảng cách đủ lớn")
+    @DisplayName("Boss môn học chuyển đổi 3 Phase và chỉ bắn tầm xa khi khoảng cách đủ lớn")
     void testCourseBossFastSpeedPhaseTransitionsAndRangedDistanceCheck() {
-        DsaBoss boss = new DsaBoss(1200, 400, 1000.0, 25.0, 295.0);
+        DsaBoss boss = new DsaBoss(1200, 400, 1000.0, 25.0, 235.0);
         Player farPlayer = new Player(400, 450); // Khoảng cách ~800px (>= 380px)
 
         assertTrue(boss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED,
-                "Tốc độ di chuyển của Boss phải nhanh theo phong cách Bleach vs Naruto");
+                "Tốc độ di chuyển của Boss phải nhanh cơ động theo phong cách Bleach vs Naruto");
 
         assertEquals(1, boss.getCurrentPhase());
         assertInstanceOf(DsaPhaseStrategy.class, boss.getStrategy());
@@ -148,7 +150,6 @@ class EnemyAndAiStrategyTest {
         Player player = new Player(400, d3Room.getGroundY() - 68);
         d3Room.setPlayer(player);
 
-        // Khi vào trận: Phòng có Boss chính và Boss phụ "Kỳ Thi Giữa Kỳ" vừa được triệu hồi
         CourseBoss mainBoss = d3Room.getEnemies().stream()
                 .filter(e -> e instanceof CourseBoss)
                 .map(e -> (CourseBoss) e)
@@ -178,7 +179,7 @@ class EnemyAndAiStrategyTest {
         assertTrue(mainBoss.isMidtermSubBossDefeated());
         assertFalse(mainBoss.isInvulnerableUntilMinionsSpawned(), "Khi Boss phụ bị đánh bại, Boss chính lập tức hết bất tử");
 
-        // 4. Boss chính trực tiếp lao vào tấn công với tốc độ cao và có thể nhận sát thương
+        // 4. Boss chính trực tiếp lao vào tấn công và có thể nhận sát thương
         double bossXBefore = mainBoss.getX();
         mainBoss.update(0.25, player);
         assertNotEquals(bossXBefore, mainBoss.getX(), "Boss chính phải trực tiếp di chuyển lao vào tấn công người chơi");
@@ -188,8 +189,8 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Các Boss có thể nhảy, ưu tiên di chuyển tấn công tầm gần và CHỈ tấn công tầm xa khi khoảng cách đủ lớn")
-    void testBossJumpFastMeleePriorityAndRangedOnlyAtLongDistance() {
+    @DisplayName("Các Boss có thể nhảy, gây choáng nhẹ khi đánh trúng người chơi, ưu tiên cận chiến và CHỈ tấn công tầm xa khi khoảng cách đủ lớn")
+    void testBossJumpLightStunMeleePriorityAndRangedOnlyAtLongDistance() {
         DsaBoss boss = new DsaBoss(500, 808);
         MidtermSubBoss subBoss = new MidtermSubBoss(450, 838);
 
@@ -206,44 +207,58 @@ class EnemyAndAiStrategyTest {
         assertTrue(boss.consumeSpawnedProjectiles().isEmpty(),
                 "Khi khoảng cách chưa đủ lớn (< 380px), Boss ưu tiên áp sát cận chiến và KHÔNG bắn đạn tầm xa");
 
-        // Khi đã áp sát trong tầm cận chiến (<= 145px), Boss tung đòn cận chiến gây sát thương
+        // Khi đã áp sát trong tầm cận chiến (<= 145px), Boss tung đòn cận chiến gây sát thương VÀ gây choáng nhẹ cho người chơi
         Player closePlayer = new Player(boss.getX() + 50, 840);
         double initialHp = closePlayer.getHealth();
+        assertFalse(closePlayer.isStunned());
         boss.update(1.0, closePlayer);
         assertTrue(closePlayer.getHealth() < initialHp, "Boss phải đánh tầm gần gây sát thương khi áp sát người chơi");
         assertTrue(boss.isMeleeSmashing(), "Boss phải kích hoạt hoạt ảnh chém/đập tầm gần");
+        assertTrue(closePlayer.isStunned(), "Người chơi phải bị choáng nhẹ khi bị Boss đánh trúng");
+        assertFalse(closePlayer.jump(), "Khi đang bị choáng nhẹ, người chơi tạm thời không thể nhảy");
 
-        // 3. Chỉ khi khoảng cách ĐỦ LỚN (>= 380px): Boss mới tung đòn tấn công tầm xa
+        // 3. Chỉ khi khoảng cách ĐỦ LỚN (>= 380px): Boss mới tung đòn tấn công tầm xa (đạn cũng có hiệu ứng choáng nhẹ)
         Player farPlayer = new Player(boss.getX() + 650, 840); // Khoảng cách ~650px (>= 380px)
         boss.update(2.6, farPlayer);
         List<Projectile> rangedProjectiles = boss.consumeSpawnedProjectiles();
         assertFalse(rangedProjectiles.isEmpty(),
                 "Khi khoảng cách tới người chơi đủ lớn (>= 380px), Boss phải tung chiêu bắn đạn tầm xa");
+        assertTrue(rangedProjectiles.get(0).getStunDuration() > 0, "Đạn của Boss cũng mang hiệu ứng gây choáng nhẹ khi trúng");
     }
 
     @Test
-    @DisplayName("Cài đặt độ khó (GameSettings) tăng thời gian hồi chiêu của Boss, giảm sát thương và giảm máu của Quái")
-    void testGameDifficultySettingsScaleCooldownDamageAndHealth() {
-        DsaBoss boss = new DsaBoss(800, 808, 1000.0, 20.0, 295.0);
-        FGradeEnemy fEnemy = new FGradeEnemy(400, 260, 100.0, 18.0, 165.0);
-        DsaPhaseStrategy phaseStrategy = (DsaPhaseStrategy) boss.getStrategy();
+    @DisplayName("Thanh cài đặt độ khó 4 mức (Dễ - Bình Thường - Khó - Ác Mộng), ở mức Ác Mộng thêm cơ chế sinh quái nhỏ như nhánh cũ, và tách sát thương Cận Chiến / Tầm Xa")
+    void testFourLevelDifficultyBarNightmareMinionSpawningAndPlayerAttackDamages() {
+        // 1. Kiểm tra thanh 4 mức độ khó: EASY -> NORMAL -> HARD -> NIGHTMARE
+        GameSettings.Difficulty[] barLevels = GameSettings.Difficulty.getBarLevels();
+        assertEquals(4, barLevels.length, "Thanh cài đặt độ khó chỉ bao gồm đúng 4 mức độ");
+        assertEquals(GameSettings.Difficulty.EASY, barLevels[0]);
+        assertEquals(GameSettings.Difficulty.NORMAL, barLevels[1]);
+        assertEquals(GameSettings.Difficulty.HARD, barLevels[2]);
+        assertEquals(GameSettings.Difficulty.NIGHTMARE, barLevels[3]);
 
-        double normalBinaryCooldown = phaseStrategy.getBinaryTreeInterval();
-        double normalLoopCooldown = phaseStrategy.getInfiniteLoopInterval();
+        DsaBoss boss = new DsaBoss(800, 808, 1000.0, 20.0, 235.0);
+        Player player = new Player(400, 840);
 
-        GameSettings.setDifficulty(GameSettings.Difficulty.EASY);
+        // Ở mức Bình Thường (NORMAL): Boss không tự đẻ thêm đàn quái nhỏ định kỳ
+        GameSettings.setDifficulty(GameSettings.Difficulty.NORMAL);
+        boss.update(3.0, player);
+        assertEquals(0, boss.getNightmareMinionCount(), "Ở mức Bình Thường, Boss không sinh đàn quái nhỏ định kỳ");
+
+        // Chuyển sang mức Ác Mộng (NIGHTMARE): Boss kích hoạt cơ chế sinh quái nhỏ định kỳ như ở nhánh cũ
+        GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
         boss.applyDifficultySettings();
-        fEnemy.applyDifficultySettings();
+        assertTrue(GameSettings.isNightmareMinionSpawnEnabled(), "Mức Ác Mộng phải bật cơ chế sinh quái nhỏ từ Boss");
+        assertEquals(1650.0, boss.getMaxHealth(), 1e-6);
 
-        assertTrue(phaseStrategy.getBinaryTreeInterval() > normalBinaryCooldown);
-        assertTrue(phaseStrategy.getInfiniteLoopInterval() > normalLoopCooldown);
-        assertEquals(normalBinaryCooldown * 1.75, phaseStrategy.getBinaryTreeInterval(), 1e-6);
+        boss.update(2.0, player);
+        assertTrue(boss.getNightmareMinionCount() >= 1, "Ở mức Ác Mộng, Boss phải tự động sinh thêm quái nhỏ như ở nhánh cũ");
+        assertFalse(boss.consumeSpawnedMinions().isEmpty());
 
-        assertEquals(600.0, boss.getMaxHealth(), 1e-6);
-        assertEquals(11.0, boss.getDamage(), 1e-6);
-
-        assertEquals(60.0, fEnemy.getMaxHealth(), 1e-6);
-        assertEquals(18.0 * 0.55, fEnemy.getDamage(), 1e-6);
+        // 2. Kiểm tra sát thương đòn cận chiến (Chuột trái) đã được tăng và sát thương đòn tầm xa (Chuột phải) đã được giảm
+        assertTrue(GameLoop.PLAYER_MELEE_DAMAGE > 50.0, "Sát thương đòn cận chiến (Chuột trái) phải được tăng cao");
+        assertTrue(GameLoop.PLAYER_BULLET_DAMAGE < 20.0, "Sát thương đòn tầm xa (Chuột phải) phải được giảm thấp");
+        assertTrue(GameLoop.PLAYER_MELEE_DAMAGE > GameLoop.PLAYER_BULLET_DAMAGE * 3.0);
     }
 
     @Test

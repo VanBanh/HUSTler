@@ -13,22 +13,6 @@ import java.util.regex.Pattern;
 /**
  * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật, Boss phụ và Boss chính
  * xuyên suốt 4 năm học tại Đại Học Bách Khoa Hà Nội (HUST).
- * <p>
- * Hỗ trợ:
- * <ul>
- *   <li>Quái đặc trưng: {@code "DIEM_F"} ({@link FGradeEnemy}), {@code "TRUOT_MON"} ({@link FailedCourseEnemy}),
- *       {@code "MINI_TRUOT_MON"} ({@link MiniFailedCourseEnemy}), {@code "DEADLINE"} ({@link BasicEnemy}).</li>
- *   <li>Boss phụ (Kỳ Thi Giữa Kỳ): {@code "BOSS_GIUA_KY"} / {@code "MIDTERM_SUB_BOSS"} ({@link MidtermSubBoss}).</li>
- *   <li>Boss các môn học 4 năm:
- *     <ul>
- *       <li>Năm 1: {@code "BOSS_DAI_SO"} ({@link AlgebraBoss}), {@code "BOSS_GIAI_TICH_1"} ({@link CalculusBoss})</li>
- *       <li>Năm 2: {@code "BOSS_DSA"} ({@link DsaBoss} - Cấu Trúc Dữ Liệu & Giải Thuật)</li>
- *       <li>Năm 3: {@code "BOSS_HE_DIEU_HANH"} ({@link CourseBoss} - Hệ Điều Hành & Mạng)</li>
- *       <li>Năm 4: {@code "BOSS_DO_AN"} ({@link CourseBoss} - Đồ Án Tốt Nghiệp)</li>
- *     </ul>
- *   </li>
- *   <li>Hỗ trợ đầy đủ alias tiếng Việt (có dấu/không dấu) và tiếng Anh không phân biệt hoa thường.</li>
- * </ul>
  */
 public final class EnemyFactory {
 
@@ -124,9 +108,9 @@ public final class EnemyFactory {
                 "IT3011"
         );
 
-        // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070)
+        // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070) - Tăng máu (1100), giảm nhẹ tốc độ (242)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 780.0, 28.0, 305.0),
+                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 1100.0, 28.0, 242.0),
                 "BOSS_HE_DIEU_HANH",
                 "HE_DIEU_HANH",
                 "BOSS_OS",
@@ -134,9 +118,9 @@ public final class EnemyFactory {
                 "IT3070"
         );
 
-        // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995)
+        // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995) - Tăng máu (1350), giảm nhẹ tốc độ (250)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 950.0, 32.0, 315.0),
+                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 1350.0, 32.0, 250.0),
                 "BOSS_DO_AN",
                 "DO_AN_TOT_NGHIEP",
                 "BOSS_THESIS",

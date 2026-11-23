@@ -24,9 +24,11 @@ import java.util.List;
  *       lập tức triệu hồi <b>Boss phụ yếu hơn — "Kỳ Thi Giữa Kỳ" ({@link MidtermSubBoss})</b> lao vào đánh trực diện với người chơi.
  *       Trong lúc Boss phụ còn sống, Boss chính đứng hỗ trợ tung đòn khống chế (khóa chân / làm chậm) lên người chơi.</li>
  *   <li><b>Trực Tiếp Xuất Trận</b>: Ngay khi Boss phụ "Kỳ Thi Giữa Kỳ" bị người chơi đánh bại, khiên bất tử của Boss chính vỡ,
- *       Boss chính trực tiếp lao vào giao chiến với tốc độ cao.</li>
- *   <li><b>Cơ động kiểu Bleach vs Naruto</b>: Các Boss có tốc độ di chuyển nhanh, có thể nhảy cao lên các bục địa hình ({@link Platform}),
- *       ưu tiên áp sát tấn công tầm gần (Melee Rush) và chỉ tung đòn tầm xa khi khoảng cách tới người chơi đủ lớn.</li>
+ *       Boss chính trực tiếp lao vào giao chiến.</li>
+ *   <li><b>Cơ động & Gây Choáng Nhẹ</b>: Các Boss có máu dày hơn, tốc độ di chuyển nhanh vừa phải, có thể nhảy cao lên các bục địa hình ({@link Platform}),
+ *       ưu tiên áp sát tấn công tầm gần (Melee Rush) gây choáng nhẹ cho người chơi và chỉ tung đòn tầm xa khi khoảng cách đủ lớn.</li>
+ *   <li><b>Chế độ Ác Mộng ({@link GameSettings.Difficulty#NIGHTMARE})</b>: Ngoài Boss phụ Giữa Kỳ, Boss chính còn định kỳ triệu hồi thêm
+ *       các quái nhỏ (Deadline, Điểm F, Trượt Môn) như ở nhánh cũ để gia tăng áp lực tối đa.</li>
  * </ul>
  */
 public class CourseBoss extends Enemy {
@@ -38,7 +40,8 @@ public class CourseBoss extends Enemy {
 
     public static final double GRAVITY = 1450.0;
     public static final double JUMP_VELOCITY = -730.0;
-    public static final double FAST_BOSS_MIN_SPEED = 265.0;
+    public static final double FAST_BOSS_MIN_SPEED = 205.0;
+    public static final double BOSS_HIT_STUN_DURATION = 0.35;
 
     private final int academicYear;
     private final String courseCode;
@@ -55,6 +58,12 @@ public class CourseBoss extends Enemy {
     private double supportControlCooldownTimer = 0.0;
     private static final double BASE_SUPPORT_CONTROL_INTERVAL = 3.2;
 
+    // Cơ chế bổ sung ở mức độ Ác Mộng (NIGHTMARE): Định kỳ sinh thêm quái nhỏ như nhánh cũ
+    private int nightmareMinionCount = 0;
+    private double nightmareSummonTimer = 0.0;
+    private static final double BASE_NIGHTMARE_SUMMON_INTERVAL = 2.6;
+    private static final int MAX_NIGHTMARE_SUMMONS = 8;
+
     // Cơ chế nhảy & vật lý theo phương thẳng đứng
     private boolean onGround = true;
     private double jumpCooldownTimer = 0.0;
@@ -65,7 +74,7 @@ public class CourseBoss extends Enemy {
     public CourseBoss(String name, int academicYear, String courseCode, String badgeText,
                       String trapZoneLabel, double x, double y,
                       double maxHealth, double damage, double speed) {
-        // Tốc độ di chuyển nhanh chuẩn đối kháng Bleach vs Naruto (>= 265 px/s)
+        // Giảm nhẹ tốc độ chạy của Boss xuống mức nhanh vừa phải (~205 - 255 px/s) để cân bằng hơn
         super(name, x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
                 maxHealth, damage, Math.max(speed, FAST_BOSS_MIN_SPEED),
                 new DsaPhaseStrategy(1, trapZoneLabel));
@@ -108,9 +117,9 @@ public class CourseBoss extends Enemy {
         }
         double spawnX = Math.max(120.0, this.x - 160.0);
         double spawnY = this.y + (this.height - MidtermSubBoss.DEFAULT_HEIGHT);
-        double subMaxHp = Math.max(120.0, this.baseMaxHealth * 0.45);
-        double subDamage = Math.max(10.0, this.baseDamage * 0.65);
-        double subSpeed = Math.max(280.0, this.speed * 1.08);
+        double subMaxHp = Math.max(180.0, this.baseMaxHealth * 0.45);
+        double subDamage = Math.max(11.0, this.baseDamage * 0.65);
+        double subSpeed = Math.max(220.0, this.speed * 1.05);
 
         midtermSubBoss = new MidtermSubBoss(this.name, this.courseCode, spawnX, spawnY, subMaxHp, subDamage, subSpeed);
         midtermSubBoss.setTarget(this.target);
@@ -123,14 +132,35 @@ public class CourseBoss extends Enemy {
     }
 
     /**
-     * Tương thích với API gọi quái/boss phụ: triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" nếu chưa triệu hồi.
+     * Cơ chế riêng cho mức độ Ác Mộng ({@link GameSettings.Difficulty#NIGHTMARE}):
+     * Boss định kỳ sinh thêm các quái nhỏ (Deadline, Điểm F, Trượt Môn) xung quanh vị trí Boss giống như ở nhánh cũ.
+     */
+    public Enemy summonNightmareMinion() {
+        String[] minionPool = {"DEADLINE", "DIEM_F", "TRUOT_MON"};
+        String chosenType = minionPool[nightmareMinionCount % minionPool.length];
+
+        double offsetDir = (nightmareMinionCount % 2 == 0) ? -1.0 : 1.0;
+        double spawnX = Math.max(80.0, Math.min(1800.0, getCenterX() + offsetDir * (90.0 + (nightmareMinionCount * 18.0))));
+        double spawnY = "DIEM_F".equals(chosenType) ? Math.max(180.0, y - 160.0) : (y + height - 60.0);
+
+        Enemy minion = EnemyFactory.createEnemy(chosenType, spawnX, spawnY);
+        minion.setTarget(this.target);
+        spawnMinion(minion);
+
+        nightmareMinionCount++;
+        summonedMinionCount++;
+        return minion;
+    }
+
+    /**
+     * Tương thích với API gọi quái/boss phụ: triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" nếu chưa triệu hồi,
+     * hoặc triệu hồi quái nhỏ nếu đang ở chế độ Ác Mộng.
      */
     public Enemy summonOneMinion() {
         if (!subBossSummoned || midtermSubBoss == null) {
             return summonMidtermSubBoss();
         }
-        summonedMinionCount++;
-        return midtermSubBoss;
+        return summonNightmareMinion();
     }
 
     /**
@@ -251,6 +281,14 @@ public class CourseBoss extends Enemy {
         return BASE_SUPPORT_CONTROL_INTERVAL * GameSettings.getBossCooldownMultiplier();
     }
 
+    public double getEffectiveNightmareSummonInterval() {
+        return BASE_NIGHTMARE_SUMMON_INTERVAL * GameSettings.getBossCooldownMultiplier();
+    }
+
+    public int getNightmareMinionCount() {
+        return nightmareMinionCount;
+    }
+
     @Override
     public void update(double deltaTime, Player player) {
         if (!active || isDead()) {
@@ -273,6 +311,16 @@ public class CourseBoss extends Enemy {
         // Nếu đang bật khiên đầu trận mà chưa triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" thì triệu hồi ngay
         if (shieldActive && !subBossSummoned) {
             summonMidtermSubBoss();
+        }
+
+        // Ở chế độ ÁC MỘNG (NIGHTMARE): Định kỳ sinh thêm quái nhỏ như ở nhánh cũ
+        if (deltaTime > 0 && GameSettings.isNightmareMinionSpawnEnabled() && nightmareMinionCount < MAX_NIGHTMARE_SUMMONS) {
+            nightmareSummonTimer += deltaTime;
+            double summonInterval = getEffectiveNightmareSummonInterval();
+            if (nightmareSummonTimer >= summonInterval) {
+                nightmareSummonTimer -= summonInterval;
+                summonNightmareMinion();
+            }
         }
 
         // Trong khi Boss phụ còn sống: Boss chính bất tử, đứng ngoài tung đòn khống chế hỗ trợ
@@ -427,7 +475,7 @@ public class CourseBoss extends Enemy {
         double staffRaise = isAttackAnimating() ? -20.0 : 0.0;
 
         // Vệt tàn ảnh (Flash-Step / Shunpo Afterimage) kiểu Bleach vs Naruto khi Boss di chuyển tốc độ cao
-        if (Math.abs(vx) > 160.0 && !isInvulnerableUntilMinionsSpawned()) {
+        if (Math.abs(vx) > 150.0 && !isInvulnerableUntilMinionsSpawned()) {
             gc.setFill(Color.rgb(80, 227, 194, 0.18));
             gc.fillRoundRect(x - facingDirection * 22 + 8, y + 26, width - 16, height - 50, 16, 16);
         }

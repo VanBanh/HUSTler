@@ -2,14 +2,14 @@ package org.example.hustler.entity.enemy;
 
 /**
  * Boss Năm 1 (Kỳ 1): Môn "Đại Số" ({@code AlgebraBoss} - Mã học phần MI1141).
- * Tốc độ di chuyển nhanh và nhảy cơ động theo phong cách Bleach vs Naruto.
+ * Đã được tăng thêm máu và giảm nhẹ tốc độ chạy để cân bằng trải nghiệm.
  */
 public class AlgebraBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Đại Số Tuyến Tính";
-    public static final double DEFAULT_MAX_HEALTH = 450.0;
+    public static final double DEFAULT_MAX_HEALTH = 650.0;
     public static final double DEFAULT_DAMAGE = 20.0;
-    public static final double DEFAULT_SPEED = 275.0;
+    public static final double DEFAULT_SPEED = 215.0;
 
     public AlgebraBoss(double x, double y) {
         this(x, y, DEFAULT_MAX_HEALTH, DEFAULT_DAMAGE, DEFAULT_SPEED);

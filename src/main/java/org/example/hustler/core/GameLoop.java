@@ -28,11 +28,14 @@ import java.util.Set;
 /**
  * Vòng lặp Game (Game Loop) Side-Scrolling 2D tập trung vào:
  * <ul>
- *   <li>Điều khiển nhân vật mượt mà trên mặt đất và nhảy lên các bục địa hình ({@code A/D} chạy, {@code W/SPACE} nhảy,
- *       {@code S} tụt xuống bục, {@code J / Chuột trái} đánh cận chiến + bắn đạn, {@code E} tương tác NPC).</li>
- *   <li>Bảng Cài Đặt Độ Khó trực tiếp trong game ({@code [P]} hoặc {@code [TAB]}): cho phép chọn mức Độ Khó
- *       (Dễ / Bình Thường / Khó) hoặc tinh chỉnh từng thông số: Tăng thời gian hồi chiêu của Boss,
- *       Giảm sát thương của Quái, Giảm máu của Quái.</li>
+ *   <li>Tách riêng điều khiển tấn công của nhân vật:
+ *     <ul>
+ *       <li><b>Chuột trái (hoặc phím {@code J})</b>: Đánh cận chiến (Melee Slash) với sát thương cao ({@link #PLAYER_MELEE_DAMAGE}).</li>
+ *       <li><b>Chuột phải (hoặc phím {@code K})</b>: Bắn đạn tầm xa (Ranged Shot) với sát thương thấp hơn ({@link #PLAYER_BULLET_DAMAGE}).</li>
+ *     </ul>
+ *   </li>
+ *   <li>Bảng Cài Đặt Độ Khó trực tiếp trong game ({@code [P]} hoặc {@code [TAB]}): chỉ bao gồm <b>1 thanh điều chỉnh duy nhất</b>
+ *       với 4 mức độ từ <b>Dễ — Bình Thường — Khó — Ác Mộng</b> (ở mức Ác Mộng, Boss định kỳ sinh thêm quái nhỏ như ở nhánh cũ).</li>
  * </ul>
  */
 public class GameLoop extends AnimationTimer {
@@ -40,10 +43,12 @@ public class GameLoop extends AnimationTimer {
     public static final double VIEWPORT_WIDTH = 1920.0;
     public static final double VIEWPORT_HEIGHT = 1080.0;
 
-    private static final double PLAYER_FIRE_INTERVAL = 0.20;
-    private static final double PLAYER_BULLET_SPEED = 680.0;
-    private static final double PLAYER_BULLET_DAMAGE = 28.0;
-    private static final double PLAYER_MELEE_DAMAGE = 35.0;
+    public static final double PLAYER_MELEE_INTERVAL = 0.22;
+    public static final double PLAYER_RANGED_INTERVAL = 0.24;
+    public static final double PLAYER_BULLET_SPEED = 680.0;
+    // Giảm sát thương đòn tầm xa (16.0) và tăng sát thương đòn cận chiến (56.0)
+    public static final double PLAYER_BULLET_DAMAGE = 16.0;
+    public static final double PLAYER_MELEE_DAMAGE = 56.0;
 
     private final GraphicsContext gc;
     private final RoomLoader roomLoader = new RoomLoader();
@@ -53,16 +58,17 @@ public class GameLoop extends AnimationTimer {
     private Player player;
 
     private long lastFrameNanos = 0L;
-    private double fireCooldown = 0.0;
+    private double meleeCooldown = 0.0;
+    private double rangedCooldown = 0.0;
     private boolean mouseLeftDown = false;
+    private boolean mouseRightDown = false;
     private double mouseX = VIEWPORT_WIDTH / 2.0;
     private double mouseY = VIEWPORT_HEIGHT / 2.0;
 
-    // Trạng thái Menu Cài Đặt Độ Khó (Settings Overlay)
+    // Trạng thái Menu Cài Đặt Độ Khó (chỉ gồm 1 thanh 4 mức độ: Dễ - Bình Thường - Khó - Ác Mộng)
     private boolean settingsOpen = false;
-    private int selectedSettingRow = 0; // 0: Preset Độ khó, 1: Hồi chiêu Boss, 2: Sát thương Quái, 3: Máu Quái
 
-    private String dialogueBanner = "Nhấn [P] mở Cài đặt Độ khó | [A/D] Chạy, [W/SPACE] Nhảy, [J/Chuột trái] Đánh, [E] Gặp NPC!";
+    private String dialogueBanner = "Nhấn [P] mở Cài đặt Độ khó | [Chuột trái/J] Cận chiến (56 ST) | [Chuột phải/K] Tầm xa (16 ST) | [E] Gặp NPC!";
     private double fadeAlpha = 0.0;
 
     public GameLoop(GraphicsContext gc, Scene scene) {
@@ -113,15 +119,26 @@ public class GameLoop extends AnimationTimer {
             }
             mouseX = e.getX();
             mouseY = e.getY();
-            if (e.getButton() == MouseButton.PRIMARY && !settingsOpen) {
+            if (settingsOpen) {
+                handleSettingsMouseClick(mouseX, mouseY);
+                return;
+            }
+            if (e.getButton() == MouseButton.PRIMARY) {
+                // Chuột trái: Đánh cận chiến
                 mouseLeftDown = true;
-                performPlayerAttack(true);
+                performPlayerMeleeAttack(true);
+            } else if (e.getButton() == MouseButton.SECONDARY) {
+                // Chuột phải: Bắn tầm xa
+                mouseRightDown = true;
+                performPlayerRangedAttack(true);
             }
         });
 
         scene.setOnMouseReleased(e -> {
             if (e.getButton() == MouseButton.PRIMARY) {
                 mouseLeftDown = false;
+            } else if (e.getButton() == MouseButton.SECONDARY) {
+                mouseRightDown = false;
             }
         });
     }
@@ -163,7 +180,7 @@ public class GameLoop extends AnimationTimer {
             return;
         }
 
-        // Nếu đang mở bảng Cài đặt Độ khó, xử lý phím điều hướng và chỉnh thông số
+        // Nếu đang mở bảng Cài đặt Độ khó, xử lý phím Trái/Phải để chỉnh thanh 4 mức độ
         if (settingsOpen) {
             handleSettingsMenuInput(code);
             return;
@@ -182,8 +199,10 @@ public class GameLoop extends AnimationTimer {
             player.jump();
         } else if (code == KeyCode.S || code == KeyCode.DOWN) {
             player.dropDownFromPlatform(room.getGroundY());
-        } else if (code == KeyCode.J || code == KeyCode.K) {
-            performPlayerAttack(false);
+        } else if (code == KeyCode.J) {
+            performPlayerMeleeAttack(false);
+        } else if (code == KeyCode.K) {
+            performPlayerRangedAttack(false);
         } else if (code == KeyCode.E) {
             interactWithNearestNpc(room);
         } else if (code == KeyCode.DIGIT1 || code == KeyCode.NUMPAD1) {
@@ -200,62 +219,65 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void handleSettingsMenuInput(KeyCode code) {
-        if (code == KeyCode.W || code == KeyCode.UP) {
-            selectedSettingRow = (selectedSettingRow + 3) % 4;
-        } else if (code == KeyCode.S || code == KeyCode.DOWN) {
-            selectedSettingRow = (selectedSettingRow + 1) % 4;
-        } else if (code == KeyCode.A || code == KeyCode.LEFT) {
-            adjustSelectedSetting(-1);
+        if (code == KeyCode.A || code == KeyCode.LEFT) {
+            adjustDifficultyBar(-1);
         } else if (code == KeyCode.D || code == KeyCode.RIGHT) {
-            adjustSelectedSetting(1);
+            adjustDifficultyBar(1);
+        } else if (code == KeyCode.DIGIT1 || code == KeyCode.NUMPAD1) {
+            applyDifficultyAndRefresh(GameSettings.Difficulty.EASY);
+        } else if (code == KeyCode.DIGIT2 || code == KeyCode.NUMPAD2) {
+            applyDifficultyAndRefresh(GameSettings.Difficulty.NORMAL);
+        } else if (code == KeyCode.DIGIT3 || code == KeyCode.NUMPAD3) {
+            applyDifficultyAndRefresh(GameSettings.Difficulty.HARD);
+        } else if (code == KeyCode.DIGIT4 || code == KeyCode.NUMPAD4) {
+            applyDifficultyAndRefresh(GameSettings.Difficulty.NIGHTMARE);
         } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             settingsOpen = false;
         }
     }
 
-    private void adjustSelectedSetting(int dir) {
-        switch (selectedSettingRow) {
-            case 0 -> {
-                GameSettings.Difficulty[] presets = {
-                        GameSettings.Difficulty.EASY,
-                        GameSettings.Difficulty.NORMAL,
-                        GameSettings.Difficulty.HARD
-                };
-                int idx = switch (GameSettings.getCurrentDifficulty()) {
-                    case EASY -> 0;
-                    case NORMAL, CUSTOM -> 1;
-                    case HARD -> 2;
-                };
-                int nextIdx = (idx + dir + presets.length) % presets.length;
-                GameSettings.setDifficulty(presets[nextIdx]);
-            }
-            case 1 -> {
-                // Tăng/Giảm thời gian hồi chiêu của Boss (mỗi nấc 15%)
-                double current = GameSettings.getBossCooldownMultiplier();
-                GameSettings.setBossCooldownMultiplier(Math.round((current + dir * 0.15) * 100.0) / 100.0);
-            }
-            case 2 -> {
-                // Tăng/Giảm sát thương của Quái & Boss (mỗi nấc 10%)
-                double current = GameSettings.getEnemyDamageMultiplier();
-                GameSettings.setEnemyDamageMultiplier(Math.round((current + dir * 0.10) * 100.0) / 100.0);
-            }
-            case 3 -> {
-                // Tăng/Giảm máu tối đa của Quái & Boss (mỗi nấc 10%)
-                double current = GameSettings.getEnemyHealthMultiplier();
-                GameSettings.setEnemyHealthMultiplier(Math.round((current + dir * 0.10) * 100.0) / 100.0);
-            }
+    private void handleSettingsMouseClick(double clickX, double clickY) {
+        double boxW = 860;
+        double boxH = 340;
+        double boxX = (VIEWPORT_WIDTH - boxW) / 2.0;
+        double boxY = (VIEWPORT_HEIGHT - boxH) / 2.0;
+        double barX = boxX + 70;
+        double barY = boxY + 148;
+        double barW = boxW - 140;
+        double barH = 54;
+
+        if (clickX >= barX && clickX <= barX + barW && clickY >= barY - 20 && clickY <= barY + barH + 20) {
+            GameSettings.Difficulty[] levels = GameSettings.Difficulty.getBarLevels();
+            int idx = (int) Math.min(levels.length - 1, Math.max(0, Math.floor(((clickX - barX) / barW) * levels.length)));
+            applyDifficultyAndRefresh(levels[idx]);
         }
-        // Áp dụng ngay lập tức cho tất cả Quái/Boss đang có mặt trong các phòng
+    }
+
+    private void adjustDifficultyBar(int step) {
+        GameSettings.shiftDifficulty(step);
+        refreshRoomsDifficultyAndBanner();
+    }
+
+    private void applyDifficultyAndRefresh(GameSettings.Difficulty difficulty) {
+        GameSettings.setDifficulty(difficulty);
+        refreshRoomsDifficultyAndBanner();
+    }
+
+    private void refreshRoomsDifficultyAndBanner() {
         if (worldGraph != null) {
             for (Room room : worldGraph.getNodes().values()) {
                 room.refreshDifficultyForAllEnemies();
             }
         }
-        dialogueBanner = String.format("Đã cập nhật Độ khó [%s]: Hồi chiêu Boss x%.2f | Sát thương Quái %.0f%% | Máu Quái %.0f%%",
+        String nightmareExtra = GameSettings.isNightmareMinionSpawnEnabled()
+                ? " | [ÁC MỘNG: Boss tự động triệu hồi thêm quái nhỏ!]"
+                : "";
+        dialogueBanner = String.format("Đã chọn mức Độ khó [%s]: Hồi chiêu Boss x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%%s",
                 GameSettings.getCurrentDifficulty().getDisplayName(),
                 GameSettings.getBossCooldownMultiplier(),
                 GameSettings.getEnemyDamageMultiplier() * 100.0,
-                GameSettings.getEnemyHealthMultiplier() * 100.0);
+                GameSettings.getEnemyHealthMultiplier() * 100.0,
+                nightmareExtra);
     }
 
     private void interactWithNearestNpc(Room room) {
@@ -317,8 +339,11 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void updateGame(double deltaTime) {
-        if (fireCooldown > 0) {
-            fireCooldown = Math.max(0.0, fireCooldown - deltaTime);
+        if (meleeCooldown > 0) {
+            meleeCooldown = Math.max(0.0, meleeCooldown - deltaTime);
+        }
+        if (rangedCooldown > 0) {
+            rangedCooldown = Math.max(0.0, rangedCooldown - deltaTime);
         }
         if (fadeAlpha > 0) {
             fadeAlpha = Math.max(0.0, fadeAlpha - deltaTime * 2.5);
@@ -330,23 +355,34 @@ public class GameLoop extends AnimationTimer {
         }
 
         if (player != null && !player.isDead()) {
-            double moveX = 0.0;
-            if (activeKeys.contains(KeyCode.A) || activeKeys.contains(KeyCode.LEFT)) {
-                moveX -= 1.0;
-            }
-            if (activeKeys.contains(KeyCode.D) || activeKeys.contains(KeyCode.RIGHT)) {
-                moveX += 1.0;
-            }
-            player.setVx(moveX * player.getBaseSpeed());
+            if (!player.isStunned()) {
+                double moveX = 0.0;
+                if (activeKeys.contains(KeyCode.A) || activeKeys.contains(KeyCode.LEFT)) {
+                    moveX -= 1.0;
+                }
+                if (activeKeys.contains(KeyCode.D) || activeKeys.contains(KeyCode.RIGHT)) {
+                    moveX += 1.0;
+                }
+                player.setVx(moveX * player.getBaseSpeed());
 
-            if (activeKeys.contains(KeyCode.W) || activeKeys.contains(KeyCode.UP)) {
-                player.jump();
-            }
+                if (activeKeys.contains(KeyCode.W) || activeKeys.contains(KeyCode.UP)) {
+                    player.jump();
+                }
 
-            if (mouseLeftDown) {
-                performPlayerAttack(true);
-            } else if (activeKeys.contains(KeyCode.J) || activeKeys.contains(KeyCode.K)) {
-                performPlayerAttack(false);
+                // Tách riêng: Chuột trái (hoặc J) = Cận chiến | Chuột phải (hoặc K) = Tầm xa
+                if (mouseLeftDown) {
+                    performPlayerMeleeAttack(true);
+                } else if (activeKeys.contains(KeyCode.J)) {
+                    performPlayerMeleeAttack(false);
+                }
+
+                if (mouseRightDown) {
+                    performPlayerRangedAttack(true);
+                } else if (activeKeys.contains(KeyCode.K)) {
+                    performPlayerRangedAttack(false);
+                }
+            } else {
+                player.setVx(0);
             }
         }
 
@@ -360,12 +396,15 @@ public class GameLoop extends AnimationTimer {
         }
     }
 
-    private void performPlayerAttack(boolean aimAtMouse) {
-        Room room = worldGraph.getCurrentRoom();
-        if (room == null || player == null || player.isDead() || fireCooldown > 0) {
-            return;
+    /**
+     * Đòn đánh Cận Chiến (Chuột trái / Phím J) với sát thương cao ({@link #PLAYER_MELEE_DAMAGE}).
+     */
+    public boolean performPlayerMeleeAttack(boolean aimAtMouse) {
+        Room room = worldGraph != null ? worldGraph.getCurrentRoom() : null;
+        if (room == null || player == null || player.isDead() || player.isStunned() || meleeCooldown > 0) {
+            return false;
         }
-        fireCooldown = PLAYER_FIRE_INTERVAL;
+        meleeCooldown = PLAYER_MELEE_INTERVAL;
 
         if (aimAtMouse) {
             player.setFacingDirection(mouseX >= player.getCenterX() ? 1 : -1);
@@ -373,10 +412,23 @@ public class GameLoop extends AnimationTimer {
 
         Rectangle2D meleeHitbox = player.triggerAttackAnimation();
         room.applyPlayerMeleeHitbox(meleeHitbox, PLAYER_MELEE_DAMAGE);
+        return true;
+    }
+
+    /**
+     * Đòn bắn Tầm Xa (Chuột phải / Phím K) với sát thương thấp hơn ({@link #PLAYER_BULLET_DAMAGE}).
+     */
+    public Projectile performPlayerRangedAttack(boolean aimAtMouse) {
+        Room room = worldGraph != null ? worldGraph.getCurrentRoom() : null;
+        if (room == null || player == null || player.isDead() || player.isStunned() || rangedCooldown > 0) {
+            return null;
+        }
+        rangedCooldown = PLAYER_RANGED_INTERVAL;
 
         double dirX;
         double dirY;
         if (aimAtMouse) {
+            player.setFacingDirection(mouseX >= player.getCenterX() ? 1 : -1);
             double dx = mouseX - player.getCenterX();
             double dy = mouseY - player.getCenterY();
             double len = Math.hypot(dx, dy);
@@ -414,6 +466,7 @@ public class GameLoop extends AnimationTimer {
                 Color.web("#50E3C2")
         );
         room.addProjectile(bullet);
+        return bullet;
     }
 
     private Enemy findNearestEnemy(Room room) {
@@ -456,12 +509,14 @@ public class GameLoop extends AnimationTimer {
 
     private void renderHud(Room room) {
         gc.setFill(Color.rgb(20, 20, 32, 0.88));
-        gc.fillRoundRect(24, 20, 460, 106, 10, 10);
+        gc.fillRoundRect(24, 20, 480, 106, 10, 10);
 
         gc.setFill(Color.web("#FF5252"));
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
         String ccStatus = "";
-        if (player.isRooted()) {
+        if (player.isStunned()) {
+            ccStatus = " [BỊ CHOÁNG!]";
+        } else if (player.isRooted()) {
             ccStatus = " [BỊ KHÓA CHÂN!]";
         } else if (player.isSlowed()) {
             ccStatus = " [BỊ LÀM CHẬM!]";
@@ -513,7 +568,7 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(Color.web("#CFD8DC"));
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
-        gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy bục | [S] Tụt bục | [J/Chuột trái] Chém & Bắn | [E] Gặp NPC | [P / TAB] CÀI ĐẶT ĐỘ KHÓ",
+        gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy bục | [S] Tụt bục | [Chuột trái/J] CẬN CHIẾN (56 ST) | [Chuột phải/K] TẦM XA (16 ST) | [E] Gặp NPC | [P/TAB] CÀI ĐẶT ĐỘ KHÓ",
                 44, 1002);
 
         gc.setFill(Color.web("#90A4AE"));
@@ -533,12 +588,15 @@ public class GameLoop extends AnimationTimer {
         }
     }
 
+    /**
+     * Hiển thị bảng Cài Đặt Độ Khó chỉ bao gồm 1 thanh gồm 4 mức độ: Dễ — Bình Thường — Khó — Ác Mộng.
+     */
     private void renderSettingsModal() {
-        gc.setFill(Color.rgb(8, 10, 18, 0.78));
+        gc.setFill(Color.rgb(8, 10, 18, 0.80));
         gc.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
-        double boxW = 820;
-        double boxH = 420;
+        double boxW = 860;
+        double boxH = 340;
         double boxX = (VIEWPORT_WIDTH - boxW) / 2.0;
         double boxY = (VIEWPORT_HEIGHT - boxH) / 2.0;
 
@@ -550,53 +608,71 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(Color.web("#50E3C2"));
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 24));
-        gc.fillText("⚙ CÀI ĐẶT ĐỘ KHÓ GAME (GAME DIFFICULTY SETTINGS)", boxX + 40, boxY + 52);
+        gc.fillText("⚙ CÀI ĐẶT ĐỘ KHÓ (DIFFICULTY BAR)", boxX + 44, boxY + 52);
 
         gc.setFill(Color.web("#B0BEC5"));
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 15));
-        gc.fillText("Dùng phím [W / S] hoặc [Lên / Xuống] để chọn mục, [A / D] hoặc [Trái / Phải] để điều chỉnh, [P / ENTER] để đóng.",
-                boxX + 40, boxY + 86);
+        gc.fillText("Dùng phím [A / D], [Trái / Phải], phím số [1 - 4] hoặc click chuột lên thanh để chọn mức độ khó. Nhấn [P / ENTER] để đóng.",
+                boxX + 44, boxY + 86);
 
-        String[] labels = {
-                "1. Chế độ Độ khó tổng (Preset):",
-                "2. Thời gian hồi chiêu của Boss:",
-                "3. Sát thương của Quái & Boss:",
-                "4. Lượng máu tối đa của Quái & Boss:"
+        // Vẽ 1 thanh gồm 4 mức độ: Dễ - Bình Thường - Khó - Ác Mộng
+        GameSettings.Difficulty[] levels = GameSettings.Difficulty.getBarLevels();
+        int activeIdx = GameSettings.getCurrentBarIndex();
+
+        double barX = boxX + 70;
+        double barY = boxY + 148;
+        double barW = boxW - 140;
+        double barH = 54;
+        double segmentW = barW / levels.length;
+
+        Color[] levelColors = {
+                Color.web("#4CAF50"), // Dễ
+                Color.web("#29B6F6"), // Bình Thường
+                Color.web("#FF9800"), // Khó
+                Color.web("#FF1744")  // Ác Mộng
         };
 
-        String[] values = {
-                "<  " + GameSettings.getCurrentDifficulty().getDisplayName() + "  >",
-                String.format("<  x%.2f lần (%.0f%% thời gian chờ giữa các chiêu)  >",
-                        GameSettings.getBossCooldownMultiplier(), GameSettings.getBossCooldownMultiplier() * 100.0),
-                String.format("<  %.0f%% sát thương gốc  >", GameSettings.getEnemyDamageMultiplier() * 100.0),
-                String.format("<  %.0f%% máu gốc  >", GameSettings.getEnemyHealthMultiplier() * 100.0)
-        };
+        // Khung nền thanh độ khó
+        gc.setFill(Color.web("#121522"));
+        gc.fillRoundRect(barX - 4, barY - 4, barW + 8, barH + 8, 12, 12);
 
-        for (int i = 0; i < labels.length; i++) {
-            double rowY = boxY + 135 + i * 56;
-            boolean selected = (i == selectedSettingRow);
+        for (int i = 0; i < levels.length; i++) {
+            double segX = barX + i * segmentW;
+            boolean isSelected = (i == activeIdx);
+            boolean isFilled = (i <= activeIdx);
 
-            if (selected) {
-                gc.setFill(Color.rgb(80, 227, 194, 0.18));
-                gc.fillRoundRect(boxX + 32, rowY - 28, boxW - 64, 42, 8, 8);
-                gc.setStroke(Color.web("#50E3C2"));
-                gc.setLineWidth(1.5);
-                gc.strokeRoundRect(boxX + 32, rowY - 28, boxW - 64, 42, 8, 8);
-            }
+            gc.setFill(isFilled
+                    ? levelColors[i].deriveColor(0, 1.0, isSelected ? 1.05 : 0.72, isSelected ? 0.95 : 0.55)
+                    : Color.web("#262B40"));
+            gc.fillRoundRect(segX + 3, barY, segmentW - 6, barH, 8, 8);
 
-            gc.setFill(selected ? Color.web("#FFD740") : Color.web("#E0E0EC"));
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 17));
-            gc.fillText(labels[i], boxX + 48, rowY);
+            gc.setStroke(isSelected ? Color.WHITE : Color.web("#455A64"));
+            gc.setLineWidth(isSelected ? 3.0 : 1.5);
+            gc.strokeRoundRect(segX + 3, barY, segmentW - 6, barH, 8, 8);
 
-            gc.setFill(selected ? Color.web("#69F0AE") : Color.web("#90CAF9"));
-            gc.setFont(Font.font("Monospaced", FontWeight.BOLD, 17));
-            gc.fillText(values[i], boxX + 390, rowY);
+            gc.setFill(isSelected ? Color.WHITE : Color.web("#CFD8DC"));
+            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, isSelected ? 18 : 16));
+            String label = (i + 1) + ". " + levels[i].getDisplayName().toUpperCase();
+            gc.fillText(label, segX + 26, barY + 33);
         }
+
+        // Mô tả chi tiết của mức độ đang chọn trên thanh
+        GameSettings.Difficulty current = levels[activeIdx];
+        gc.setFill(levelColors[activeIdx]);
+        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 16));
+        String detailText = String.format("Mức hiện tại: %s — Hồi chiêu Boss x%.2f | Sát thương Quái %.0f%% | Máu Quái %.0f%%",
+                current.getDisplayName(),
+                current.getDefaultBossCooldownMultiplier(),
+                current.getDefaultEnemyDamageMultiplier() * 100.0,
+                current.getDefaultEnemyHealthMultiplier() * 100.0);
+        gc.fillText(detailText, boxX + 44, boxY + 252);
 
         gc.setFill(Color.web("#FFD54F"));
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
-        gc.fillText("💡 Mẹo: Chọn chế độ 'Dễ' sẽ tự động tăng 75% thời gian hồi chiêu Boss, giảm 45% sát thương và giảm 40% máu của Quái!",
-                boxX + 40, boxY + boxH - 28);
+        String modeNote = (current == GameSettings.Difficulty.NIGHTMARE)
+                ? "🔥 CHẾ ĐỘ ÁC MỘNG: Boss ngoài việc gọi Boss phụ Giữa Kỳ còn định kỳ triệu hồi thêm đàn quái nhỏ (Điểm F, Trượt Môn, Deadline)!"
+                : "💡 Mẹo: Chuyển sang mức 'Ác Mộng' ở cuối thanh nếu muốn Boss vừa gọi Boss phụ vừa sinh thêm đàn quái nhỏ như nhánh cũ.";
+        gc.fillText(modeNote, boxX + 44, boxY + 292);
     }
 
     private void renderCenterBanner(String message, Color color) {

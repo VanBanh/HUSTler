@@ -312,6 +312,9 @@ public class Room implements Updatable, Renderable {
             if (p.isFromEnemy()) {
                 if (player != null && !player.isDead() && p.intersects(player)) {
                     player.takeDamage(p.getDamage());
+                    if (p.getStunDuration() > 0) {
+                        player.applyStun(p.getStunDuration());
+                    }
                     p.setActive(false);
                     projIterator.remove();
                 }

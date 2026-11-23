@@ -15,8 +15,8 @@ import java.util.List;
  * Chiến thuật Phase 3 ({@code DesperateAttackStrategy}) theo phong cách Bleach vs Naruto khi máu Boss xuống dưới 30%:
  * <ul>
  *   <li>Tự động được kích hoạt thông qua {@code setStrategy(new DesperateAttackStrategy())} khi máu {@code < 30%}.</li>
- *   <li>Tốc độ di chuyển bùng nổ, nhảy truy đuổi người chơi liên tục và ưu tiên áp sát chém cận chiến.</li>
- *   <li>Chỉ xả đạn tầm xa tỏa tròn 360 độ khi khoảng cách tới người chơi đủ lớn
+ *   <li>Tốc độ di chuyển bùng nổ, nhảy truy đuổi người chơi liên tục và ưu tiên áp sát chém cận chiến gây choáng nhẹ.</li>
+ *   <li>Chỉ xả đạn tầm xa tỏa tròn 360 độ (cũng gây choáng nhẹ khi trúng) khi khoảng cách tới người chơi đủ lớn
  *       ({@code >= DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE}) hoặc khi không có mục tiêu ở gần.</li>
  *   <li>Thời gian hồi chiêu tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
  * </ul>
@@ -58,7 +58,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
         double initialDist = Double.MAX_VALUE;
         double distAfterMove = Double.MAX_VALUE;
 
-        // Di chuyển tốc độ cao, nhảy truy đuổi và ưu tiên đánh tầm gần (không đi lố qua vị trí Player)
+        // Di chuyển tốc độ cao, nhảy truy đuổi và ưu tiên đánh tầm gần gây choáng nhẹ (không đi lố qua vị trí Player)
         if (target != null && !target.isDead()) {
             initialDist = enemy.distanceTo(target);
             double dx = target.getCenterX() - enemy.getCenterX();
@@ -66,7 +66,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
             double absDx = Math.abs(dx);
 
             if (absDx > 48.0) {
-                double moveSpeed = enemy.getSpeed() * 1.25;
+                double moveSpeed = enemy.getSpeed() * 1.20;
                 double dirX = Math.signum(dx);
                 double maxStep = Math.max(0.0, absDx - 48.0);
                 double actualStep = Math.min(moveSpeed * deltaTime, maxStep);
@@ -95,6 +95,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                     enemy.triggerAttackAnimation();
                 }
                 target.takeDamage(enemy.getDamage() * 1.30);
+                target.applyStun(CourseBoss.BOSS_HIT_STUN_DURATION);
                 meleeCooldownTimer = 0.65 * GameSettings.getBossCooldownMultiplier();
             }
         }
@@ -128,7 +129,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                     true,
                     4.0,
                     Color.web("#FF1744")
-            );
+            ).withStunDuration(DsaPhaseStrategy.BOSS_PROJECTILE_STUN_DURATION);
             enemy.spawnProjectile(bullet);
             wave.add(bullet);
         }

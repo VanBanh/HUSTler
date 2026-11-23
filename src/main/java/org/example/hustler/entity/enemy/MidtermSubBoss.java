@@ -15,18 +15,18 @@ import java.util.List;
  * Boss phụ (Assist Sub-Boss): "Kỳ Thi Giữa Kỳ" ({@code MidtermSubBoss}) theo phong cách Bleach vs Naruto.
  * <ul>
  *   <li>Được Boss chính ({@link CourseBoss}) triệu hồi khi bắt đầu trận đấu để giao chiến trực tiếp với người chơi.</li>
- *   <li>Máu và sát thương yếu hơn Boss chính (khoảng 45% máu, 65% sát thương của Boss chính).</li>
- *   <li>Tốc độ di chuyển rất nhanh, có khả năng nhảy cao lên các bục địa hình (Platform) để áp sát người chơi.</li>
- *   <li>Ưu tiên lao vào đấm/chém cận chiến tốc độ cao; chỉ bắn đạn tầm xa khi khoảng cách đủ lớn ({@code >= 380px}).</li>
+ *   <li>Máu được tăng thêm nhưng vẫn yếu hơn Boss chính (khoảng 45% máu, 65% sát thương của Boss chính).</li>
+ *   <li>Tốc độ di chuyển nhanh vừa phải, có khả năng nhảy cao lên các bục địa hình (Platform) để áp sát người chơi.</li>
+ *   <li>Ưu tiên lao vào đấm/chém cận chiến gây choáng nhẹ; chỉ bắn đạn tầm xa khi khoảng cách đủ lớn ({@code >= 380px}).</li>
  * </ul>
  */
 public class MidtermSubBoss extends Enemy {
 
     public static final double DEFAULT_WIDTH = 64.0;
     public static final double DEFAULT_HEIGHT = 82.0;
-    public static final double DEFAULT_MAX_HEALTH = 260.0;
+    public static final double DEFAULT_MAX_HEALTH = 360.0;
     public static final double DEFAULT_DAMAGE = 16.0;
-    public static final double DEFAULT_SPEED = 290.0;
+    public static final double DEFAULT_SPEED = 235.0;
 
     public static final double GRAVITY = 1450.0;
     public static final double JUMP_VELOCITY = -690.0;
@@ -44,7 +44,7 @@ public class MidtermSubBoss extends Enemy {
                           double maxHealth, double damage, double speed) {
         super("Kỳ Thi Giữa Kỳ — " + (parentCourseName != null ? parentCourseName : "HUST"),
                 x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
-                maxHealth, damage, Math.max(240.0, speed),
+                maxHealth, damage, Math.max(205.0, speed),
                 new DsaPhaseStrategy(1, "GIỮA KỲ!"));
         this.courseCode = courseCode != null ? courseCode : "MIDTERM";
     }

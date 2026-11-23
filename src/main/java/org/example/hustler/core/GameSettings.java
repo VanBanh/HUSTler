@@ -3,34 +3,42 @@ package org.example.hustler.core;
 /**
  * Hệ thống Cài Đặt Độ Khó (Game Settings & Difficulty) của HUSTler.
  * <p>
- * Cho phép điều chỉnh trực tiếp trong game:
+ * Bao gồm 1 thanh điều chỉnh duy nhất với 4 mức độ từ Dễ -> Bình Thường -> Khó -> Ác Mộng:
  * <ul>
- *   <li><b>Hệ số thời gian hồi chiêu của Boss</b> ({@code bossCooldownMultiplier}): Tăng thời gian giữa các lần Boss tung chiêu.</li>
- *   <li><b>Hệ số sát thương của Quái & Boss</b> ({@code enemyDamageMultiplier}): Giảm sát thương quái gây ra cho Player.</li>
- *   <li><b>Hệ số máu tối đa của Quái & Boss</b> ({@code enemyHealthMultiplier}): Giảm máu của quái và Boss.</li>
+ *   <li><b>Dễ (EASY)</b>: Tăng thời gian hồi chiêu của Boss (x1.75), giảm sát thương (55%) và giảm máu (60%) của Quái/Boss.</li>
+ *   <li><b>Bình Thường (NORMAL)</b>: Thông số chuẩn Bách Khoa (x1.00).</li>
+ *   <li><b>Khó (HARD)</b>: Boss hồi chiêu nhanh hơn (x0.80), sát thương (130%) và máu (135%) cao hơn.</li>
+ *   <li><b>Ác Mộng (NIGHTMARE)</b>: Boss hồi chiêu rất nhanh (x0.65), sát thương (155%), máu (165%),
+ *       <b>đặc biệt kích hoạt thêm cơ chế Boss định kỳ sinh quái nhỏ (Điểm F, Trượt Môn, Deadline) như ở nhánh cũ</b>.</li>
  * </ul>
  */
 public final class GameSettings {
 
     public enum Difficulty {
-        EASY("Dễ (Qua Môn Nhẹ Nhàng)", 1.75, 0.55, 0.60),
-        NORMAL("Bình Thường (Chuẩn Bách Khoa)", 1.00, 1.00, 1.00),
-        HARD("Khó (Đề Thi Ác Mộng)", 0.75, 1.35, 1.40),
-        CUSTOM("Tùy Chỉnh", 1.50, 0.70, 0.70);
+        EASY("Dễ", 1.75, 0.55, 0.60, false),
+        NORMAL("Bình Thường", 1.00, 1.00, 1.00, false),
+        HARD("Khó", 0.80, 1.30, 1.35, false),
+        NIGHTMARE("Ác Mộng", 0.65, 1.55, 1.65, true),
+        CUSTOM("Tùy Chỉnh", 1.50, 0.70, 0.70, false);
+
+        private static final Difficulty[] BAR_LEVELS = {EASY, NORMAL, HARD, NIGHTMARE};
 
         private final String displayName;
         private final double defaultBossCooldownMultiplier;
         private final double defaultEnemyDamageMultiplier;
         private final double defaultEnemyHealthMultiplier;
+        private final boolean bossMinionSummonEnabled;
 
         Difficulty(String displayName,
                    double defaultBossCooldownMultiplier,
                    double defaultEnemyDamageMultiplier,
-                   double defaultEnemyHealthMultiplier) {
+                   double defaultEnemyHealthMultiplier,
+                   boolean bossMinionSummonEnabled) {
             this.displayName = displayName;
             this.defaultBossCooldownMultiplier = defaultBossCooldownMultiplier;
             this.defaultEnemyDamageMultiplier = defaultEnemyDamageMultiplier;
             this.defaultEnemyHealthMultiplier = defaultEnemyHealthMultiplier;
+            this.bossMinionSummonEnabled = bossMinionSummonEnabled;
         }
 
         public String getDisplayName() {
@@ -48,6 +56,14 @@ public final class GameSettings {
         public double getDefaultEnemyHealthMultiplier() {
             return defaultEnemyHealthMultiplier;
         }
+
+        public boolean isBossMinionSummonEnabled() {
+            return bossMinionSummonEnabled;
+        }
+
+        public static Difficulty[] getBarLevels() {
+            return BAR_LEVELS.clone();
+        }
     }
 
     private static Difficulty currentDifficulty = Difficulty.NORMAL;
@@ -59,8 +75,7 @@ public final class GameSettings {
     }
 
     /**
-     * Áp dụng một mức độ khó (Dễ / Bình Thường / Khó), tự động cập nhật cả 3 hệ số:
-     * thời gian hồi chiêu Boss, sát thương quái và máu quái.
+     * Áp dụng một mức độ khó (Dễ / Bình Thường / Khó / Ác Mộng), tự động cập nhật các hệ số.
      */
     public static void setDifficulty(Difficulty difficulty) {
         if (difficulty == null) {
@@ -73,16 +88,37 @@ public final class GameSettings {
     }
 
     /**
-     * Chuyển vòng qua các mức độ khó: EASY -> NORMAL -> HARD -> EASY.
+     * Điều chỉnh mức độ khó trên thanh 4 mức (EASY <-> NORMAL <-> HARD <-> NIGHTMARE) theo hướng {@code step} (-1 hoặc +1).
+     */
+    public static Difficulty shiftDifficulty(int step) {
+        Difficulty[] levels = Difficulty.getBarLevels();
+        int currentIndex = getCurrentBarIndex();
+        int nextIndex = Math.max(0, Math.min(levels.length - 1, currentIndex + step));
+        setDifficulty(levels[nextIndex]);
+        return currentDifficulty;
+    }
+
+    public static int getCurrentBarIndex() {
+        return switch (currentDifficulty) {
+            case EASY -> 0;
+            case NORMAL, CUSTOM -> 1;
+            case HARD -> 2;
+            case NIGHTMARE -> 3;
+        };
+    }
+
+    /**
+     * Chuyển vòng qua 4 mức độ khó trên thanh: EASY -> NORMAL -> HARD -> NIGHTMARE -> EASY.
      */
     public static Difficulty cycleDifficulty() {
-        Difficulty next = switch (currentDifficulty) {
-            case EASY -> Difficulty.NORMAL;
-            case NORMAL -> Difficulty.HARD;
-            case HARD, CUSTOM -> Difficulty.EASY;
-        };
-        setDifficulty(next);
-        return next;
+        Difficulty[] levels = Difficulty.getBarLevels();
+        int nextIdx = (getCurrentBarIndex() + 1) % levels.length;
+        setDifficulty(levels[nextIdx]);
+        return currentDifficulty;
+    }
+
+    public static boolean isNightmareMinionSpawnEnabled() {
+        return currentDifficulty == Difficulty.NIGHTMARE || currentDifficulty.isBossMinionSummonEnabled();
     }
 
     public static void resetToDefault() {
@@ -93,9 +129,6 @@ public final class GameSettings {
         return currentDifficulty;
     }
 
-    /**
-     * Hệ số nhân thời gian hồi chiêu của Boss (ví dụ: {@code 1.75} nghĩa là Boss hồi chiêu lâu hơn 75%).
-     */
     public static double getBossCooldownMultiplier() {
         return bossCooldownMultiplier;
     }
@@ -105,9 +138,6 @@ public final class GameSettings {
         currentDifficulty = Difficulty.CUSTOM;
     }
 
-    /**
-     * Hệ số nhân sát thương của Quái & Boss (ví dụ: {@code 0.55} nghĩa là giảm 45% sát thương quái).
-     */
     public static double getEnemyDamageMultiplier() {
         return enemyDamageMultiplier;
     }
@@ -117,9 +147,6 @@ public final class GameSettings {
         currentDifficulty = Difficulty.CUSTOM;
     }
 
-    /**
-     * Hệ số nhân máu tối đa của Quái & Boss (ví dụ: {@code 0.60} nghĩa là giảm 40% máu quái).
-     */
     public static double getEnemyHealthMultiplier() {
         return enemyHealthMultiplier;
     }

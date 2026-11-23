@@ -10,7 +10,8 @@ import java.util.List;
 
 /**
  * Đạn bắn ra trong hệ thống chiến đấu.
- * Hỗ trợ cả đạn thông thường lẫn đạn phân nhánh đệ quy ("Cây nhị phân phân nhánh" của các Boss môn học).
+ * Hỗ trợ cả đạn thông thường, đạn gây choáng nhẹ của Boss ({@code stunDuration})
+ * lẫn đạn phân nhánh đệ quy ("Cây nhị phân phân nhánh" của các Boss môn học).
  */
 public class Projectile extends Entity {
 
@@ -19,6 +20,7 @@ public class Projectile extends Entity {
     private double lifeTime;
     private double maxLifeTime;
     private Color color;
+    private double stunDuration = 0.0;
 
     // Cấu hình cho chiêu "Cây nhị phân phân nhánh" (Binary Tree Branching)
     private boolean branchingEnabled = false;
@@ -47,11 +49,19 @@ public class Projectile extends Entity {
     }
 
     /**
+     * Cấu hình thời gian gây choáng nhẹ (giây) khi đạn của Boss trúng người chơi.
+     */
+    public Projectile withStunDuration(double stunDuration) {
+        this.stunDuration = Math.max(0.0, stunDuration);
+        return this;
+    }
+
+    public double getStunDuration() {
+        return stunDuration;
+    }
+
+    /**
      * Kích hoạt cơ chế tự tách nhánh như cây nhị phân sau mỗi khoảng thời gian {@code branchInterval}.
-     *
-     * @param depth           Số tầng phân nhánh còn lại (mỗi tầng tách thành 2 nhánh trái/phải).
-     * @param branchInterval  Thời gian bay trước khi tách thành 2 nhánh con (giây).
-     * @param spreadAngleRad  Góc lệch trái/phải (radian) so với hướng bay hiện tại.
      */
     public Projectile configureBinaryBranching(int depth, double branchInterval, double spreadAngleRad) {
         this.branchingEnabled = depth > 0;
@@ -99,7 +109,7 @@ public class Projectile extends Entity {
                 damage, fromEnemy,
                 Math.max(0.5, maxLifeTime - lifeTime),
                 color
-        );
+        ).withStunDuration(this.stunDuration);
         leftChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         Projectile rightChild = new Projectile(
@@ -109,7 +119,7 @@ public class Projectile extends Entity {
                 damage, fromEnemy,
                 Math.max(0.5, maxLifeTime - lifeTime),
                 color
-        );
+        ).withStunDuration(this.stunDuration);
         rightChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         childProjectiles.add(leftChild);

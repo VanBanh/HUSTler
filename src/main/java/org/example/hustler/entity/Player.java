@@ -15,7 +15,8 @@ import java.util.List;
  * <ul>
  *   <li>Di chuyển Side-Scrolling trên mặt đất và nhảy lên các địa hình ({@link Platform}).</li>
  *   <li>Có hình dạng nhân vật cụ thể (đầu, thân áo Bách Khoa, tay chân chuyển động khi bước đi, vung vũ khí khi đánh).</li>
- *   <li>Hỗ trợ cả đòn chém cận chiến (Melee Slash) và bắn đạn tầm xa.</li>
+ *   <li>Hỗ trợ đòn chém cận chiến (Chuột trái / J) và bắn đạn tầm xa (Chuột phải / K).</li>
+ *   <li>Có trạng thái bị choáng nhẹ (Stun) khi bị Boss hoặc Boss phụ đánh trúng.</li>
  * </ul>
  */
 public class Player extends Entity implements Damageable {
@@ -31,6 +32,8 @@ public class Player extends Entity implements Damageable {
     private double slowTimer = 0.0;
     private boolean rooted = false;
     private double rootTimer = 0.0;
+    private boolean stunned = false;
+    private double stunTimer = 0.0;
     private double invulnerableTimer = 0.0;
 
     private boolean onGround = false;
@@ -75,6 +78,14 @@ public class Player extends Entity implements Damageable {
             attackAnimTimer = Math.max(0.0, attackAnimTimer - deltaTime);
         }
 
+        if (stunTimer > 0) {
+            stunTimer -= deltaTime;
+            if (stunTimer <= 0) {
+                stunTimer = 0;
+                stunned = false;
+            }
+        }
+
         if (rootTimer > 0) {
             rootTimer -= deltaTime;
             if (rootTimer <= 0) {
@@ -93,7 +104,7 @@ public class Player extends Entity implements Damageable {
 
         double prevBottom = y + height;
 
-        if (!rooted) {
+        if (!rooted && !stunned) {
             x += vx * speedMultiplier * deltaTime;
             if (Math.abs(vx) > 5.0) {
                 facingDirection = vx > 0 ? 1 : -1;
@@ -133,16 +144,16 @@ public class Player extends Entity implements Damageable {
                 vy = 0;
                 onGround = true;
             }
-        } else if (!rooted) {
+        } else if (!rooted && !stunned) {
             y += vy * speedMultiplier * deltaTime;
         }
     }
 
     /**
-     * Thực hiện cú nhảy từ mặt đất hoặc từ bục địa hình.
+     * Thực hiện cú nhảy từ mặt đất hoặc từ bục địa hình (không thể nhảy khi đang bị khóa chân hoặc bị choáng).
      */
     public boolean jump() {
-        if (rooted || isDead()) {
+        if (rooted || stunned || isDead()) {
             return false;
         }
         if (onGround || !gravityEnabled) {
@@ -157,7 +168,7 @@ public class Player extends Entity implements Damageable {
      * Cho phép nhân vật tụt xuống khỏi bục Platform hiện tại.
      */
     public void dropDownFromPlatform(double groundY) {
-        if (onGround && (y + height) < groundY - 10.0) {
+        if (!stunned && onGround && (y + height) < groundY - 10.0) {
             y += 16.0;
             onGround = false;
         }
@@ -168,7 +179,7 @@ public class Player extends Entity implements Damageable {
      */
     public Rectangle2D triggerAttackAnimation() {
         this.attackAnimTimer = ATTACK_ANIM_DURATION;
-        double reach = 68.0;
+        double reach = 74.0;
         double hitX = (facingDirection >= 0) ? (x + width - 4) : (x - reach + 4);
         return new Rectangle2D(hitX, y - 6, reach, height + 12);
     }
@@ -197,9 +208,24 @@ public class Player extends Entity implements Damageable {
         }
     }
 
+    /**
+     * Gây choáng nhẹ (Light Stun / Hit-stun) cho người chơi khi bị Boss đánh trúng.
+     */
+    public void applyStun(double durationSeconds) {
+        if (durationSeconds > 0 && !isDead()) {
+            this.stunned = true;
+            this.stunTimer = Math.max(this.stunTimer, durationSeconds);
+            this.vx = 0;
+        }
+    }
+
     public void healFull() {
         this.health = this.maxHealth;
         this.active = true;
+        this.stunned = false;
+        this.stunTimer = 0.0;
+        this.rooted = false;
+        this.rootTimer = 0.0;
     }
 
     public void addCredits(int credits) {
@@ -246,7 +272,7 @@ public class Player extends Entity implements Damageable {
     }
 
     public double getEffectiveSpeed() {
-        return rooted ? 0.0 : baseSpeed * speedMultiplier;
+        return (rooted || stunned) ? 0.0 : baseSpeed * speedMultiplier;
     }
 
     public double getSpeedMultiplier() {
@@ -255,6 +281,14 @@ public class Player extends Entity implements Damageable {
 
     public boolean isRooted() {
         return rooted && rootTimer > 0;
+    }
+
+    public boolean isStunned() {
+        return stunned && stunTimer > 0;
+    }
+
+    public double getStunTimer() {
+        return stunTimer;
     }
 
     public boolean isSlowed() {
@@ -315,6 +349,16 @@ public class Player extends Entity implements Damageable {
         double legSwing = Math.sin(walkAnimTimer) * 9.0;
         double armSwing = -legSwing * 0.7;
 
+        // Vòng sao choáng trên đầu nếu bị Boss đánh choáng nhẹ
+        if (isStunned()) {
+            gc.setStroke(Color.web("#FFD740"));
+            gc.setLineWidth(2.5);
+            gc.strokeOval(cx - 16, y - 14, 32, 10);
+            gc.setFill(Color.web("#FFEA00"));
+            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
+            gc.fillText("★ CHOÁNG!", cx - 28, y - 18);
+        }
+
         // Vòng xiềng xích dưới chân nếu đang bị khóa chân / làm chậm
         if (isRooted() || isSlowed()) {
             gc.setStroke(Color.web("#00E5FF"));
@@ -333,7 +377,7 @@ public class Player extends Entity implements Damageable {
         gc.setFill(Color.web("#455A64"));
         gc.fillRoundRect(backpackX, y + 22, 8, 22, 4, 4);
 
-        gc.setFill(Color.web("#D32F2F"));
+        gc.setFill(isStunned() ? Color.web("#FF8F00") : Color.web("#D32F2F"));
         gc.fillRoundRect(cx - 12, y + 20, 24, 26, 6, 6);
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(1.5);
@@ -357,8 +401,8 @@ public class Player extends Entity implements Damageable {
                     : (Math.PI + Math.PI / 3.0 - progress * (2.0 * Math.PI / 3.0));
             double handX = cx + Math.cos(slashAngle) * 18.0;
             double handY = (y + 28) + Math.sin(slashAngle) * 18.0;
-            double tipX = cx + Math.cos(slashAngle) * 52.0;
-            double tipY = (y + 28) + Math.sin(slashAngle) * 52.0;
+            double tipX = cx + Math.cos(slashAngle) * 56.0;
+            double tipY = (y + 28) + Math.sin(slashAngle) * 56.0;
 
             gc.strokeLine(cx, y + 28, handX, handY);
 
@@ -369,8 +413,8 @@ public class Player extends Entity implements Damageable {
 
             gc.setStroke(Color.rgb(80, 227, 194, 0.55));
             gc.setLineWidth(8.0);
-            double arcX = (facingDirection >= 0) ? (cx - 10) : (cx - 52);
-            gc.strokeArc(arcX, y - 4, 62, 64, facingDirection >= 0 ? -55 : 125, 110, javafx.scene.shape.ArcType.OPEN);
+            double arcX = (facingDirection >= 0) ? (cx - 10) : (cx - 56);
+            gc.strokeArc(arcX, y - 4, 66, 64, facingDirection >= 0 ? -55 : 125, 110, javafx.scene.shape.ArcType.OPEN);
         } else {
             gc.strokeLine(cx, y + 26, cx + facingDirection * 10 + armSwing * 0.5, y + 38);
         }

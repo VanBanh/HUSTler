@@ -17,9 +17,10 @@ import java.util.List;
  * <ul>
  *   <li><b>Ưu tiên di chuyển tốc độ cao & nhảy áp sát tấn công tầm gần</b>: Boss liên tục lao nhanh về phía người chơi,
  *       tự động nhảy lên nếu người chơi đứng ở bục cao hơn hoặc nhảy áp sát trong lúc truy đuổi.</li>
- *   <li><b>Đánh tầm gần (Melee Smash)</b>: Khi khoảng cách {@code <= 145px}, Boss lập tức tung đòn cận chiến mạnh mẽ.</li>
+ *   <li><b>Đánh tầm gần (Melee Smash) gây choáng nhẹ</b>: Khi khoảng cách {@code <= 145px}, Boss lập tức tung đòn cận chiến
+ *       mạnh mẽ và gây choáng nhẹ ({@link CourseBoss#BOSS_HIT_STUN_DURATION}) cho người chơi.</li>
  *   <li><b>Chỉ tấn công tầm xa khi khoảng cách đủ lớn</b> ({@code distance >= RANGED_ATTACK_MIN_DISTANCE = 380px}):
- *       Khi người chơi giữ khoảng cách xa, Boss mới phóng đạn phân nhánh hoặc thả vùng khống chế tầm xa.</li>
+ *       Khi người chơi giữ khoảng cách xa, Boss mới phóng đạn phân nhánh (cũng gây choáng nhẹ khi trúng) hoặc thả vùng khống chế tầm xa.</li>
  *   <li><b>Thời gian hồi chiêu</b> tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
  * </ul>
  */
@@ -28,6 +29,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
     public static final double MELEE_ATTACK_RANGE = 145.0;
     public static final double RANGED_ATTACK_MIN_DISTANCE = 380.0;
     public static final double JUMP_HEIGHT_DIFFERENCE_TRIGGER = 65.0;
+    public static final double BOSS_PROJECTILE_STUN_DURATION = 0.25;
 
     private int phase;
     private double binaryTreeCooldownTimer = 0.0;
@@ -109,7 +111,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         // 2. Luôn ưu tiên di chuyển tốc độ cao và nhảy áp sát Player để đánh tầm gần (không đi vượt quá vị trí Player)
         rushAndJumpTowardsPlayer(enemy, target, deltaTime);
 
-        // 3. Nếu khoảng cách ban đầu nằm trong vùng truy đuổi cận chiến (< RANGED_ATTACK_MIN_DISTANCE) và đã áp sát, tung đòn cận chiến
+        // 3. Nếu khoảng cách ban đầu nằm trong vùng truy đuổi cận chiến (< RANGED_ATTACK_MIN_DISTANCE) và đã áp sát, tung đòn cận chiến gây choáng nhẹ
         double distAfterMove = enemy.distanceTo(target);
         if (initialDist < RANGED_ATTACK_MIN_DISTANCE
                 && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)) {
@@ -121,7 +123,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
     }
 
     private void rushAndJumpTowardsPlayer(Enemy enemy, Player target, double deltaTime) {
-        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.18 : 1.0);
+        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.15 : 1.0);
         double dx = target.getCenterX() - enemy.getCenterX();
         double dy = target.getCenterY() - enemy.getCenterY();
 
@@ -165,6 +167,8 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             enemy.triggerAttackAnimation();
         }
         target.takeDamage(enemy.getDamage() * 1.2);
+        // Gây choáng nhẹ cho người chơi khi bị Boss đánh trúng
+        target.applyStun(CourseBoss.BOSS_HIT_STUN_DURATION);
         return true;
     }
 
@@ -190,7 +194,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
                 true,
                 4.0,
                 Color.web("#50E3C2")
-        );
+        ).withStunDuration(BOSS_PROJECTILE_STUN_DURATION);
         rootProjectile.configureBinaryBranching(binaryTreeDepth, 0.34, spreadAngleRad);
         enemy.spawnProjectile(rootProjectile);
         created.add(rootProjectile);
