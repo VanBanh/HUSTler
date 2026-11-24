@@ -44,6 +44,7 @@ class Member2FeaturesTest {
     @BeforeEach
     void setUp() {
         player = new Player(100.0, 500.0);
+        player.setOnGround(true, 560.0);
         dummy = new TrainingDummy(150.0, 500.0);
         teacher = new GiangVienHuongDan(180.0, 500.0);
     }
@@ -214,35 +215,62 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Combo [I+W] Thạch trụ tri thức và [I+S] Tích phân mặt hút địch (tiêu hao 50% MP)")
-    void testCombosIWAndIS() {
+    @DisplayName("Kiểm tra Đạn K biến mất ngay khi trúng địch (không bị kẹt giật lại)")
+    void testProjectileKDisappearsOnHit() {
         player.setOnGround(true, 560.0);
-        // Player khởi tạo với 100% năng lượng, giảm xuống 40 để test điều kiện thiếu năng lượng
-        player.setEnergy(40.0);
-        assertNull(player.executeComboAttack(true, false, "I"), "Không được dùng [I+W] khi năng lượng < 50%");
-        assertNull(player.executeComboAttack(false, true, "I"), "Không được dùng [I+S] khi năng lượng < 50%");
+        // Đặt dummy ngay sát hitbox đạn để chạm nhau
+        dummy.setX(115.0);
+        dummy.setY(490.0);
+        player.setNearestTarget(dummy);
 
-        // Sạc lại 100% năng lượng
-        player.setEnergy(100.0);
-        assertEquals(100.0, player.getEnergy());
+        AttackHitbox shootAttack = player.executeComboAttack(false, false, "K");
+        assertNotNull(shootAttack);
+        assertTrue(shootAttack.isActive());
 
-        // 1. Dùng combo [I+W]: Địa trụ tri thức trồi lên từ sàn cách 2.5 người (~160px)
-        AttackHitbox eruption = player.executeComboAttack(true, false, "I");
-        assertNotNull(eruption);
-        assertEquals(AttackType.GROUND_ERUPTION_W_I, eruption.getType());
-        assertEquals(50.0, player.getEnergy(), "Dùng [I+W] chỉ tiêu hao 50% MP, còn lại 50%");
-        assertTrue(eruption.getType().isGroundEruption());
-        // Địa trụ phải được neo từ mặt sàn (560 - eruptionHeight)
-        assertEquals(560.0 - eruption.getBounds().height(), eruption.getBounds().y(), 0.001, "Địa trụ phải trồi từ mặt sàn phòng lên");
+        // Phân giải va chạm
+        double dmg = CombatManager.resolveAttack(shootAttack, dummy);
+        assertTrue(dmg > 0);
+        assertFalse(shootAttack.isActive(), "Đạn [K] sau khi chạm mục tiêu phải lập tức biến mất (isActive = false)");
+    }
 
-        // 2. Dùng tiếp combo [I+S] với 50% MP còn lại: Tích phân mặt hút địch tồn tại 3s
-        player.update(0.90); // Chờ hết hồi chiêu 0.85s của I+W
-        AttackHitbox vortex = player.executeComboAttack(false, true, "I");
-        assertNotNull(vortex);
-        assertEquals(AttackType.SURFACE_INTEGRAL_S_I, vortex.getType());
-        assertEquals(0.0, player.getEnergy(), "Dùng [I+S] tiêu hao nốt 50% MP về 0%");
-        assertTrue(vortex.getType().isSurfaceIntegral());
-        assertEquals(3.0, vortex.getRemainingDuration(), 0.001, "Tích phân mặt phải tồn tại trong 3 giây");
+    @Test
+    @DisplayName("Kiểm tra Vùng không gian U khiến người chơi không thể di chuyển cho đến khi biến mất")
+    void testSkillULocksPlayerMovementUntilFinished() {
+        player.setOnGround(true, 560.0);
+        double startX = player.getX();
+
+        AttackHitbox skillU = player.executeComboAttack(false, false, "U");
+        assertNotNull(skillU);
+        assertTrue(player.isCastingSkillU());
+
+        // Người chơi cố gắng di chuyển bằng phím A/D -> vx phải bằng 0 và không di chuyển được
+        player.moveHorizontal(1.0);
+        assertEquals(0.0, player.getVx(), 0.001, "Người chơi không thể di chuyển khi vòng tròn U đang tồn tại");
+        player.update(0.10);
+        assertEquals(startX, player.getX(), 0.001, "Tọa độ X phải đứng yên hoàn toàn");
+
+        // Sau khi U biến mất (thời gian tồn tại 0.40s)
+        player.update(0.35);
+        assertFalse(player.isCastingSkillU(), "Chiêu U đã hết hiệu lực");
+        player.moveHorizontal(1.0);
+        assertTrue(player.getVx() > 0, "Sau khi U biến mất người chơi di chuyển lại bình thường");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Trên không CHỈ thi triển được duy nhất phím J (đá xoáy), các chiêu khác bị chặn")
+    void testAirOnlyAllowsJAttack() {
+        player.setOnGround(false, 560.0);
+        player.setY(300.0);
+
+        // Các chiêu K, U, I không thể thi triển khi đang trên không
+        assertNull(player.executeComboAttack(false, false, "K"), "Không thể bắn K trên không");
+        assertNull(player.executeComboAttack(false, false, "U"), "Không thể dùng U trên không");
+        assertNull(player.executeComboAttack(false, false, "I"), "Không thể dùng I trên không");
+
+        // Riêng phím J trên không thi triển thành công Đá xoáy 360 độ
+        AttackHitbox airJ = player.executeComboAttack(false, false, "J");
+        assertNotNull(airJ, "Trên không chỉ được phép thi triển phím J");
+        assertEquals(AttackType.AERIAL_SPIN_J, airJ.getType());
     }
 
     @Test

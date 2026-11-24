@@ -121,15 +121,6 @@ public class AttackHitbox {
             }
         }
 
-        // 3. Tích phân mặt hút địch (I+S): Định kỳ xóa danh sách mục tiêu để gây sát thương nhiều nhịp (Tick Damage)
-        if (type.isSurfaceIntegral()) {
-            tickIntervalTimer -= deltaTime;
-            if (tickIntervalTimer <= 0) {
-                tickIntervalTimer = 0.45;
-                hitTargets.clear();
-            }
-        }
-
         remainingDuration -= deltaTime;
         if (remainingDuration <= 0) {
             active = false;
@@ -238,55 +229,6 @@ public class AttackHitbox {
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
             gc.setFill(Color.web("#7DD3FC"));
             gc.fillText("[ĐÁ CAO ⬆]", bounds.x() + 4, bounds.y() - 6);
-            return;
-        }
-
-        // 7. Thạch trụ tri thức từ đất trồi lên [I+W]
-        if (type.isGroundEruption()) {
-            // Cột năng lượng trồi từ lòng đất lên
-            gc.setFill(Color.color(1.0, 0.75, 0.0, 0.50));
-            gc.fillRoundRect(bounds.x(), bounds.y(), bounds.width(), bounds.height(), 12, 12);
-
-            gc.setFill(Color.color(1.0, 1.0, 1.0, 0.85));
-            gc.fillRect(bounds.x() + 12, bounds.y() + 8, bounds.width() - 24, bounds.height() - 16);
-
-            gc.setStroke(Color.web("#F59E0B"));
-            gc.setLineWidth(3.0);
-            gc.strokeRoundRect(bounds.x(), bounds.y(), bounds.width(), bounds.height(), 12, 12);
-
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 12));
-            gc.setFill(Color.web("#FDE047"));
-            gc.fillText("[ĐỊA TRỤ TRI THỨC ⚡]", bounds.x() - 24, bounds.y() - 8);
-            return;
-        }
-
-        // 8. Tích phân mặt hút địch [I+S]
-        if (type.isSurfaceIntegral()) {
-            double r = bounds.width() / 2.0;
-            double angle = (System.currentTimeMillis() % 2000) * 0.18;
-
-            gc.save();
-            gc.translate(cx, cy);
-            gc.rotate(angle);
-
-            // Vòng xoáy hấp dẫn
-            gc.setStroke(Color.color(0.65, 0.15, 0.95, 0.75));
-            gc.setLineWidth(3.5);
-            gc.strokeOval(-r, -r, r * 2, r * 2);
-
-            gc.setStroke(Color.color(0.9, 0.4, 1.0, 0.60));
-            gc.setLineWidth(2.0);
-            gc.strokeOval(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
-
-            // Vẽ ký hiệu tích phân mặt ∬
-            gc.setFont(Font.font("Serif", FontWeight.BOLD, 28));
-            gc.setFill(Color.web("#F0ABFC"));
-            gc.fillText("∬", -12, 10);
-            gc.restore();
-
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
-            gc.setFill(Color.web("#E879F9"));
-            gc.fillText("[TÍCH PHÂN MẶT 🌀 HÚT ĐỊCH]", cx - 74, cy - r - 6);
             return;
         }
 

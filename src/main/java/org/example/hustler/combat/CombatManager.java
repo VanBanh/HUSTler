@@ -56,6 +56,9 @@ public final class CombatManager {
             }
 
             attack.registerHit(target);
+            if (attack.isProjectile() && attack.getType() == AttackType.RANGED_THROW_K) {
+                attack.deactivate(); // Đạn K chạm mục tiêu lập tức biến mất, không giật lại
+            }
             return actualDamage;
         }
 

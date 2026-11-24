@@ -49,13 +49,7 @@ public enum AttackType {
 
     // U + W: Nhảy lên trời lơ lửng trong 1.5s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ, khoảng nghỉ 0.65s
     AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 1.50, 0.65),
-    AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 140.0, 140.0, 18.0, 18.0, 0.85, 0.0),
-
-    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px), hồi chiêu 0.85s
-    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 0.85),
-
-    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển, hồi chiêu 1.20s
-    SURFACE_INTEGRAL_S_I("Tích Phân Mặt Hút Địch [I+S]", 16.0, 0.0, 60.0, -40.0, 120.0, 120.0, 3.0, 1.20);
+    AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 140.0, 140.0, 18.0, 18.0, 0.85, 0.0);
 
     private final String skillName;
     private final double damage;
@@ -123,11 +117,11 @@ public enum AttackType {
     }
 
     public boolean isSuperUltimateI() {
-        return this == SUPER_ULTIMATE_I || this == GROUND_ERUPTION_W_I || this == SURFACE_INTEGRAL_S_I;
+        return this == SUPER_ULTIMATE_I;
     }
 
     public boolean isSlowEffect() {
-        return this == ULTIMATE_U || this == SURFACE_INTEGRAL_S_I;
+        return this == ULTIMATE_U;
     }
 
     public boolean isStunEffect() {
@@ -144,14 +138,6 @@ public enum AttackType {
 
     public boolean isAirDart45() {
         return this == AIR_DART_45;
-    }
-
-    public boolean isGroundEruption() {
-        return this == GROUND_ERUPTION_W_I;
-    }
-
-    public boolean isSurfaceIntegral() {
-        return this == SURFACE_INTEGRAL_S_I;
     }
 
     public boolean isLowSweep() {
@@ -171,6 +157,6 @@ public enum AttackType {
     }
 
     public boolean isAoE() {
-        return isSpecialSkillU() || isSuperUltimateI() || isAerialSpin() || isSurfaceIntegral() || isGroundEruption();
+        return isSpecialSkillU() || isSuperUltimateI() || isAerialSpin();
     }
 }

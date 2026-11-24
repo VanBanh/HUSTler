@@ -140,10 +140,14 @@ public class InputManager {
 
         // 6. Phím [U]: Diện rộng hoặc Combo [U+W] (Vũ điệu trên không) / [U+S] (Sóng hình sin)
         if (code == KeyCode.U) {
-            if (downHeld) {
+            // Kiểm tra xem vừa mới bấm W hoặc S trước đó trong vòng 250ms không (cực kỳ nhạy và dễ bấm)
+            boolean recentW = (now - lastWPressedTime < COMBO_WINDOW_MS);
+            boolean recentS = (now - lastSPressedTime < COMBO_WINDOW_MS);
+
+            if (downHeld || recentS) {
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "U");
-            } else if (upHeld) {
+            } else if (upHeld || recentW) {
                 player.executeComboAttack(true, false, "U");
             } else {
                 player.executeComboAttack(false, false, "U");
@@ -151,26 +155,16 @@ public class InputManager {
             return;
         }
 
-        // 7. Phím [I]: Chưởng lực hoặc Combo [I+W] (Địa trụ) / [I+S] (Tích phân mặt hút địch)
+        // 7. Phím [I]: Chưởng lực Bách Khoa Tối Thượng (100% nội năng)
         if (code == KeyCode.I) {
-            if (downHeld) {
-                player.setBlocking(false);
-                player.executeComboAttack(false, true, "I");
-            } else if (upHeld) {
-                player.executeComboAttack(true, false, "I");
-            } else {
-                player.executeComboAttack(false, false, "I");
-            }
+            player.executeComboAttack(false, false, "I");
             return;
         }
 
-        // 8. Phím Nhảy W / UP: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, I, J); nếu không thì chỉ nhảy bình thường
+        // 8. Phím Nhảy W / UP: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, J); nếu không thì chỉ nhảy bình thường
         if (code == KeyCode.W || code == KeyCode.UP) {
             if (isKeyDown(KeyCode.U)) {
                 player.executeComboAttack(true, false, "U");
-                return;
-            } else if (isKeyDown(KeyCode.I)) {
-                player.executeComboAttack(true, false, "I");
                 return;
             } else if (isKeyDown(KeyCode.J)) {
                 player.executeComboAttack(true, false, "J");
@@ -184,15 +178,11 @@ public class InputManager {
             return;
         }
 
-        // 9. Phím [S] / DOWN: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, I, J); nếu bấm S đơn thuần thì TUYỆT ĐỐI CHỈ ĐỠ ĐÒN
+        // 9. Phím [S] / DOWN: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, J); nếu bấm S đơn thuần thì TUYỆT ĐỐI CHỈ ĐỠ ĐÒN
         if (code == KeyCode.S || code == KeyCode.DOWN) {
             if (isKeyDown(KeyCode.U)) {
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "U");
-                return;
-            } else if (isKeyDown(KeyCode.I)) {
-                player.setBlocking(false);
-                player.executeComboAttack(false, true, "I");
                 return;
             } else if (isKeyDown(KeyCode.J)) {
                 player.setBlocking(false);
