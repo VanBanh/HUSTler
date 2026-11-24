@@ -18,6 +18,11 @@ public class TrainingDummy extends Entity implements Combatable {
     private double invincibilityTimer;
     private double respawnTimer;
 
+    // Hiệu ứng khống chế (Crowd Control)
+    private double slowTimer = 0.0;
+    private double slowFactor = 1.0;
+    private double stunTimer = 0.0;
+
     public TrainingDummy(double x, double y) {
         super(x, y, 44.0, 68.0);
         this.maxHp = 400.0;
@@ -37,6 +42,15 @@ public class TrainingDummy extends Entity implements Combatable {
             invincibilityTimer -= deltaTime;
         }
 
+        if (slowTimer > 0) {
+            slowTimer = Math.max(0.0, slowTimer - deltaTime);
+        }
+
+        if (stunTimer > 0) {
+            stunTimer = Math.max(0.0, stunTimer - deltaTime);
+            vx = 0.0; // Bị choáng thì bất động hoàn toàn
+        }
+
         // Nếu bị hạ gục, tự động hồi sinh sau 2.5s để người chơi tiếp tục combo
         if (!isAlive()) {
             respawnTimer += deltaTime;
@@ -45,6 +59,8 @@ public class TrainingDummy extends Entity implements Combatable {
                 this.respawnTimer = 0.0;
                 this.vx = 0.0;
                 this.vy = 0.0;
+                this.slowTimer = 0.0;
+                this.stunTimer = 0.0;
             }
             return;
         }
@@ -57,8 +73,9 @@ public class TrainingDummy extends Entity implements Combatable {
             vy = 0.0;
         }
 
-        // Ma sát làm chậm knockback
-        x += vx * deltaTime;
+        // Ma sát làm chậm knockback (nếu bị làm chậm thì di chuyển chậm hơn)
+        double currentVx = isSlowed() ? (vx * slowFactor) : vx;
+        x += currentVx * deltaTime;
         y += vy * deltaTime;
         vx *= Math.pow(0.001, deltaTime);
         if (Math.abs(vx) < 5.0) {
@@ -68,6 +85,46 @@ public class TrainingDummy extends Entity implements Combatable {
         // Giữ trong giới hạn sàn
         if (x < 60) x = 60;
         if (x > 1200) x = 1200;
+    }
+
+    @Override
+    public void applySlow(double duration, double factor) {
+        this.slowTimer = Math.max(this.slowTimer, duration);
+        this.slowFactor = Math.min(this.slowFactor, factor);
+    }
+
+    @Override
+    public void applyStun(double duration) {
+        this.stunTimer = Math.max(this.stunTimer, duration);
+    }
+
+    @Override
+    public boolean isSlowed() {
+        return slowTimer > 0;
+    }
+
+    @Override
+    public boolean isStunned() {
+        return stunTimer > 0;
+    }
+
+    public void resetHealth() {
+        this.hp = this.maxHp;
+        this.invincibilityTimer = 0.0;
+        this.slowTimer = 0.0;
+        this.stunTimer = 0.0;
+    }
+
+    public double getSlowTimer() {
+        return slowTimer;
+    }
+
+    public double getSlowFactor() {
+        return slowFactor;
+    }
+
+    public double getStunTimer() {
+        return stunTimer;
     }
 
     public void render(GraphicsContext gc) {
@@ -117,6 +174,15 @@ public class TrainingDummy extends Entity implements Combatable {
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.8);
         gc.strokeRect(barX, barY, barWidth, barHeight);
+
+        // Hiển thị trạng thái khống chế (Stun / Slow)
+        if (isStunned()) {
+            gc.setFill(Color.web("#F1C40F"));
+            gc.fillText("[CHOÁNG ⚡]", x - 4, y - 28);
+        } else if (isSlowed()) {
+            gc.setFill(Color.web("#00E5FF"));
+            gc.fillText("[LÀM CHẬM ❄]", x - 10, y - 28);
+        }
     }
 
     @Override

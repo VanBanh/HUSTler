@@ -33,7 +33,7 @@ public class Player extends Entity implements Combatable {
     public static final double INVINCIBILITY_DURATION = 0.6; // Thời gian bất tử khi trúng đòn (giây)
     public static final double DASH_SPEED = 740.0;           // Tốc độ lướt Dash (px/s)
     public static final double DASH_DURATION = 0.18;         // Thời gian lướt (giây)
-    public static final double DASH_COOLDOWN = 0.65;         // Hồi chiêu Dash (giây)
+    public static final double DASH_COOLDOWN = 0.35;         // Hồi chiêu Dash ngắn, linh hoạt (0.35 giây)
 
     // --- Trạng thái mặt đất & Hướng nhìn ---
     private boolean onGround;
@@ -104,10 +104,18 @@ public class Player extends Entity implements Combatable {
     private double invincibilityTimer;
     private double attackCooldownTimer;
     private AttackHitbox currentAttack;
+    private final List<AttackHitbox> activeAttacks = new ArrayList<>();
     private String lastExecutedSkill;
     private double skillBannerTimer;
     private double comboBranchTimer;
     private String lastBaseActionKey = "";
+
+    // Chuỗi combo 3 đòn của phím J trên mặt đất
+    private int normalComboStep = 0;
+    private double normalComboResetTimer = 0.0;
+
+    // Mục tiêu tự động ngắm (Auto-Aim Target) cho đòn ném xa phím K
+    private Combatable nearestTarget = null;
 
     // --- Cơ chế Đỡ đòn (Guard / Block bằng phím S) ---
     private boolean blocking;
@@ -196,11 +204,24 @@ public class Player extends Entity implements Combatable {
             }
         }
 
-        // Cập nhật đòn đánh đang kích hoạt
-        if (currentAttack != null) {
-            currentAttack.update(deltaTime);
-            if (!currentAttack.isActive()) {
-                currentAttack = null;
+        // Cập nhật tất cả đòn đánh & phi tiêu đang kích hoạt
+        Iterator<AttackHitbox> attackIterator = activeAttacks.iterator();
+        while (attackIterator.hasNext()) {
+            AttackHitbox atk = attackIterator.next();
+            atk.update(deltaTime);
+            if (!atk.isActive()) {
+                attackIterator.remove();
+            }
+        }
+        if (currentAttack != null && !currentAttack.isActive()) {
+            currentAttack = null;
+        }
+
+        // Cập nhật bộ đếm reset combo J
+        if (normalComboResetTimer > 0) {
+            normalComboResetTimer -= deltaTime;
+            if (normalComboResetTimer <= 0) {
+                normalComboStep = 0;
             }
         }
 
@@ -251,6 +272,9 @@ public class Player extends Entity implements Combatable {
     public boolean triggerDash() {
         if (dashCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
             return false;
+        }
+        if (this.blocking) {
+            this.blocking = false; // Hủy đỡ đòn khi dash
         }
         dashTimer = DASH_DURATION;
         dashCooldownTimer = DASH_COOLDOWN;
@@ -321,124 +345,138 @@ public class Player extends Entity implements Combatable {
      * để biến chuyển (Branch/Morph) chiêu thức thành Combo uy lực ([U+W] Thiên Trụ Khí, [U+S] Hải Triều...).
      * Đồng thời vẫn hỗ trợ giữ sẵn W/S rồi bấm U/I/J/K.
      */
+    /**
+     * Thực hiện đòn tấn công và kỹ năng của nhân vật.
+     * <p>
+     * CẬP NHẬT THEO ĐẶC TẢ CHIẾN ĐẤU MỚI:
+     * - K: Ném xa (auto-aim khóa mục tiêu gần nhất, sát thương nhỏ).
+     * - Trên mặt đất:
+     *   + J: Đánh thường chuỗi 3 đòn liên hoàn, đòn thứ 3 (Finisher) gây nhiều sát thương hơn.
+     *   + S: Đỡ đòn (khiên tròn 360 độ bao quanh bán kính 1 thằng người ~64px).
+     *   + U: Sát thương diện rộng quanh nhân vật (bán kính 1/4 khung hình ~180px, làm chậm 50%).
+     *   + I: Chưởng lực dài 2.5 người (~160px), tiêu tốn 100% nội năng, sát thương lớn + làm choáng.
+     * - Trên không:
+     *   + J: Đá xoáy 1 vòng 360 độ (Aerial Spin Kick).
+     * - Khi ra bất kỳ đòn đánh nào sẽ tự động thoát trạng thái đỡ đòn (tránh kẹt khiên).
+     */
     public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
         if (dashTimer > 0 || !isAlive()) {
             return null;
         }
 
-        boolean isDirectional = upHeld || downHeld;
-        boolean isBranching = isDirectional && (comboBranchTimer > 0 || (currentAttack != null && currentAttack.isActive()));
+        // Bất kỳ khi nào bấm chiêu thức, lập tức hủy trạng thái đỡ đòn
+        if (this.blocking) {
+            this.blocking = false;
+        }
 
-        // Nếu đang hồi chiêu và KHÔNG PHẢI trong cửa sổ biến chuyển combo thì từ chối
-        if (attackCooldownTimer > 0 && !isBranching) {
+        if (attackCooldownTimer > 0) {
             return null;
         }
 
         AttackType chosenType = null;
+        double attackW = 0.0;
+        double attackH = 0.0;
+        double attackX = 0.0;
+        double attackY = 0.0;
+        double projVx = 0.0;
+        double projVy = 0.0;
 
         if ("J".equalsIgnoreCase(actionKey)) {
-            if (upHeld) {
-                chosenType = AttackType.UPPERCUT_W_J;
-                if (onGround) {
-                    vy = -350.0;
-                    onGround = false;
-                } else if (canAirUppercut) {
-                    vy = -280.0; // Cho phép hất tung trên không 1 lần duy nhất trước khi tiếp đất
-                    canAirUppercut = false;
-                } else {
-                    // Đã dùng hết lượt hất trên không: không cấp thêm lực bay để tránh bay cao vô hạn
-                    vy = Math.min(vy, 0.0);
-                }
-            } else if (downHeld) {
-                chosenType = AttackType.LOW_SWEEP_S_J;
+            if (!onGround) {
+                // Trên không: J: đá xoáy 1 vòng 360 độ
+                chosenType = AttackType.AERIAL_SPIN_J;
+                attackW = 96.0;
+                attackH = 80.0;
+                attackX = x + (width / 2.0) - (attackW / 2.0);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
             } else {
-                chosenType = AttackType.NORMAL_J;
+                // Trên mặt đất: J: đánh thường, mỗi đòn thứ 3 sẽ gây nhiều sát thương hơn
+                normalComboResetTimer = 0.8;
+                if (normalComboStep == 0) {
+                    chosenType = AttackType.NORMAL_J;
+                    normalComboStep = 1;
+                } else if (normalComboStep == 1) {
+                    chosenType = AttackType.NORMAL_J_2;
+                    normalComboStep = 2;
+                } else {
+                    chosenType = AttackType.NORMAL_J_3;
+                    normalComboStep = 0;
+                }
+                attackW = chosenType.getWidth();
+                attackH = chosenType.getHeight();
+                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
             }
         } else if ("K".equalsIgnoreCase(actionKey)) {
-            if (upHeld) {
-                chosenType = AttackType.AERIAL_SLAM_W_K;
-                vy = 300.0;
-            } else if (downHeld) {
-                chosenType = AttackType.GROUND_QUAKE_S_K;
+            // K: Ném xa (auto-aim, sát thương nhỏ)
+            chosenType = AttackType.RANGED_THROW_K;
+            attackW = 24.0;
+            attackH = 24.0;
+            attackX = x + (width / 2.0) - 12.0;
+            attackY = y + (height / 2.0) - 12.0;
+
+            double projSpeed = 650.0;
+            if (nearestTarget != null && nearestTarget.isAlive()) {
+                double targetCenterX = nearestTarget.getHitbox().x() + (nearestTarget.getHitbox().width() / 2.0);
+                double targetCenterY = nearestTarget.getHitbox().y() + (nearestTarget.getHitbox().height() / 2.0);
+                double dx = targetCenterX - attackX;
+                double dy = targetCenterY - attackY;
+                double len = Math.hypot(dx, dy);
+                if (len > 1e-4) {
+                    projVx = (dx / len) * projSpeed;
+                    projVy = (dy / len) * projSpeed;
+                    facingRight = (dx >= 0);
+                } else {
+                    projVx = (facingRight ? 1.0 : -1.0) * projSpeed;
+                    projVy = 0.0;
+                }
             } else {
-                chosenType = AttackType.HEAVY_K;
+                projVx = (facingRight ? 1.0 : -1.0) * projSpeed;
+                projVy = 0.0;
             }
         } else if ("U".equalsIgnoreCase(actionKey)) {
-            // Nhóm phím U: KHÔNG CẦN TIÊU TỐN NỘI NĂNG! Dùng theo hồi chiêu, giúp sạc thêm năng lượng
-            if (upHeld) {
-                chosenType = AttackType.HEAVEN_PILLAR_W_U; // Thiên Trụ Khí [U+W]
-                if (onGround) {
-                    vy = -300.0; // Bật nhẹ người chơi lên không trung theo luồng khí
-                    onGround = false;
-                } else if (canAirUppercut) {
-                    vy = -240.0; // Bật luồng khí trên không 1 lần duy nhất
-                    canAirUppercut = false;
-                } else {
-                    vy = Math.min(vy, 0.0);
-                }
-            } else if (downHeld) {
-                chosenType = AttackType.GROUND_WAVE_S_U;   // Hải Triều Địa Chấn [U+S]
-            } else {
-                chosenType = AttackType.ULTIMATE_U;        // Sóng Xung Kích [U]
-            }
+            // U: Sát thương diện rộng (hình tròn quanh nhân vật, bán kính 1/4 khung hình ~180px, làm chậm 50%)
+            chosenType = AttackType.ULTIMATE_U;
+            double radius = 180.0; // 1/4 chiều cao khung hình (720 / 4)
+            double diameter = radius * 2.0;
+            attackW = diameter;
+            attackH = diameter;
+            attackX = (x + width / 2.0) - radius;
+            attackY = (y + height / 2.0) - radius;
         } else if ("I".equalsIgnoreCase(actionKey)) {
-            // Chiêu I: Nếu là nhánh biến chiêu từ I thì năng lượng đã trừ ở lần bấm đầu
-            if (!isBranching) {
-                if (energy < 100.0) {
-                    lastExecutedSkill = "Năng lượng chưa đầy 100% cho [I]!";
-                    skillBannerTimer = 0.8;
-                    return null;
-                }
-                energy = 0.0;
+            // I: (tiêu hao toàn bộ lượng nội năng): Chưởng lực 1 đoạn khoảng 2.5 thằng người (~160px), sát thương lớn + làm choáng
+            if (energy < 100.0) {
+                lastExecutedSkill = "Cần đủ 100% Năng lượng cho [I]!";
+                skillBannerTimer = 0.8;
+                return null;
             }
-            if (upHeld) {
-                chosenType = AttackType.SUPER_AERIAL_W_I;
-            } else if (downHeld) {
-                chosenType = AttackType.SUPER_BARRIER_S_I;
-            } else {
-                chosenType = AttackType.SUPER_ULTIMATE_I;
-            }
+            energy = 0.0;
+            chosenType = AttackType.SUPER_ULTIMATE_I;
+            attackW = 160.0; // Khoảng 2.5 thằng người (2.5 * 64 = 160px)
+            attackH = 80.0;
+            attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+            attackY = y + (height / 2.0) - (attackH / 2.0);
         }
 
         if (chosenType == null) {
             return null;
         }
 
-        // Quản lý cửa sổ biến chuyển combo (Branching)
-        if (isDirectional) {
-            comboBranchTimer = 0.0;  // Đã tung chiêu combo có hướng -> đóng cửa sổ nhánh
-            lastBaseActionKey = "";  // Xóa key đệm để hoàn thành chuỗi combo
-        } else {
-            comboBranchTimer = 0.25; // Cửa sổ đệm 250ms chuẩn xác cho phép bấm tiếp phím di chuyển W/S để tung combo
-            lastBaseActionKey = actionKey;
-        }
-
         attackCooldownTimer = chosenType.getCooldown();
         lastExecutedSkill = chosenType.getSkillName();
         skillBannerTimer = 0.85;
 
-        double attackW = chosenType.getWidth();
-        double attackH = chosenType.getHeight();
-        double attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
-        double attackY = y + (height / 2.0) - (attackH / 2.0);
-
-        // Định vị vùng đánh chuyên biệt cho từng loại combo:
-        if (chosenType == AttackType.HEAVEN_PILLAR_W_U) {
-            // Cột sáng năng lượng thẳng đứng bao quanh người chơi phóng vọt lên trời
-            attackW = 75.0;
-            attackH = 160.0;
-            attackX = x + (width / 2.0) - (attackW / 2.0);
-            attackY = y + height - attackH; // Đáy cột sáng chạm chân người chơi, đỉnh cột phóng cao lên trên
-        } else if (chosenType == AttackType.LOW_SWEEP_S_J || chosenType == AttackType.GROUND_QUAKE_S_K || chosenType == AttackType.GROUND_WAVE_S_U) {
-            attackY = y + height - attackH;
+        if (chosenType.isRanged()) {
+            currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight, projVx, projVy, true);
+        } else {
+            currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
         }
-
-        currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
+        activeAttacks.add(currentAttack);
         return currentAttack;
     }
 
     public boolean canBranchCombo() {
-        return (comboBranchTimer > 0 || (currentAttack != null && currentAttack.isActive())) && lastBaseActionKey != null && !lastBaseActionKey.isEmpty();
+        return false; // Các combo định hướng [W/S] tạm thời hoãn theo yêu cầu
     }
 
     public String getLastBaseActionKey() {
@@ -646,41 +684,34 @@ public class Player extends Entity implements Combatable {
             gc.fillText(lastExecutedSkill, x - 18, y - 24);
         }
 
-        // Hiệu ứng Đỡ đòn (Guard Shield & Block Sparks)
+        // Hiệu ứng Đỡ đòn (Guard Shield & Block Sparks): Khiên bao quanh bán kính 1 thằng người (~64px) tính từ nhân vật
         if (blocking) {
-            double shieldRadius = 38.0;
-            double shieldCenterX = facingRight ? (renderX + renderW + 4) : (renderX - 4);
-            double shieldCenterY = renderY + (renderH / 2.0);
+            double shieldRadius = 64.0; // Bán kính 1 thằng người tính từ tâm nhân vật
+            double shieldCenterX = x + (width / 2.0);
+            double shieldCenterY = y + (height / 2.0);
 
-            // Vòm khiên năng lượng phát sáng
+            // Màng bảo hộ năng lượng tròn 360 độ bao quanh toàn thân
+            gc.setFill(Color.color(0.0, 0.85, 1.0, 0.20));
+            gc.fillOval(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius, shieldRadius * 2, shieldRadius * 2);
+
+            // Viền năng lượng phát sáng rực rỡ
             gc.setStroke(Color.color(0.0, 0.9, 1.0, 0.85));
             gc.setLineWidth(3.5);
-            if (facingRight) {
-                gc.strokeArc(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius,
-                        shieldRadius * 2, shieldRadius * 2, -65, 130, javafx.scene.shape.ArcType.OPEN);
-            } else {
-                gc.strokeArc(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius,
-                        shieldRadius * 2, shieldRadius * 2, 115, 130, javafx.scene.shape.ArcType.OPEN);
-            }
+            gc.strokeOval(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius, shieldRadius * 2, shieldRadius * 2);
 
-            // Hào quang tỏa sáng của khiên
-            gc.setStroke(Color.color(0.95, 0.77, 0.06, 0.45));
-            gc.setLineWidth(7.0);
-            if (facingRight) {
-                gc.strokeArc(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
-                        (shieldRadius + 2) * 2, (shieldRadius + 2) * 2, -60, 120, javafx.scene.shape.ArcType.OPEN);
-            } else {
-                gc.strokeArc(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
-                        (shieldRadius + 2) * 2, (shieldRadius + 2) * 2, 120, 120, javafx.scene.shape.ArcType.OPEN);
-            }
+            // Hào quang tỏa sáng của khiên bảo hộ
+            gc.setStroke(Color.color(0.95, 0.77, 0.06, 0.40));
+            gc.setLineWidth(6.0);
+            gc.strokeOval(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
+                    (shieldRadius + 2) * 2, (shieldRadius + 2) * 2);
 
             // Tia lửa phản chấn khi đỡ trúng đòn
             if (blockSparkTimer > 0) {
                 gc.setStroke(Color.WHITE);
                 gc.setLineWidth(2.0);
-                gc.strokeLine(shieldCenterX, shieldCenterY - 14, shieldCenterX + (facingRight ? 12 : -12), shieldCenterY - 22);
-                gc.strokeLine(shieldCenterX, shieldCenterY, shieldCenterX + (facingRight ? 16 : -16), shieldCenterY);
-                gc.strokeLine(shieldCenterX, shieldCenterY + 14, shieldCenterX + (facingRight ? 12 : -12), shieldCenterY + 22);
+                gc.strokeLine(shieldCenterX - 20, shieldCenterY - 14, shieldCenterX - 35, shieldCenterY - 24);
+                gc.strokeLine(shieldCenterX + 20, shieldCenterY, shieldCenterX + 35, shieldCenterY);
+                gc.strokeLine(shieldCenterX, shieldCenterY + 20, shieldCenterX, shieldCenterY + 35);
             }
 
             // Nhãn trạng thái trên đầu
@@ -689,15 +720,25 @@ public class Player extends Entity implements Combatable {
             gc.fillText("[ĐỠ ĐÒN]", x - 2, y - 26);
         }
 
-        // Vẽ đòn đánh
-        if (currentAttack != null && currentAttack.isActive()) {
-            currentAttack.render(gc);
+        // Vẽ toàn bộ các đòn đánh & phi tiêu đang hoạt động
+        for (AttackHitbox atk : activeAttacks) {
+            atk.render(gc);
         }
     }
 
     public boolean isBlocking() { return blocking; }
-    public void setBlocking(boolean blocking) { this.blocking = blocking; }
+    public void setBlocking(boolean blocking) {
+        if (blocking && (!isAlive() || dashTimer > 0)) {
+            return;
+        }
+        this.blocking = blocking;
+    }
     public double getBlockSparkTimer() { return blockSparkTimer; }
+
+    public Combatable getNearestTarget() { return nearestTarget; }
+    public void setNearestTarget(Combatable target) { this.nearestTarget = target; }
+    public List<AttackHitbox> getActiveAttacks() { return java.util.Collections.unmodifiableList(activeAttacks); }
+    public int getNormalComboStep() { return normalComboStep; }
 
     // --- Getters & Setters ---
 

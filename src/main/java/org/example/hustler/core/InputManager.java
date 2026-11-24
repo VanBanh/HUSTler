@@ -23,17 +23,35 @@ import java.util.Set;
  */
 public class InputManager {
 
-    private static final long COMBO_BUFFER_WINDOW_MS = 250; // Dung sai đệm combo chuẩn 250ms
-
     private final Set<KeyCode> activeKeys = new HashSet<>();
 
-    // Bộ nhớ đệm thời gian bấm phím hỗ trợ Combo bất kể thứ tự nhấn
+    // Bộ chọn ô kho đồ khi bấm phím số (number + J để sử dụng)
+    private int selectedInventorySlot = -1;
+    private double selectedSlotTimer = 0.0;
+
+    // Bộ nhớ đệm thời gian bấm phím
     private long lastWPressedTime = 0;
     private long lastSPressedTime = 0;
     private long lastUPressedTime = 0;
     private long lastJPressedTime = 0;
     private long lastKPressedTime = 0;
     private long lastIPressedTime = 0;
+
+    /**
+     * Cập nhật bộ đếm thời gian chọn ô kho đồ theo từng khung hình (delta-time).
+     */
+    public void update(double deltaTime) {
+        if (selectedSlotTimer > 0) {
+            selectedSlotTimer -= deltaTime;
+            if (selectedSlotTimer <= 0) {
+                selectedInventorySlot = -1;
+            }
+        }
+    }
+
+    public int getSelectedInventorySlot() {
+        return selectedInventorySlot;
+    }
 
     /**
      * Gắn bộ lắng nghe sự kiện phím vào Scene của cửa sổ game.
@@ -70,82 +88,74 @@ public class InputManager {
         // 1. Phím [E]: Tương tác NPC & Nhặt đồ rơi trên sàn
         if (code == KeyCode.E) {
             engine.handleInteractionAndPickup();
+            return;
         }
 
-        // 2. Kỹ năng Dash (Lướt né đòn): Phím [L]
-        if (code == KeyCode.L) {
-            player.triggerDash();
-        }
-
-        // 3. Phím Hành Động Tấn Công: U, I, J, K (Trường hợp BẤM TRƯỚC)
-        boolean upHeld = isKeyDown(KeyCode.W) || isKeyDown(KeyCode.UP);
-        boolean downHeld = isKeyDown(KeyCode.S) || isKeyDown(KeyCode.DOWN);
-
-        if (code == KeyCode.U) {
-            player.executeComboAttack(upHeld, downHeld, "U");
-        } else if (code == KeyCode.J) {
-            player.executeComboAttack(upHeld, downHeld, "J");
-        } else if (code == KeyCode.K) {
-            player.executeComboAttack(upHeld, downHeld, "K");
-        } else if (code == KeyCode.I) {
-            player.executeComboAttack(upHeld, downHeld, "I");
-        }
-
-        // 4. Phím Di Chuyển W / UP (Trường hợp BẤM SAU để kích hoạt Combo hướng lên):
-        if (code == KeyCode.W || code == KeyCode.UP) {
-            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
-
-            if (uActive) {
-                player.executeComboAttack(true, false, "U");
-            } else if (jActive) {
-                player.executeComboAttack(true, false, "J");
-            } else if (kActive) {
-                player.executeComboAttack(true, false, "K");
-            } else if (iActive) {
-                player.executeComboAttack(true, false, "I");
-            } else {
-                player.triggerJump();
-            }
-        } else if (code == KeyCode.SPACE) {
-            player.triggerJump();
-        }
-
-        // 5. Phím [S] / DOWN: ĐỠ ĐÒN (Block) hoặc Kích hoạt Combo hướng xuống
-        if (code == KeyCode.S || code == KeyCode.DOWN) {
-            boolean uActive = isKeyDown(KeyCode.U) || (now - lastUPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean jActive = isKeyDown(KeyCode.J) || (now - lastJPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean kActive = isKeyDown(KeyCode.K) || (now - lastKPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "K".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = isKeyDown(KeyCode.I) || (now - lastIPressedTime < COMBO_BUFFER_WINDOW_MS)
-                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
-
-            if (uActive) {
-                player.executeComboAttack(false, true, "U");
-            } else if (jActive) {
-                player.executeComboAttack(false, true, "J");
-            } else if (kActive) {
-                player.executeComboAttack(false, true, "K");
-            } else if (iActive) {
-                player.executeComboAttack(false, true, "I");
-            } else {
-                // KÍCH HOẠT ĐỠ ĐÒN (GUARD / BLOCK)
-                player.setBlocking(true);
-            }
-        }
-
-        // 6. Phím dùng đồ trong túi (1..6)
+        // 2. Phím số (1..6): Chọn ô vật phẩm để chuẩn bị dùng bằng phím [J] (number + J)
         int itemSlotIndex = getItemSlotFromKey(code);
         if (itemSlotIndex >= 0) {
-            engine.useInventoryItem(itemSlotIndex);
+            selectedInventorySlot = itemSlotIndex;
+            selectedSlotTimer = 2.0; // Lưu đệm trong 2.0s
+            engine.showNotification("Đã chọn ô " + (itemSlotIndex + 1) + ": Bấm [J] để sử dụng!", 1.2);
+            return;
+        }
+
+        // Hủy trạng thái đỡ đòn khi bấm bất kỳ chiêu thức tấn công hoặc di chuyển nhảy/lướt
+        if (code == KeyCode.J || code == KeyCode.K || code == KeyCode.U || code == KeyCode.I
+                || code == KeyCode.L || code == KeyCode.W || code == KeyCode.SPACE) {
+            if (player.isBlocking()) {
+                player.setBlocking(false);
+            }
+        }
+
+        // 3. Kỹ năng Dash (Lướt né đòn): Phím [L] (Hồi chiêu ngắn)
+        if (code == KeyCode.L) {
+            player.triggerDash();
+            return;
+        }
+
+        // 4. Phím [J]: Kiểm tra cú pháp (number + J) để dùng đồ, hoặc thực hiện đòn đánh
+        if (code == KeyCode.J) {
+            int heldNumberSlot = getCurrentlyHeldNumberSlot();
+            int targetSlot = (heldNumberSlot >= 0) ? heldNumberSlot : (selectedSlotTimer > 0 ? selectedInventorySlot : -1);
+            if (targetSlot >= 0) {
+                engine.useInventoryItem(targetSlot);
+                selectedInventorySlot = -1;
+                selectedSlotTimer = 0.0;
+                return; // Đã dùng vật phẩm chỉ định, không tung đòn chém
+            }
+            player.executeComboAttack(false, false, "J");
+            return;
+        }
+
+        // 5. Phím [K]: Ném xa (auto aim, sát thương nhỏ)
+        if (code == KeyCode.K) {
+            player.executeComboAttack(false, false, "K");
+            return;
+        }
+
+        // 6. Phím [U]: Sát thương diện rộng (hình tròn quanh nhân vật, bán kính 1/4 khung hình, làm chậm)
+        if (code == KeyCode.U) {
+            player.executeComboAttack(false, false, "U");
+            return;
+        }
+
+        // 7. Phím [I]: Chưởng lực dài khoảng 2.5 người, tiêu hao 100% nội năng, sát thương lớn + làm choáng
+        if (code == KeyCode.I) {
+            player.executeComboAttack(false, false, "I");
+            return;
+        }
+
+        // 8. Phím Nhảy: W / UP / SPACE
+        if (code == KeyCode.W || code == KeyCode.UP || code == KeyCode.SPACE) {
+            player.triggerJump();
+            return;
+        }
+
+        // 9. Phím [S] / DOWN: ĐỠ ĐÒN (Khiên bao quanh 360 độ, bán kính 1 người)
+        if (code == KeyCode.S || code == KeyCode.DOWN) {
+            player.setBlocking(true);
+            return;
         }
 
         // 7. Phím [T]: Thử đòn debug sát thương
@@ -191,6 +201,16 @@ public class InputManager {
 
     public boolean isKeyDown(KeyCode code) {
         return activeKeys.contains(code);
+    }
+
+    public int getCurrentlyHeldNumberSlot() {
+        if (isKeyDown(KeyCode.DIGIT1) || isKeyDown(KeyCode.NUMPAD1)) return 0;
+        if (isKeyDown(KeyCode.DIGIT2) || isKeyDown(KeyCode.NUMPAD2)) return 1;
+        if (isKeyDown(KeyCode.DIGIT3) || isKeyDown(KeyCode.NUMPAD3)) return 2;
+        if (isKeyDown(KeyCode.DIGIT4) || isKeyDown(KeyCode.NUMPAD4)) return 3;
+        if (isKeyDown(KeyCode.DIGIT5) || isKeyDown(KeyCode.NUMPAD5)) return 4;
+        if (isKeyDown(KeyCode.DIGIT6) || isKeyDown(KeyCode.NUMPAD6)) return 5;
+        return -1;
     }
 
     private int getItemSlotFromKey(KeyCode code) {

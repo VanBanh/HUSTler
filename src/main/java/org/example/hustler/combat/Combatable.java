@@ -30,4 +30,35 @@ public interface Combatable {
      * Kiểm tra thực thể còn sống hay không.
      */
     boolean isAlive();
+
+    /**
+     * Áp dụng hiệu ứng làm chậm tốc độ di chuyển (Slow).
+     *
+     * @param duration   Thời gian duy trì làm chậm (giây)
+     * @param slowFactor Hệ số làm chậm (ví dụ 0.5 là giảm 50% tốc độ)
+     */
+    default void applySlow(double duration, double slowFactor) {
+    }
+
+    /**
+     * Áp dụng hiệu ứng làm choáng (Stun), ngưng trệ hành vi trong khoảng thời gian.
+     *
+     * @param duration Thời gian bị choáng (giây)
+     */
+    default void applyStun(double duration) {
+    }
+
+    /**
+     * Kiểm tra thực thể có đang bị làm chậm không.
+     */
+    default boolean isSlowed() {
+        return false;
+    }
+
+    /**
+     * Kiểm tra thực thể có đang bị làm choáng không.
+     */
+    default boolean isStunned() {
+        return false;
+    }
 }

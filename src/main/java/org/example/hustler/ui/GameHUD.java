@@ -103,14 +103,14 @@ public class GameHUD {
 
         // 4. TRẠNG THÁI KỸ NĂNG & ĐỠ ĐÒN
         String dashStatus = player.getDashCooldownTimer() <= 0 ? "SẴN SÀNG" : String.format("%.1fs", player.getDashCooldownTimer());
-        String blockStatus = player.isBlocking() ? "ĐANG THỦ (GIẢM 75%)" : "PHÍM [S]";
-        String superUlti = player.getEnergy() >= 100.0 ? "SUPER ULTI [I] ĐÃ SẴN SÀNG!" : "Sạc năng lượng bằng [J][K][U]";
+        String blockStatus = player.isBlocking() ? "KHIÊN 360° ĐANG BẬT" : "PHÍM [S]";
+        String superUlti = player.getEnergy() >= 100.0 ? "CHƯỞNG LỰC [I] SẴN SÀNG (LÀM CHOÁNG)!" : String.format("Chưởng lực [I]: %.0f/100 MP", player.getEnergy());
 
         gc.setFill(Color.web("#E0E0EC"));
         gc.fillText("Dash [L]: " + dashStatus + "   |   Đỡ đòn: " + blockStatus, panelX + 16, panelY + 128);
 
         gc.setFill(player.getEnergy() >= 100.0 ? Color.web("#F1C40F") : Color.web("#888899"));
-        gc.fillText(superUlti + "   |   Combo: [U/I/J/K] + [W]/[S]", panelX + 16, panelY + 152);
+        gc.fillText(superUlti + "   |   AoE [U]: Làm chậm 50%", panelX + 16, panelY + 152);
     }
 
     /**
@@ -130,7 +130,7 @@ public class GameHUD {
 
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#50E3C2"));
-        gc.fillText("TÚI ĐỒ (INVENTORY) — Bấm phím 1..6 để sử dụng hoặc trang bị", startX + 16, startY + 22);
+        gc.fillText("TÚI ĐỒ (INVENTORY) — [1..6] + [J] để sử dụng hoặc trang bị", startX + 16, startY + 22);
 
         for (int i = 0; i < 6; i++) {
             double slotX = startX + 16 + i * (slotSize + slotGap);
@@ -203,6 +203,6 @@ public class GameHUD {
     public void renderControlGuide(GraphicsContext gc) {
         gc.setFill(Color.web("#9999AA"));
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 12));
-        gc.fillText("Phím: [A][D] Đi | [SPACE] Nhảy | [E] Nhặt đồ / Nói chuyện | [S] ĐỠ ĐÒN (-75% Damage) | [L] Dash | [J] Thường | [K] Mạnh | [U] Kỹ năng | [I] Siêu Chiêu | COMBO: Bấm [U/I/J/K] trước rồi [W]/[S]", 16, 615);
+        gc.fillText("Phím: [A][D] Đi | [SPACE/W] Nhảy | [L] Dash (Hồi nhanh) | [J] Chém (Đòn 3 Kết liễu / Trên không Đá xoáy) | [K] Ném xa (Auto-Aim) | [S] Khiên 360° | [U] AoE Làm chậm | [I] Chưởng Choáng (100% MP) | [1..6 + J] Dùng đồ | [E] Nhặt đồ", 16, 615);
     }
 }

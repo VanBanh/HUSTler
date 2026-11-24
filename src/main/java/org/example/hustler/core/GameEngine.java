@@ -159,9 +159,30 @@ public class GameEngine {
         Room currentRoom = worldGraph.getCurrentRoom();
         if (currentRoom == null) return;
 
+        // Cập nhật bộ đếm chọn phím kho đồ (number + J)
+        inputManager.update(deltaTime);
+
         // 1. Cập nhật di chuyển ngang của Player theo Input
         double moveDir = inputManager.getHorizontalAxis();
         player.moveHorizontal(moveDir);
+
+        // Tìm mục tiêu sống gần nhất trong phòng để hỗ trợ Auto-Aim cho chiêu ném [K]
+        Combatable nearestTarget = null;
+        double minDistanceSq = 900.0 * 900.0;
+        double playerCenterX = player.getX() + player.getWidth() / 2.0;
+        double playerCenterY = player.getY() + player.getHeight() / 2.0;
+        for (Entity entity : currentRoom.getEntities()) {
+            if (entity instanceof Combatable target && target.isAlive() && target != player) {
+                double ecX = entity.getX() + entity.getWidth() / 2.0;
+                double ecY = entity.getY() + entity.getHeight() / 2.0;
+                double distSq = (ecX - playerCenterX) * (ecX - playerCenterX) + (ecY - playerCenterY) * (ecY - playerCenterY);
+                if (distSq < minDistanceSq) {
+                    minDistanceSq = distSq;
+                    nearestTarget = target;
+                }
+            }
+        }
+        player.setNearestTarget(nearestTarget);
 
         // 2. Cập nhật Player & Xử lý va chạm sàn đấu theo phòng hiện tại
         player.update(deltaTime);
@@ -177,21 +198,23 @@ public class GameEngine {
         // 3. Cập nhật Đồ thị phòng & Kiểm tra chuyển cảnh ranh giới (Screen-to-Screen)
         worldGraph.update(deltaTime, player, this);
 
-        // 4. Phân giải va chạm chiến đấu (Combat Resolution) giữa đòn đánh của Player và các quái trong phòng
-        AttackHitbox attack = player.getCurrentAttack();
-        if (attack != null && attack.isActive()) {
-            for (Entity entity : currentRoom.getEntities()) {
-                if (entity instanceof Combatable target && target.isAlive() && target != player) {
-                    if (attack.canHitTarget(target)) {
-                        double damageDealt = CombatManager.resolveAttack(attack, target);
-                        if (damageDealt > 0) {
-                            double energyGain = attack.getEnergyGenerated() + (damageDealt * 0.15);
-                            player.addEnergy(energyGain);
+        // 4. Phân giải va chạm chiến đấu (Combat Resolution) giữa tất cả đòn đánh (kể cả đạn bay [K]) và quái
+        for (AttackHitbox attack : player.getActiveAttacks()) {
+            if (attack != null && attack.isActive()) {
+                for (Entity entity : currentRoom.getEntities()) {
+                    if (entity instanceof Combatable target && target.isAlive() && target != player) {
+                        if (attack.canHitTarget(target)) {
+                            double damageDealt = CombatManager.resolveAttack(attack, target);
+                            if (damageDealt > 0) {
+                                double energyGain = attack.getEnergyGenerated() + (damageDealt * 0.15);
+                                player.addEnergy(energyGain);
 
-                            Color damageColor = attack.getType().isSuperUltimateI() ? Color.web("#F1C40F") :
-                                    (attack.getType().isSpecialSkillU() ? Color.web("#00E5FF") : Color.web("#FF7675"));
-                            showDamagePopup(entity.getX() + 10, entity.getY() - 12,
-                                    String.format("-%.0f", damageDealt), damageColor);
+                                Color damageColor = attack.getType().isSuperUltimateI() ? Color.web("#F1C40F") :
+                                        (attack.getType().isSpecialSkillU() ? Color.web("#00E5FF") :
+                                        (attack.getType().isRanged() ? Color.web("#A29BFE") : Color.web("#FF7675")));
+                                showDamagePopup(entity.getX() + 10, entity.getY() - 12,
+                                        String.format("-%.0f", damageDealt), damageColor);
+                            }
                         }
                     }
                 }

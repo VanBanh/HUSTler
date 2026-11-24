@@ -46,6 +46,15 @@ public final class CombatManager {
         if (attack.getBounds().intersects(target.getHitbox())) {
             double rawDamage = attack.getDamage();
             double actualDamage = target.takeDamage(rawDamage, attack.getKnockbackX(), attack.getKnockbackY());
+
+            // Áp dụng hiệu ứng khống chế (Slow / Stun)
+            if (attack.getType().isSlowEffect()) {
+                target.applySlow(3.0, 0.5); // Giảm 50% tốc độ trong 3 giây
+            }
+            if (attack.getType().isStunEffect()) {
+                target.applyStun(2.0);      // Làm choáng bất động trong 2 giây
+            }
+
             attack.registerHit(target);
             return actualDamage;
         }
