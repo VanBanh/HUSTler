@@ -406,8 +406,8 @@ public class Player extends Entity implements Combatable {
             return null;
         }
 
-        // Khi ở trên không (không đứng trên sàn), CHỈ được phép thi triển duy nhất phím J (đá xoáy), chặn tất cả các chiêu khác
-        if (!onGround && !"J".equalsIgnoreCase(actionKey)) {
+        // Khi ở trên không (không đứng trên sàn), CHỈ được phép thi triển phím J (đá xoáy) và phím K (bắn thường auto-aim), chặn tất cả các chiêu khác
+        if (!onGround && !"J".equalsIgnoreCase(actionKey) && !"K".equalsIgnoreCase(actionKey)) {
             return null;
         }
 
@@ -429,22 +429,7 @@ public class Player extends Entity implements Combatable {
         double projVy = 0.0;
 
         if ("J".equalsIgnoreCase(actionKey)) {
-            if (upHeld) {
-                // J+W: đá cao, gây vừa sát thương
-                chosenType = AttackType.UPPERCUT_W_J;
-                attackW = 54.0;
-                attackH = 68.0;
-                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
-                attackY = y - 16.0;
-                vy = -320.0; // Hất tung nhẹ nhân vật
-            } else if (downHeld) {
-                // J+S: đá thấp, quẹt chân, gây vừa sát thương
-                chosenType = AttackType.LOW_SWEEP_S_J;
-                attackW = 64.0;
-                attackH = 26.0;
-                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
-                attackY = y + height - 26.0;
-            } else if (!onGround) {
+            if (!onGround) {
                 // Trên không: J: đá xoáy 1 vòng 360 độ
                 chosenType = AttackType.AERIAL_SPIN_J;
                 attackW = 96.0;
@@ -452,7 +437,7 @@ public class Player extends Entity implements Combatable {
                 attackX = x + (width / 2.0) - (attackW / 2.0);
                 attackY = y + (height / 2.0) - (attackH / 2.0);
             } else {
-                // Trên mặt đất: J: đánh thường, mỗi đòn thứ 3 sẽ gây nhiều sát thương hơn
+                // Trên mặt đất: J: đánh thường, mỗi đòn thứ 3 sẽ gây nhiều sát thương hơn (đã xóa J+S và J+W)
                 normalComboResetTimer = 0.8;
                 if (normalComboStep == 0) {
                     chosenType = AttackType.NORMAL_J;
@@ -532,18 +517,50 @@ public class Player extends Entity implements Combatable {
                 attackY = (y + height / 2.0) - radius;
             }
         } else if ("I".equalsIgnoreCase(actionKey)) {
-            // I (tiêu hao toàn bộ lượng nội năng): Chưởng lực 1 đoạn khoảng 2.5 thằng người (~160px), sát thương lớn + làm choáng
-            if (energy < 100.0) {
-                lastExecutedSkill = "Cần đủ 100% Năng lượng cho [I]!";
-                skillBannerTimer = 0.8;
-                return null;
+            if (upHeld) {
+                // I+W (tiêu hao 1 nửa lượng nội năng tổng): tạo ra vật gây sát thương từ dưới đất lên với khoảng cách tầm 2.5 thằng người
+                if (energy < 50.0) {
+                    lastExecutedSkill = "Cần ít nhất 50% Năng lượng cho [I+W]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy -= 50.0;
+                chosenType = AttackType.GROUND_ERUPTION_W_I;
+                attackW = 70.0;
+                attackH = 150.0;
+                double reach = 160.0; // Khoảng 2.5 thân người
+                attackX = facingRight ? (x + reach) : (x - reach - attackW);
+                // Neo chân cọc địa trụ cắm thẳng từ mặt sàn phòng trồi lên
+                double floorAnchorY = (this.currentFloorY > 0) ? this.currentFloorY : (this.y + this.height);
+                attackY = floorAnchorY - attackH;
+            } else if (downHeld) {
+                // I+S (tiêu hao 1 nửa lượng nội năng tổng): tạo ra tích phân mặt tồn tại 3s cách nhân vật 1 khoảng 2.5 thằng người, hút nhẹ kẻ địch
+                if (energy < 50.0) {
+                    lastExecutedSkill = "Cần ít nhất 50% Năng lượng cho [I+S]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy -= 50.0;
+                chosenType = AttackType.SURFACE_INTEGRAL_S_I;
+                attackW = 120.0;
+                attackH = 120.0;
+                double reach = 160.0;
+                attackX = facingRight ? (x + reach) : (x - reach - attackW);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
+            } else {
+                // I (tiêu hao toàn bộ lượng nội năng): Chưởng lực 1 đoạn khoảng 2.5 thằng người (~160px), sát thương lớn + làm choáng
+                if (energy < 100.0) {
+                    lastExecutedSkill = "Cần đủ 100% Năng lượng cho [I]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy = 0.0;
+                chosenType = AttackType.SUPER_ULTIMATE_I;
+                attackW = 160.0;
+                attackH = 80.0;
+                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
             }
-            energy = 0.0;
-            chosenType = AttackType.SUPER_ULTIMATE_I;
-            attackW = 160.0;
-            attackH = 80.0;
-            attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
-            attackY = y + (height / 2.0) - (attackH / 2.0);
         }
 
         if (chosenType == null) {
@@ -826,8 +843,8 @@ public class Player extends Entity implements Combatable {
 
     public boolean isBlocking() { return blocking; }
     public void setBlocking(boolean blocking) {
-        if (blocking && (!isAlive() || dashTimer > 0)) {
-            return;
+        if (blocking && (!isAlive() || dashTimer > 0 || !onGround)) {
+            return; // Tuyệt đối không thể thủ S khi ở trên không!
         }
         this.blocking = blocking;
     }

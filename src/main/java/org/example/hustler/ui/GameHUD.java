@@ -203,6 +203,6 @@ public class GameHUD {
     public void renderControlGuide(GraphicsContext gc) {
         gc.setFill(Color.web("#9999AA"));
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 11));
-        gc.fillText("Phím: [A][D] Đi | [SPACE/W] Nhảy | [L] Dash | [J] Chém 3 đòn / Đá xoáy | [K] Bắn Auto-Aim | [S] Khiên 360° | [U] AoE Chậm | [I] Chưởng Choáng (100% MP) | COMBO: [J+S] Quẹt chân | [J+W] Đá cao | [U+S] Sóng sin | [U+W] Lơ lửng 1.5s bắn 45° | [1..6+J] Dùng đồ | [E] Nhặt", 10, 615);
+        gc.fillText("Phím: [A][D] Đi | [SPACE/W] Nhảy | [L] Dash | [J] Chém 3 đòn / Đá xoáy | [K] Bắn Auto-Aim | [S] Khiên 360° (Mặt đất) | [U] Bão khí Chậm | [I] Chưởng Choáng (100% MP) | COMBO: [U/I + S/W] (Bấm U/I trước rồi S/W) | [1..6+J] Dùng đồ | [E] Nhặt", 10, 615);
     }
 }
