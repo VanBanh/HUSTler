@@ -28,8 +28,8 @@ public enum AttackType {
     // 2. Đòn trên không (Phím J khi đang nhảy): Đá xoáy 360 độ 1 vòng
     AERIAL_SPIN_J("Đá xoáy trên không [J]", 26.0, 15.0, 280.0, -160.0, 96.0, 80.0, 0.25, 0.28),
 
-    // 3. Đòn bắn xa (Phím K): Bắn đạn Auto-Aim tự động khóa mục tiêu, sát thương nhỏ, bay nhanh
-    RANGED_THROW_K("Bắn Auto-Aim [K]", 16.0, 8.0, 180.0, -60.0, 24.0, 24.0, 1.2, 0.28),
+    // 3. Đòn bắn xa (Phím K): Bắn đạn Auto-Aim tự động khóa mục tiêu, giảm tầm đường đạn còn 1 nửa (activeDuration = 0.55s), không còn đẩy lùi (knockbackX = 0, knockbackY = 0)
+    RANGED_THROW_K("Bắn Auto-Aim [K]", 16.0, 8.0, 0.0, 0.0, 24.0, 24.0, 0.55, 0.28),
 
     // 4. Chiêu thức diện rộng [U]: Hình tròn quanh nhân vật, bán kính 1/4 khung hình (~180px), không cần nội năng, làm chậm 50%, hồi chiêu ngắn 0.65s (nghỉ ngắn như dash)
     ULTIMATE_U("Bão Khí Đóng Băng [U]", 28.0, 20.0, 200.0, -100.0, 360.0, 360.0, 0.40, 0.65),
@@ -38,8 +38,8 @@ public enum AttackType {
     SUPER_ULTIMATE_I("BÁCH KHOA TỐI THƯỢNG [I]", 160.0, 0.0, 750.0, -350.0, 160.0, 80.0, 0.65, 0.65),
 
     // --- CÁC TỔ HỢP COMBO THEO HƯỚNG BỔ SUNG ĐẦY ĐỦ ---
-    // U + S: Phóng ra sóng hình sin bay xa tốc độ cao, gây vừa sát thương, khoảng nghỉ ngắn 0.65s
-    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 1.50, 0.65),
+    // U + S: Phóng ra sóng hình sin bay xa, tầm bay dài hơn K một chút (activeDuration = 0.75s ~570px), khoảng nghỉ ngắn 0.65s
+    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 0.75, 0.65),
 
     // U + W: Nhảy lên trời lơ lửng trong 1.5s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ, khoảng nghỉ 0.65s
     AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 1.50, 0.65),

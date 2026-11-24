@@ -132,7 +132,7 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Kỹ năng bắn xa [K]: Có cơ chế tự động ngắm mục tiêu (Auto-Aim) và Homing")
+    @DisplayName("Kiểm tra Kỹ năng bắn xa [K]: Có cơ chế tự động ngắm mục tiêu (Auto-Aim), không có knockback và tầm đạn giảm 1 nửa")
     void testRangedThrowAutoAim() {
         dummy.setX(400.0);
         dummy.setY(500.0);
@@ -144,6 +144,9 @@ class Member2FeaturesTest {
         assertTrue(shootAttack.isProjectile(), "Đòn [K] phải là đạn bắn vật thể (Projectile)");
         assertEquals(dummy, shootAttack.getHomingTarget(), "Đạn phải gắn mục tiêu homing");
         assertTrue(shootAttack.getVx() > 0, "Vector vận tốc đạn phải hướng về phía mục tiêu bên phải");
+        assertEquals(0.0, shootAttack.getKnockbackX(), 0.001, "Đạn K không còn đẩy lùi ngang");
+        assertEquals(0.0, shootAttack.getKnockbackY(), 0.001, "Đạn K không còn đẩy lùi dọc");
+        assertEquals(0.55, shootAttack.getRemainingDuration(), 0.001, "Thời gian tồn tại của đạn K giảm còn 0.55s (1 nửa bản cũ)");
 
         // Đạn bay tới mục tiêu (vx = 750 px/s, khoảng cách ~280px cần ~0.40s)
         shootAttack.update(0.40);
@@ -152,6 +155,38 @@ class Member2FeaturesTest {
         // Gây sát thương nhỏ
         double damage = CombatManager.resolveAttack(shootAttack, dummy);
         assertTrue(damage > 0 && damage < 35.0, "Đòn bắn xa phải gây sát thương nhỏ");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Cơ chế bấm U trước rồi bấm W/S liền kề để biến chuyển (Morph) thành Combo U+W và U+S")
+    void testComboMorphingUThenWOrS() {
+        player.setOnGround(true, 560.0);
+
+        // 1. Bấm U trước -> tạo đòn U diện rộng
+        AttackHitbox firstU = player.executeComboAttack(false, false, "U");
+        assertNotNull(firstU);
+        assertEquals(AttackType.ULTIMATE_U, firstU.getType());
+        assertTrue(player.isCastingSkillU());
+
+        // 2. Ngay sau đó (trong cửa sổ đệm comboBranchTimer), bấm W liền kề -> chuyển đổi ngay thành U+W!
+        AttackHitbox morphUW = player.executeComboAttack(true, false, "U");
+        assertNotNull(morphUW, "Bấm U trước rồi W sau phải kích hoạt thành công combo U+W!");
+        assertEquals(AttackType.AIR_BARRAGE_W_U, morphUW.getType());
+        assertFalse(firstU.isActive(), "Đòn U trước đó phải được hủy và thay thế bởi U+W");
+
+        // 3. Chờ U+W kết thúc (1.5s) và hết hồi chiêu 0.65s (tổng cộng 2.2s), người chơi đáp đất và thử tiếp U trước rồi S sau
+        player.update(2.20);
+        assertTrue(player.isOnGround(), "Sau khi U+W kết thúc người chơi phải đáp đất");
+        AttackHitbox secondU = player.executeComboAttack(false, false, "U");
+        assertNotNull(secondU);
+        assertEquals(AttackType.ULTIMATE_U, secondU.getType());
+
+        // Bấm S liền kề sau đó -> biến chuyển thành U+S sóng hình sin!
+        AttackHitbox morphUS = player.executeComboAttack(false, true, "U");
+        assertNotNull(morphUS, "Bấm U trước rồi S sau phải kích hoạt thành công combo U+S!");
+        assertEquals(AttackType.SINE_WAVE_S_U, morphUS.getType());
+        assertFalse(secondU.isActive(), "Đòn U trước đó phải được hủy và thay thế bởi U+S");
+        assertEquals(0.75, morphUS.getRemainingDuration(), 0.001, "Sóng sin U+S có tầm bay 0.75s dài hơn K (0.55s) một chút");
     }
 
     @Test

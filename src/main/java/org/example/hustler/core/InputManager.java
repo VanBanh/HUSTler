@@ -140,6 +140,7 @@ public class InputManager {
 
         // 6. Phím [U]: Thi triển chiêu U diện rộng hoặc chuẩn bị nối sang combo U+W / U+S
         if (code == KeyCode.U) {
+            lastUPressedTime = now;
             // Nếu đang giữ sẵn phím W hoặc S thì kích hoạt ngay tổ hợp
             if (downHeld) {
                 player.setBlocking(false);
@@ -154,6 +155,7 @@ public class InputManager {
 
         // 7. Phím [I]: Thi triển chiêu I chưởng lực hoặc chuẩn bị nối sang combo I+W / I+S
         if (code == KeyCode.I) {
+            lastIPressedTime = now;
             // Nếu đang giữ sẵn phím W hoặc S thì kích hoạt ngay tổ hợp
             if (downHeld) {
                 player.setBlocking(false);

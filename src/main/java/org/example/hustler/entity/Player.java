@@ -416,8 +416,19 @@ public class Player extends Entity implements Combatable {
             this.blocking = false;
         }
 
-        if (attackCooldownTimer > 0) {
+        // Cho phép nâng cấp/biến chuyển combo nối tiếp (ví dụ vừa bấm U rồi bấm W/S liền kề)
+        boolean isComboMorph = (upHeld || downHeld) && comboBranchTimer > 0
+                && actionKey != null && actionKey.equalsIgnoreCase(lastBaseActionKey);
+
+        if (attackCooldownTimer > 0 && !isComboMorph) {
             return null;
+        }
+
+        // Nếu là biến chuyển combo (morph), hủy đòn đánh cơ bản vừa tạo trước đó
+        if (isComboMorph && currentAttack != null && currentAttack.isActive()) {
+            currentAttack.deactivate();
+            activeAttacks.remove(currentAttack);
+            currentAttack = null;
         }
 
         AttackType chosenType = null;
@@ -571,7 +582,8 @@ public class Player extends Entity implements Combatable {
         lastExecutedSkill = chosenType.getSkillName();
         skillBannerTimer = 0.85;
         lastBaseActionKey = actionKey;
-        comboBranchTimer = 0.25;
+        // Nếu vừa tung chiêu đơn lẻ (không giữ hướng), mở cửa sổ 0.40s cho phép bấm phím hướng để morph combo
+        comboBranchTimer = (!upHeld && !downHeld) ? 0.40 : 0.0;
 
         if (chosenType.isRanged()) {
             currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight, projVx, projVy, true);
