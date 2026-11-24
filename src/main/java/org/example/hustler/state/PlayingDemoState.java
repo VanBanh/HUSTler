@@ -76,7 +76,7 @@ public class PlayingDemoState implements GameState {
         storyBanner.showChapter(
                 "HỒI I / IV  •  CỔNG PARABOL",
                 "ĐÊM TRẮNG Ở BÁCH KHOA",
-                "Đêm trước ngày thi cuối kỳ, Minh ngủ quên trên bàn tự học và giật mình tỉnh dậy lúc nửa đêm. Toàn bộ cổng trường Bách Khoa đã bị khóa trái bởi một màn sương đỏ kỳ lạ, ngoài sân đầy rẫy những bóng ma mang dấu chữ F đỏ lòm lượn lờ chặn mọi lối ra. Phía trước bốt bảo vệ, một cậu bạn tình nguyện viên đang vẫy tay ra hiệu..."
+                "Đêm trước ngày thi cuối kỳ, Minh ngủ quên trên bàn tự học và giật mình tỉnh dậy lúc nửa đêm. Toàn bộ cổng trường Bách Khoa đã bị khóa trái dưới bầu trời đêm u ám, ngoài sân đầy rẫy những bóng ma mang dấu chữ F đỏ lòm lượn lờ chặn mọi lối ra. Phía trước bốt bảo vệ, một cậu bạn tình nguyện viên đang vẫy tay ra hiệu..."
         );
     }
 
@@ -117,21 +117,21 @@ public class PlayingDemoState implements GameState {
                 storyBanner.showChapter(
                         "HỒI II / IV  •  THƯ VIỆN TẠ QUANG BỬU",
                         "SẢNH ĐỒNG HỒ GIỮA VÒNG VÂY",
-                        "Vượt qua cổng Parabol, Minh đặt chân tới quảng trường Thư viện Tạ Quang Bửu vắng lặng dưới ánh trăng. Những bóng ma chữ F vẫn bay lượn dày đặc quanh các bậc thềm đá trước tượng chữ HUST, chặn đứng lối lên sảnh đồng hồ nơi cô Thủ thư đang đứng chờ."
+                        "Vượt qua cổng Parabol, Minh đặt chân tới quảng trường Thư viện Tạ Quang Bửu vắng lặng giữa đêm khuya. Những bóng ma chữ F vẫn bay lượn dày đặc quanh các bậc thềm đá trước tượng chữ HUST, chặn đứng lối lên sảnh đồng hồ nơi cô Thủ thư đang đứng chờ."
                 );
             } else if ("cantin_d3".equals(roomId) && !ch3IntroShown) {
                 ch3IntroShown = true;
                 storyBanner.showChapter(
                         "HỒI III / IV  •  CĂN TIN D3",
                         "ÁNH ĐÈN ẤM ÁP GIỮA ĐÊM KHUYA",
-                        "Rời khỏi Thư viện, Minh men theo hành lang tối để tới Căn tin D3 — nơi duy nhất trong trường vẫn còn sáng ánh đèn vàng ấm áp. Không khí ở đây bình yên lạ thường, mùi cơm sườn nóng hổi lan tỏa khiến cậu vơi đi phần nào nỗi mệt mỏi suốt từ nửa đêm."
+                        "Rời khỏi Thư viện, Minh men theo hành lang tối để tới Căn tin D3 — nơi duy nhất trong trường vẫn còn sáng ánh đèn ấm áp. Không khí ở đây bình yên lạ thường, mùi cơm sườn nóng hổi lan tỏa khiến cậu vơi đi phần nào nỗi mệt mỏi suốt từ nửa đêm."
                 );
             } else if ("stadium_hust".equals(roomId) && !ch4IntroShown) {
                 ch4IntroShown = true;
                 storyBanner.showChapter(
                         "HỒI IV / IV  •  SÂN VẬN ĐỘNG BÁCH KHOA",
                         "CHẶNG ĐUA CUỐI CÙNG",
-                        "Bước ra đường chạy Sân vận động Bách Khoa dưới ánh đèn cao áp sáng rực, mặt đất rung lên từng hồi dữ dội. Phía cuối sân, đám bài thi Trượt Môn lơ lửng đang hộ tống một thực thể khổng lồ mang hình hài của môn Cấu Trúc Dữ Liệu & Giải Thuật!"
+                        "Bước ra đường chạy Sân vận động Bách Khoa trong màn đêm tĩnh mịch, mặt đất rung lên từng hồi dữ dội. Phía cuối sân, đám bài thi Trượt Môn lơ lửng đang hộ tống một thực thể khổng lồ mang hình hài của môn Cấu Trúc Dữ Liệu & Giải Thuật!"
                 );
             }
         } catch (Exception e) {
@@ -274,7 +274,7 @@ public class PlayingDemoState implements GameState {
                             storyBanner.showChapter(
                                     "HỒI KẾT  •  BÌNH MINH BÁCH KHOA",
                                     "TRỜI SÁNG TRÊN CỔNG PARABOL",
-                                    "Thực thể Cấu Trúc Dữ Liệu & Giải Thuật tan biến vào không trung, kéo theo màn sương đỏ bao phủ ngôi trường suốt đêm qua. Tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng, cánh cổng Parabol mở rộng đón ánh bình minh đầu ngày."
+                                    "Thực thể Cấu Trúc Dữ Liệu & Giải Thuật tan biến vào không trung, bóng đêm tan đi trả lại bầu trời trong xanh cho ngôi trường. Tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng, cánh cổng Parabol mở rộng đón ánh bình minh đầu ngày."
                             );
                         }
                     }
@@ -499,9 +499,9 @@ public class PlayingDemoState implements GameState {
                     gc.fillText("LÀN 2", px + 135, py + 55);
                     gc.fillText("LÀN 3", px + 125, py + 85);
                 } else if ("cantin_d3".equals(roomId)) {
-                    gc.setFill(Color.web("#D97706"));
+                    gc.setFill(Color.web("#B45309"));
                     gc.fillRect(px, py, pw, 8);
-                    gc.setFill(Color.web("#78350F"));
+                    gc.setFill(Color.web("#451A03"));
                     gc.fillRect(px, py + 8, pw, ph - 8);
                     gc.setStroke(Color.rgb(254, 243, 199, 0.22));
                     gc.setLineWidth(1.2);
@@ -523,38 +523,335 @@ public class PlayingDemoState implements GameState {
                     gc.strokeLine(px, py + 68, px + pw, py + 68);
                 }
             } else {
-                gc.setFill(Color.rgb(15, 23, 42, 0.30));
-                gc.fillRoundRect(px + 5, py + 7, pw, ph + 2, 8, 8);
-
-                gc.setStroke(Color.web("#475569"));
-                gc.setLineWidth(2.4);
-                gc.strokeLine(px + 14, py + ph, px + 24, py + ph + 10);
-                gc.strokeLine(px + 28, py + ph, px + 24, py + ph + 10);
-                gc.strokeLine(px + pw - 14, py + ph, px + pw - 24, py + ph + 10);
-                gc.strokeLine(px + pw - 28, py + ph, px + pw - 24, py + ph + 10);
-
-                LinearGradient slabGrad = new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0.0, Color.web("#334155")),
-                        new Stop(1.0, Color.web("#0F172A")));
-                gc.setFill(slabGrad);
-                gc.fillRoundRect(px, py, pw, ph, 7, 7);
-
-                gc.setFill(Color.web("#B82925"));
-                gc.fillRoundRect(px + 1, py + 1, pw - 2, 6, 4, 4);
-                gc.setFill(Color.rgb(255, 255, 255, 0.35));
-                gc.fillRect(px + 6, py + 1.5, pw - 12, 1.5);
-
-                gc.setStroke(Color.rgb(148, 163, 184, 0.28));
-                gc.setLineWidth(1.0);
-                for (double sx = px + 36; sx < px + pw - 18; sx += 36) {
-                    gc.strokeLine(sx, py + 8, sx, py + ph - 2);
-                }
-
-                gc.setStroke(Color.web("#CBD5E1"));
-                gc.setLineWidth(1.2);
-                gc.strokeRoundRect(px, py, pw, ph, 7, 7);
+                renderArcaneHustPlatform(gc, px, py, pw, ph);
             }
         }
+    }
+
+    private void renderArcaneHustPlatform(GraphicsContext gc, double x, double y, double w, double h) {
+        double pulse = 1.0 + 0.08 * Math.sin(animTime * 4.4 + x * 0.03);
+        double centerX = x + w * 0.5;
+        double centerY = y + h * 0.52;
+        double offset = Math.min(34.0, w * 0.24);
+
+        double auraRx = Math.max(85.0, w * 0.62) * pulse;
+        double auraRy = 44.0 * pulse;
+        gc.save();
+        gc.translate(centerX, centerY);
+        gc.scale(auraRx / 60.0, auraRy / 60.0);
+        RadialGradient platformAura = new RadialGradient(
+                0, 0, 0, 0, 60, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(56, 189, 248, 0.45)),
+                new Stop(0.45, Color.rgb(139, 92, 246, 0.26)),
+                new Stop(0.75, Color.rgb(245, 158, 11, 0.14)),
+                new Stop(1.0, Color.TRANSPARENT)
+        );
+        gc.setFill(platformAura);
+        gc.fillOval(-60, -60, 120, 120);
+        gc.restore();
+
+        drawHorizontalArcaneRing(gc, centerX, centerY + 3, 42, animTime * 1.45 + x * 0.02,
+                Color.rgb(125, 211, 252, 0.78), 6, true);
+        drawHorizontalArcaneRing(gc, centerX, centerY + 3, 29, -animTime * 2.15 - x * 0.02,
+                Color.rgb(192, 132, 252, 0.85), 4, false);
+
+        gc.setStroke(Color.rgb(56, 189, 248, 0.18));
+        gc.setLineWidth(1.4);
+        gc.strokeArc(x + 12, y - 16, Math.max(20, w - 24), 32, 0, 180, ArcType.OPEN);
+        gc.setStroke(Color.rgb(250, 204, 21, 0.22));
+        gc.setLineWidth(1.0);
+        gc.strokeArc(x + 26, y - 10, Math.max(16, w - 52), 20, 15, 150, ArcType.OPEN);
+
+        double[] thrusterXs = {x + offset, x + w - offset};
+        for (double tx : thrusterXs) {
+            gc.setFill(Color.web("#0F172A"));
+            gc.fillPolygon(
+                    new double[]{tx - 12, tx + 12, tx + 8, tx - 8},
+                    new double[]{y + h - 1, y + h - 1, y + h + 6, y + h + 6},
+                    4
+            );
+            gc.setStroke(Color.web("#F59E0B"));
+            gc.setLineWidth(1.2);
+            gc.strokeLine(tx - 9, y + h + 5, tx + 9, y + h + 5);
+
+            LinearGradient outerBeam = new LinearGradient(
+                    tx, y + h + 5, tx, y + h + 38, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(56, 189, 248, 0.65)),
+                    new Stop(0.55, Color.rgb(139, 92, 246, 0.28)),
+                    new Stop(1.0, Color.TRANSPARENT)
+            );
+            gc.setFill(outerBeam);
+            gc.fillPolygon(
+                    new double[]{tx - 8, tx + 8, tx + 21, tx - 21},
+                    new double[]{y + h + 5, y + h + 5, y + h + 36, y + h + 36},
+                    4
+            );
+
+            LinearGradient innerBeam = new LinearGradient(
+                    tx, y + h + 5, tx, y + h + 24, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(254, 240, 138, 0.85)),
+                    new Stop(1.0, Color.TRANSPARENT)
+            );
+            gc.setFill(innerBeam);
+            gc.fillPolygon(
+                    new double[]{tx - 3.5, tx + 3.5, tx + 8, tx - 8},
+                    new double[]{y + h + 5, y + h + 5, y + h + 23, y + h + 23},
+                    4
+            );
+
+            for (int r = 0; r < 2; r++) {
+                double ringPhase = (animTime * 1.55 + r * 0.5 + tx * 0.01) % 1.0;
+                double ringY = y + h + 7 + ringPhase * 26;
+                double ringW = 14 + ringPhase * 24;
+                gc.setStroke(r == 0
+                        ? Color.rgb(125, 211, 252, (1.0 - ringPhase) * 0.85)
+                        : Color.rgb(250, 204, 21, (1.0 - ringPhase) * 0.70));
+                gc.setLineWidth(1.3);
+                gc.strokeOval(tx - ringW * 0.5, ringY, ringW, 4.5);
+            }
+        }
+
+        double spireTopY = y + h;
+        double spireTipY = y + h + 22;
+        gc.setFill(Color.web("#0F172A"));
+        gc.fillPolygon(
+                new double[]{centerX - 18, centerX + 18, centerX},
+                new double[]{spireTopY, spireTopY, spireTipY},
+                3
+        );
+        gc.setStroke(Color.web("#F59E0B"));
+        gc.setLineWidth(1.3);
+        gc.strokePolygon(
+                new double[]{centerX - 18, centerX + 18, centerX},
+                new double[]{spireTopY, spireTopY, spireTipY},
+                3
+        );
+        gc.setFill(Color.web("#38BDF8"));
+        gc.fillOval(centerX - 3.5, spireTopY + 5, 7, 7);
+
+        double cut = Math.min(11.0, h * 0.5);
+        LinearGradient hullGrad = new LinearGradient(
+                x, y, x, y + h, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#1E293B")),
+                new Stop(0.45, Color.web("#0F172A")),
+                new Stop(1.0, Color.web("#060913"))
+        );
+        gc.setFill(hullGrad);
+        gc.fillPolygon(
+                new double[]{x + cut, x + w - cut, x + w + 4, x + w - cut, x + cut, x - 4},
+                new double[]{y, y, y + h * 0.5, y + h, y + h, y + h * 0.5},
+                6
+        );
+
+        gc.setFill(Color.rgb(127, 29, 29, 0.55));
+        gc.fillPolygon(
+                new double[]{x + cut + 6, x + w - cut - 6, x + w - 4, x + w - cut - 6, x + cut + 6, x + 4},
+                new double[]{y + 4, y + 4, y + h * 0.5, y + h - 4, y + h - 4, y + h * 0.5},
+                6
+        );
+
+        gc.setStroke(Color.rgb(56, 189, 248, 0.52));
+        gc.setLineWidth(1.4);
+        double midY = y + h * 0.52;
+        for (double cx = x + 26; cx < centerX - 24; cx += 22) {
+            gc.strokeLine(cx, midY - 4, cx + 6, midY);
+            gc.strokeLine(cx, midY + 4, cx + 6, midY);
+        }
+        for (double cx = x + w - 26; cx > centerX + 24; cx -= 22) {
+            gc.strokeLine(cx, midY - 4, cx - 6, midY);
+            gc.strokeLine(cx, midY + 4, cx - 6, midY);
+        }
+
+        gc.setStroke(Color.rgb(245, 158, 11, 0.70));
+        gc.setLineWidth(1.6);
+        gc.strokeLine(x + 14, midY, x + w - 14, midY);
+
+        double span = Math.max(20.0, w - 32.0);
+        double pulseLeft = x + 16 + ((animTime * 165 + x) % span);
+        double pulseRight = x + w - 16 - ((animTime * 165 + x) % span);
+        gc.setFill(Color.web("#FEF08A"));
+        gc.fillOval(pulseLeft - 4, midY - 2.3, 8, 4.6);
+        gc.setFill(Color.web("#38BDF8"));
+        gc.fillOval(pulseRight - 4, midY - 2.3, 8, 4.6);
+
+        gc.setStroke(Color.web("#F59E0B"));
+        gc.setLineWidth(1.7);
+        gc.strokePolygon(
+                new double[]{x + cut, x + w - cut, x + w + 4, x + w - cut, x + cut, x - 4},
+                new double[]{y, y, y + h * 0.5, y + h, y + h, y + h * 0.5},
+                6
+        );
+
+        double coreR = 12.5;
+        gc.setFill(Color.web("#090D16"));
+        gc.fillOval(centerX - coreR, midY - coreR, coreR * 2, coreR * 2);
+        gc.setStroke(Color.web("#FACC15"));
+        gc.setLineWidth(1.8);
+        gc.strokeOval(centerX - coreR, midY - coreR, coreR * 2, coreR * 2);
+
+        RadialGradient reactorCore = new RadialGradient(
+                0, 0, centerX, midY, coreR - 2, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#FFFFFF")),
+                new Stop(0.45, Color.web("#38BDF8")),
+                new Stop(0.85, Color.web("#7C3AED")),
+                new Stop(1.0, Color.web("#1E1B4B"))
+        );
+        gc.setFill(reactorCore);
+        gc.fillOval(centerX - (coreR - 2.5), midY - (coreR - 2.5), (coreR - 2.5) * 2, (coreR - 2.5) * 2);
+
+        LinearGradient deckGrad = new LinearGradient(
+                x, 0, x + w, 0, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#DC2626")),
+                new Stop(0.22, Color.web("#F59E0B")),
+                new Stop(0.50, Color.web("#7DD3FC")),
+                new Stop(0.78, Color.web("#F59E0B")),
+                new Stop(1.0, Color.web("#DC2626"))
+        );
+        gc.setFill(deckGrad);
+        gc.fillRoundRect(x + 4, y, w - 8, 5.0, 3, 3);
+
+        gc.setFill(Color.rgb(255, 255, 255, 0.78));
+        gc.fillRect(x + 14, y + 1.2, w - 28, 1.4);
+
+        for (double nx = x + 16; nx <= x + w - 16; nx += 28) {
+            gc.setFill(Color.web("#FEF08A"));
+            gc.fillOval(nx - 2, y + 0.5, 4, 4);
+        }
+
+        double bobLeft = Math.sin(animTime * 4.2 + x) * 3.5;
+        double bobRight = Math.cos(animTime * 4.2 + x) * 3.5;
+        double leftCrystalX = x - 6;
+        double leftCrystalY = y - 10 + bobLeft;
+        double rightCrystalX = x + w + 6;
+        double rightCrystalY = y - 10 + bobRight;
+
+        drawPylonWingAndCrystal(gc, x, y, h, leftCrystalX, leftCrystalY, -1, pulse);
+        drawPylonWingAndCrystal(gc, x + w, y, h, rightCrystalX, rightCrystalY, 1, pulse);
+
+        drawEnergyTetherArc(gc, leftCrystalX, leftCrystalY, centerX, midY, -1);
+        drawEnergyTetherArc(gc, rightCrystalX, rightCrystalY, centerX, midY, 1);
+
+        for (int i = 0; i < 7; i++) {
+            double p = (animTime * 0.85 + i * 0.143 + x * 0.01) % 1.0;
+            double mx = x + 12 + ((i + 0.5) / 7.0) * Math.max(12.0, w - 24.0) + Math.sin(p * 6.5 + i * 1.3) * 7.0;
+            double my = y - 2 - p * 26.0;
+            double alpha = Math.sin(p * Math.PI) * 0.90;
+            if (i % 3 == 0) {
+                gc.setFill(Color.rgb(125, 211, 252, alpha));
+            } else if (i % 3 == 1) {
+                gc.setFill(Color.rgb(216, 180, 254, alpha));
+            } else {
+                gc.setFill(Color.rgb(253, 224, 71, alpha));
+            }
+            gc.fillOval(mx - 2.0, my - 2.0, 4.0, 4.0);
+        }
+    }
+
+    private void drawHorizontalArcaneRing(GraphicsContext gc, double cx, double cy, double radius,
+                                          double angleRad, Color color, int vertices, boolean outerTicks) {
+        gc.save();
+        gc.translate(cx, cy);
+        gc.scale(1.35, 0.58);
+        gc.rotate(Math.toDegrees(angleRad));
+
+        gc.setStroke(color);
+        gc.setLineWidth(1.3);
+        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
+
+        gc.beginPath();
+        for (int i = 0; i <= vertices; i++) {
+            double a = i * (2.0 * Math.PI / vertices);
+            double vx = Math.cos(a) * radius;
+            double vy = Math.sin(a) * radius;
+            if (i == 0) gc.moveTo(vx, vy);
+            else gc.lineTo(vx, vy);
+        }
+        gc.stroke();
+
+        gc.setFill(Color.WHITE);
+        for (int i = 0; i < vertices; i++) {
+            double a = i * (2.0 * Math.PI / vertices);
+            double vx = Math.cos(a) * radius;
+            double vy = Math.sin(a) * radius;
+            gc.fillOval(vx - 2.2, vy - 2.2, 4.4, 4.4);
+            if (outerTicks) {
+                gc.strokeLine(vx * 1.04, vy * 1.04, vx * 1.18, vy * 1.18);
+            }
+        }
+        gc.restore();
+    }
+
+    private void drawPylonWingAndCrystal(GraphicsContext gc, double edgeX, double y, double h,
+                                         double cx, double cy, int dir, double pulse) {
+        gc.setFill(Color.web("#0F172A"));
+        gc.fillPolygon(
+                new double[]{edgeX, edgeX + dir * 13, edgeX + dir * 9, edgeX},
+                new double[]{y + 2, y - 3, y + h - 2, y + h},
+                4
+        );
+        gc.setStroke(Color.web("#FACC15"));
+        gc.setLineWidth(1.3);
+        gc.strokePolygon(
+                new double[]{edgeX, edgeX + dir * 13, edgeX + dir * 9, edgeX},
+                new double[]{y + 2, y - 3, y + h - 2, y + h},
+                4
+        );
+
+        RadialGradient crystalAura = new RadialGradient(
+                0, 0, cx, cy, 18 * pulse, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(56, 189, 248, 0.65)),
+                new Stop(0.55, Color.rgb(168, 85, 247, 0.28)),
+                new Stop(1.0, Color.TRANSPARENT)
+        );
+        gc.setFill(crystalAura);
+        gc.fillOval(cx - 18 * pulse, cy - 18 * pulse, 36 * pulse, 36 * pulse);
+
+        gc.save();
+        gc.translate(cx, cy);
+        gc.scale(1.15, 0.48);
+        gc.rotate(Math.toDegrees(animTime * 3.0 * dir));
+        gc.setStroke(Color.rgb(253, 224, 71, 0.85));
+        gc.setLineWidth(1.2);
+        gc.strokeOval(-11, -11, 22, 22);
+        gc.restore();
+
+        gc.setFill(Color.web("#38BDF8"));
+        gc.fillPolygon(
+                new double[]{cx, cx + 6.5, cx, cx - 6.5},
+                new double[]{cy - 11, cy, cy + 11, cy},
+                4
+        );
+        gc.setFill(Color.web("#E0F2FE"));
+        gc.fillPolygon(
+                new double[]{cx, cx + 3.2, cx},
+                new double[]{cy - 8.5, cy, cy + 8.5},
+                3
+        );
+        gc.setStroke(Color.web("#FEF08A"));
+        gc.setLineWidth(1.1);
+        gc.strokePolygon(
+                new double[]{cx, cx + 6.5, cx, cx - 6.5},
+                new double[]{cy - 11, cy, cy + 11, cy},
+                4
+        );
+    }
+
+    private void drawEnergyTetherArc(GraphicsContext gc, double x0, double y0, double x1, double y1, int dir) {
+        gc.setStroke(Color.rgb(125, 211, 252, 0.68));
+        gc.setLineWidth(1.3);
+        gc.beginPath();
+        int steps = 6;
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            double px = x0 + (x1 - x0) * t;
+            double py = y0 + (y1 - y0) * t;
+            if (i > 0 && i < steps) {
+                py += Math.sin(animTime * 14.0 + i * 2.1 + dir) * 3.2;
+            }
+            if (i == 0) gc.moveTo(px, py);
+            else gc.lineTo(px, py);
+        }
+        gc.stroke();
     }
 
     private void renderPortals(GraphicsContext gc) {
