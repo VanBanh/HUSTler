@@ -108,13 +108,17 @@ public class InputManager {
             }
         }
 
-        // 3. Kỹ năng Dash (Lướt né đòn): Phím [L] (Hồi chiêu ngắn)
+        boolean upHeld = isKeyDown(KeyCode.W) || isKeyDown(KeyCode.UP);
+        boolean downHeld = isKeyDown(KeyCode.S) || isKeyDown(KeyCode.DOWN);
+        long COMBO_WINDOW_MS = 250; // Cửa sổ đệm bấm nối tiếp combo
+
+        // 3. Kỹ năng Dash (Lướt né đòn): Phím [L]
         if (code == KeyCode.L) {
             player.triggerDash();
             return;
         }
 
-        // 4. Phím [J]: Kiểm tra cú pháp (number + J) để dùng đồ, hoặc thực hiện đòn đánh
+        // 4. Phím [J]: Kiểm tra cú pháp (number + J) để dùng đồ, hoặc thực hiện đòn đánh/combo
         if (code == KeyCode.J) {
             int heldNumberSlot = getCurrentlyHeldNumberSlot();
             int targetSlot = (heldNumberSlot >= 0) ? heldNumberSlot : (selectedSlotTimer > 0 ? selectedInventorySlot : -1);
@@ -124,38 +128,81 @@ public class InputManager {
                 selectedSlotTimer = 0.0;
                 return; // Đã dùng vật phẩm chỉ định, không tung đòn chém
             }
-            player.executeComboAttack(false, false, "J");
+            player.executeComboAttack(upHeld, downHeld, "J");
             return;
         }
 
-        // 5. Phím [K]: Ném xa (auto aim, sát thương nhỏ)
+        // 5. Phím [K]: Bắn Auto-Aim (khóa mục tiêu, tốc độ cao)
         if (code == KeyCode.K) {
             player.executeComboAttack(false, false, "K");
             return;
         }
 
-        // 6. Phím [U]: Sát thương diện rộng (hình tròn quanh nhân vật, bán kính 1/4 khung hình, làm chậm)
+        // 6. Phím [U]: Diện rộng hoặc Combo [U+W] (Vũ điệu trên không) / [U+S] (Sóng hình sin)
         if (code == KeyCode.U) {
-            player.executeComboAttack(false, false, "U");
+            player.executeComboAttack(upHeld, downHeld, "U");
             return;
         }
 
-        // 7. Phím [I]: Chưởng lực dài khoảng 2.5 người, tiêu hao 100% nội năng, sát thương lớn + làm choáng
+        // 7. Phím [I]: Chưởng lực hoặc Combo [I+W] (Địa trụ) / [I+S] (Tích phân mặt hút địch)
         if (code == KeyCode.I) {
-            player.executeComboAttack(false, false, "I");
+            player.executeComboAttack(upHeld, downHeld, "I");
             return;
         }
 
-        // 8. Phím Nhảy: W / UP / SPACE
-        if (code == KeyCode.W || code == KeyCode.UP || code == KeyCode.SPACE) {
+        // 8. Phím Nhảy W / UP (hoặc kích hoạt combo hướng lên nếu vừa bấm J/U/I trước đó):
+        if (code == KeyCode.W || code == KeyCode.UP) {
+            boolean jActive = (now - lastJPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
+            boolean uActive = (now - lastUPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
+            boolean iActive = (now - lastIPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
+
+            if (jActive) {
+                player.executeComboAttack(true, false, "J");
+                return;
+            } else if (uActive) {
+                player.executeComboAttack(true, false, "U");
+                return;
+            } else if (iActive) {
+                player.executeComboAttack(true, false, "I");
+                return;
+            } else {
+                player.triggerJump();
+                return;
+            }
+        } else if (code == KeyCode.SPACE) {
             player.triggerJump();
             return;
         }
 
-        // 9. Phím [S] / DOWN: ĐỠ ĐÒN (Khiên bao quanh 360 độ, bán kính 1 người)
+        // 9. Phím [S] / DOWN: ĐỠ ĐÒN hoặc kích hoạt combo hướng xuống nếu vừa bấm J/U/I trước đó:
         if (code == KeyCode.S || code == KeyCode.DOWN) {
-            player.setBlocking(true);
-            return;
+            boolean jActive = (now - lastJPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
+            boolean uActive = (now - lastUPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
+            boolean iActive = (now - lastIPressedTime < COMBO_WINDOW_MS)
+                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
+
+            if (jActive) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "J");
+                return;
+            } else if (uActive) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "U");
+                return;
+            } else if (iActive) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "I");
+                return;
+            } else {
+                // ĐỠ ĐÒN: Khiên bảo vệ 360 độ
+                player.setBlocking(true);
+                return;
+            }
         }
 
         // 7. Phím [T]: Thử đòn debug sát thương

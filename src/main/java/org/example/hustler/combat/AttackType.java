@@ -1,11 +1,23 @@
 package org.example.hustler.combat;
 
 /**
- * Định nghĩa các loại chiêu thức, đòn đánh và tổ hợp combo trong HUSTler.
- * <p>
- * CẬP NHẬT MỚI:
- * - Chiêu [U] (và combo [W+U], [S+U]) KHÔNG CẦN TIÊU TỐN NỘI NĂNG (sử dụng theo hồi chiêu và giúp sạc năng lượng).
- * - Chỉ duy nhất Siêu Chiêu Cuối [I] (Super Ultimate) mới yêu cầu tích lũy đủ 100% Thanh Năng Lượng.
+ * Định nghĩa các loại chiêu thức, đòn đánh và tổ hợp combo trong HUSTler:
+ * 1. Đòn cơ bản:
+ *    - J trên đất: Chuỗi 3 đòn liên hoàn, đòn thứ 3 là Finisher kết liễu gây sát thương vượt trội.
+ *    - J trên không: Đá xoáy 360 độ (AERIAL_SPIN_J).
+ *    - K: Bắn đạn Auto-Aim tự động khóa mục tiêu sống gần nhất, sát thương nhỏ.
+ *    - S: Khiên chắn 360 độ bán kính 1 người (64px), tự ngắt khi tấn công/lướt.
+ *    - L: Dash hồi chiêu linh hoạt, bất tử khi lướt.
+ *    - U: Diện rộng AoE bán kính 1/4 khung hình (180px), không tốn nội năng, làm chậm 50% trong 3s.
+ *    - I: Chưởng lực tầm 2.5 người (160px), tốn 100% nội năng, sát thương lớn + làm choáng 2s.
+ *
+ * 2. Tổ hợp Combo hoàn chỉnh:
+ *    - J + S: Đá thấp, quẹt chân, gây vừa sát thương (LOW_SWEEP_S_J).
+ *    - J + W: Đá cao hất tung, gây vừa sát thương (UPPERCUT_W_J).
+ *    - U + S: Phóng ra sóng hình sin bay xa, gây vừa sát thương (SINE_WAVE_S_U).
+ *    - U + W: Nhảy lên trời lơ lửng 3s đồng thời phóng tia nhỏ xuống mặt đất góc 45 độ (AIR_BARRAGE_W_U & AIR_DART_45).
+ *    - I + W (tiêu hao 50% MP): Tạo vật sát thương trồi từ dưới đất lên cách 2.5 người (GROUND_ERUPTION_W_I).
+ *    - I + S (tiêu hao 50% MP): Tạo tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch và hạn chế di chuyển (SURFACE_INTEGRAL_S_I).
  */
 public enum AttackType {
     // 1. Đòn đánh cơ bản trên mặt đất (Phím J): Chuỗi 3 đòn liên hoàn, đòn thứ 3 là đòn kết liễu cực mạnh
@@ -16,25 +28,34 @@ public enum AttackType {
     // 2. Đòn trên không (Phím J khi đang nhảy): Đá xoáy 360 độ 1 vòng
     AERIAL_SPIN_J("Đá xoáy trên không [J]", 26.0, 15.0, 280.0, -160.0, 96.0, 80.0, 0.25, 0.28),
 
-    // 3. Đòn ném xa (Phím K): Tự động khóa mục tiêu auto-aim, sát thương nhỏ, bay xa
-    RANGED_THROW_K("Phi tiêu tri thức [K]", 14.0, 8.0, 180.0, -60.0, 24.0, 24.0, 0.75, 0.30),
+    // 3. Đòn bắn xa (Phím K): Bắn đạn Auto-Aim tự động khóa mục tiêu, sát thương nhỏ, bay nhanh
+    RANGED_THROW_K("Bắn Auto-Aim [K]", 16.0, 8.0, 180.0, -60.0, 24.0, 24.0, 1.2, 0.28),
 
-    // 4. Chiêu thức diện rộng [U]: Hình tròn quanh nhân vật, bán kính 1/4 khung hình (~180px), không cần nội năng, gây sát thương nhỏ + làm chậm
-    ULTIMATE_U("Bão Khí Đóng Băng [U]", 28.0, 20.0, 200.0, -100.0, 360.0, 360.0, 0.40, 1.20),
+    // 4. Chiêu thức diện rộng [U]: Hình tròn quanh nhân vật, bán kính 1/4 khung hình (~180px), không cần nội năng, làm chậm 50%
+    ULTIMATE_U("Bão Khí Đóng Băng [U]", 28.0, 20.0, 200.0, -100.0, 360.0, 360.0, 0.40, 0.80),
 
-    // 5. Siêu Chiêu Cuối [I]: Tiêu hao 100% nội năng, chưởng lực dài khoảng 2.5 người (~160px), sát thương lớn + làm choáng
+    // 5. Siêu Chiêu Cuối [I]: Tiêu hao 100% nội năng, chưởng lực dài khoảng 2.5 người (~160px), sát thương lớn + làm choáng 2s
     SUPER_ULTIMATE_I("BÁCH KHOA TỐI THƯỢNG [I]", 160.0, 0.0, 750.0, -350.0, 160.0, 80.0, 0.65, 1.20),
 
-    // --- CÁC ĐÒN COMBO ĐỊNH HƯỚNG TẠM BỎ (LƯU TRỮ TƯƠNG THÍCH MÃ NGUỒN) ---
-    UPPERCUT_W_J("Chém hất tung [J+W] (Tạm hoãn)", 26.0, 15.0, 150.0, -480.0, 52.0, 64.0, 0.22, 0.32),
-    LOW_SWEEP_S_J("Chém quét chân [J+S] (Tạm hoãn)", 22.0, 14.0, 340.0, -80.0, 60.0, 26.0, 0.20, 0.28),
-    HEAVY_K("Đánh mạnh [K] (Tạm hoãn)", 38.0, 25.0, 420.0, -220.0, 64.0, 48.0, 0.28, 0.45),
-    AERIAL_SLAM_W_K("Bổ củi giáng đòn [K+W] (Tạm hoãn)", 48.0, 30.0, 300.0, 400.0, 70.0, 58.0, 0.30, 0.50),
-    GROUND_QUAKE_S_K("Địa chấn đập đất [K+S] (Tạm hoãn)", 45.0, 28.0, 460.0, -260.0, 80.0, 32.0, 0.32, 0.50),
-    HEAVEN_PILLAR_W_U("Thiên Trụ Khí [U+W] (Tạm hoãn)", 68.0, 24.0, 200.0, -580.0, 65.0, 130.0, 0.40, 0.95),
-    GROUND_WAVE_S_U("Hải Triều Địa Chấn [U+S] (Tạm hoãn)", 62.0, 22.0, 580.0, -160.0, 130.0, 38.0, 0.40, 0.95),
-    SUPER_AERIAL_W_I("THIÊN THẠCH TRI THỨC [I+W] (Tạm hoãn)", 180.0, 0.0, 400.0, -700.0, 180.0, 180.0, 0.70, 1.30),
-    SUPER_BARRIER_S_I("KẾT GIỚI ĐỒ ÁN [I+S] (Tạm hoãn)", 170.0, 0.0, 800.0, -300.0, 260.0, 80.0, 0.70, 1.30);
+    // --- CÁC TỔ HỢP COMBO THEO HƯỚNG BỔ SUNG ĐẦY ĐỦ ---
+    // J + S: Đá thấp, quẹt chân, gây vừa sát thương
+    LOW_SWEEP_S_J("Chém quét chân [J+S]", 25.0, 14.0, 340.0, -80.0, 64.0, 26.0, 0.22, 0.28),
+
+    // J + W: Đá cao hất tung, gây vừa sát thương
+    UPPERCUT_W_J("Đá cao hất tung [J+W]", 26.0, 15.0, 150.0, -480.0, 54.0, 68.0, 0.24, 0.30),
+
+    // U + S: Phóng ra sóng hình sin bay xa, gây vừa sát thương
+    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 1.50, 0.45),
+
+    // U + W: Nhảy lên trời lơ lửng trong 3s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ
+    AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 0.80, 1.0),
+    AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 140.0, 140.0, 18.0, 18.0, 0.85, 0.0),
+
+    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px)
+    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 0.80),
+
+    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển
+    SURFACE_INTEGRAL_S_I("Tích Phân Mặt Hút Địch [I+S]", 16.0, 0.0, 60.0, -40.0, 120.0, 120.0, 3.0, 1.20);
 
     private final String skillName;
     private final double damage;
@@ -98,15 +119,15 @@ public enum AttackType {
     }
 
     public boolean isSpecialSkillU() {
-        return this == ULTIMATE_U || this == HEAVEN_PILLAR_W_U || this == GROUND_WAVE_S_U;
+        return this == ULTIMATE_U || this == SINE_WAVE_S_U || this == AIR_BARRAGE_W_U;
     }
 
     public boolean isSuperUltimateI() {
-        return this == SUPER_ULTIMATE_I || this == SUPER_AERIAL_W_I || this == SUPER_BARRIER_S_I;
+        return this == SUPER_ULTIMATE_I || this == GROUND_ERUPTION_W_I || this == SURFACE_INTEGRAL_S_I;
     }
 
     public boolean isSlowEffect() {
-        return this == ULTIMATE_U;
+        return this == ULTIMATE_U || this == SURFACE_INTEGRAL_S_I;
     }
 
     public boolean isStunEffect() {
@@ -114,7 +135,31 @@ public enum AttackType {
     }
 
     public boolean isRanged() {
-        return this == RANGED_THROW_K;
+        return this == RANGED_THROW_K || this == SINE_WAVE_S_U || this == AIR_DART_45;
+    }
+
+    public boolean isSineWave() {
+        return this == SINE_WAVE_S_U;
+    }
+
+    public boolean isAirDart45() {
+        return this == AIR_DART_45;
+    }
+
+    public boolean isGroundEruption() {
+        return this == GROUND_ERUPTION_W_I;
+    }
+
+    public boolean isSurfaceIntegral() {
+        return this == SURFACE_INTEGRAL_S_I;
+    }
+
+    public boolean isLowSweep() {
+        return this == LOW_SWEEP_S_J;
+    }
+
+    public boolean isUppercut() {
+        return this == UPPERCUT_W_J;
     }
 
     public boolean isAerialSpin() {
@@ -126,6 +171,6 @@ public enum AttackType {
     }
 
     public boolean isAoE() {
-        return isSpecialSkillU() || isSuperUltimateI() || isAerialSpin() || this == GROUND_QUAKE_S_K;
+        return isSpecialSkillU() || isSuperUltimateI() || isAerialSpin() || isSurfaceIntegral() || isGroundEruption();
     }
 }

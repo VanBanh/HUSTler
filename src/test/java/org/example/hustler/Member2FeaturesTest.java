@@ -18,15 +18,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Bộ kiểm thử đơn vị cho toàn bộ các tính năng mới của Thành viên 2:
- * 1. Dash [L] hồi chiêu ngắn (0.35s), bất tử khi lướt và hủy trạng thái đỡ đòn.
- * 2. Đòn chém thường [J] trên mặt đất theo chuỗi 3 đòn liên hoàn (đòn thứ 3 là Finisher gây sát thương vượt trội).
- * 3. Đòn [J] trên không trung thi triển Đá xoáy 360 độ (AERIAL_SPIN_J).
- * 4. Kỹ năng ném xa [K] có cơ chế tự động ngắm mục tiêu gần nhất (Auto-Aim).
- * 5. Khiên chắn [S] bảo vệ 360 độ, và bị hủy ngay lập tức khi tung chiêu tấn công hoặc lướt.
- * 6. Kỹ năng diện rộng [U] không tốn nội năng, gây sát thương nhỏ và làm chậm 50% trong 3 giây.
- * 7. Tuyệt kỹ chưởng lực [I] tiêu hao 100% nội năng, tầm xa 2.5 người, gây sát thương khủng và làm choáng 2 giây.
- * 8. Các tổ hợp phím hướng tạm hoãn (W+J, S+J, W+U, S+U, W+I, S+I) không kích hoạt.
+ * Bộ kiểm thử đơn vị cho toàn bộ các tính năng hoàn chỉnh của Thành viên 2:
+ * 1. Dash [L] hồi chiêu 0.65s (có thời gian hồi rõ ràng), bất tử khi lướt và hủy đỡ đòn.
+ * 2. Đòn chém thường [J] 3 đòn liên hoàn (đòn thứ 3 là Finisher gây sát thương vượt trội).
+ * 3. Đòn [J] trên không thi triển Đá xoáy 360 độ (AERIAL_SPIN_J).
+ * 4. Kỹ năng bắn xa [K] có Auto-Aim khóa mục tiêu và bẻ lái Homing.
+ * 5. Khiên chắn [S] bảo vệ 360 độ và hủy đỡ đòn ngay lập tức khi tung chiêu tấn công.
+ * 6. Kỹ năng diện rộng [U] không tốn nội năng, làm chậm 50% trong 3 giây.
+ * 7. Tuyệt kỹ chưởng lực [I] tốn 100% nội năng, tầm xa 2.5 người, gây sát thương khủng và làm choáng 2 giây.
+ * 8. Các tổ hợp Combo hoàn chỉnh:
+ *    - J+S: Chém quét chân (LOW_SWEEP_S_J)
+ *    - J+W: Đá cao hất tung (UPPERCUT_W_J)
+ *    - U+S: Sóng hình sin (SINE_WAVE_S_U)
+ *    - U+W: Vũ điệu lơ lửng 3s và bắn tia 45 độ (AIR_BARRAGE_W_U & AIR_DART_45)
+ *    - I+W: Thạch trụ tri thức từ đất trồi lên cách 2.5 người, tốn 50% nội năng (GROUND_ERUPTION_W_I)
+ *    - I+S: Tích phân mặt tồn tại 3s hút nhẹ kẻ địch cách 2.5 người, tốn 50% nội năng (SURFACE_INTEGRAL_S_I)
  * 9. Hệ thống túi đồ cố định vị trí, tương tác NPC [E] và nhặt đồ rơi [E].
  */
 class Member2FeaturesTest {
@@ -43,7 +49,7 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Dash [L]: Hồi chiêu ngắn 0.35s, bất tử khi lướt và tự động hủy đỡ đòn")
+    @DisplayName("Kiểm tra Dash [L]: Hồi chiêu 0.65s, bất tử khi lướt và tự động hủy đỡ đòn")
     void testDashMechanic() {
         assertFalse(player.isDashing());
         player.setBlocking(true);
@@ -56,13 +62,17 @@ class Member2FeaturesTest {
         assertTrue(player.isInvincible(), "Nhân vật phải bất tử khi dash");
         assertEquals(Player.DASH_SPEED, player.getVx(), "Vận tốc lướt phải đạt chuẩn DASH_SPEED");
 
-        // Không được dash liên tục khi đang hồi chiêu ngắn 0.35s
+        // Không được dash liên tục khi đang hồi chiêu 0.65s
         boolean secondDash = player.triggerDash();
         assertFalse(secondDash, "Không thể dash liên tục khi chưa hết thời gian hồi chiêu");
 
-        // Sau 0.36s hồi chiêu xong -> dash được tiếp
-        player.update(0.36);
-        assertTrue(player.triggerDash(), "Sau 0.35s hồi chiêu phải dash lại được ngay");
+        // Sau 0.40s vẫn chưa hồi chiêu xong (0.40 < 0.65)
+        player.update(0.40);
+        assertFalse(player.triggerDash(), "Sau 0.40s chưa đủ 0.65s thì chưa được dash");
+
+        // Thêm 0.30s (tổng cộng 0.70s > 0.65s) -> hồi chiêu xong, dash được tiếp
+        player.update(0.30);
+        assertTrue(player.triggerDash(), "Sau khi đủ thời gian hồi chiêu phải dash lại được ngay");
     }
 
     @Test
@@ -80,7 +90,7 @@ class Member2FeaturesTest {
         assertTrue(dmg1 > 0, "Đòn 1 phải trúng đích");
 
         // Đòn 2: Nhát chém tiếp nối (NORMAL_J_2)
-        player.update(0.18); // Chờ hết hồi chiêu ngắn
+        player.update(0.18);
         dummyTarget.resetHealth();
         AttackHitbox hit2 = player.executeComboAttack(false, false, "J");
         assertNotNull(hit2);
@@ -121,25 +131,102 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Kỹ năng ném xa [K]: Có cơ chế tự động ngắm mục tiêu (Auto-Aim)")
+    @DisplayName("Kiểm tra Kỹ năng bắn xa [K]: Có cơ chế tự động ngắm mục tiêu (Auto-Aim) và Homing")
     void testRangedThrowAutoAim() {
         dummy.setX(400.0);
         dummy.setY(500.0);
         player.setNearestTarget(dummy);
 
-        AttackHitbox throwAttack = player.executeComboAttack(false, false, "K");
-        assertNotNull(throwAttack);
-        assertEquals(AttackType.RANGED_THROW_K, throwAttack.getType());
-        assertTrue(throwAttack.isProjectile(), "Đòn [K] phải là vật thể phóng (Projectile)");
-        assertTrue(throwAttack.getVx() > 0, "Vector vận tốc đạn phải hướng về phía mục tiêu bên phải");
+        AttackHitbox shootAttack = player.executeComboAttack(false, false, "K");
+        assertNotNull(shootAttack);
+        assertEquals(AttackType.RANGED_THROW_K, shootAttack.getType());
+        assertTrue(shootAttack.isProjectile(), "Đòn [K] phải là đạn bắn vật thể (Projectile)");
+        assertEquals(dummy, shootAttack.getHomingTarget(), "Đạn phải gắn mục tiêu homing");
+        assertTrue(shootAttack.getVx() > 0, "Vector vận tốc đạn phải hướng về phía mục tiêu bên phải");
 
-        // Đạn bay tới mục tiêu (vx = 650, khoảng cách ~280px cần ~0.45s)
-        throwAttack.update(0.45);
-        assertTrue(throwAttack.canHitTarget(dummy), "Đạn phải bay tới trúng mục tiêu");
+        // Đạn bay tới mục tiêu (vx = 750 px/s, khoảng cách ~280px cần ~0.40s)
+        shootAttack.update(0.40);
+        assertTrue(shootAttack.canHitTarget(dummy), "Đạn phải bay tới trúng mục tiêu");
 
         // Gây sát thương nhỏ
-        double damage = CombatManager.resolveAttack(throwAttack, dummy);
-        assertTrue(damage > 0 && damage < 35.0, "Đòn ném xa phải gây sát thương nhỏ");
+        double damage = CombatManager.resolveAttack(shootAttack, dummy);
+        assertTrue(damage > 0 && damage < 35.0, "Đòn bắn xa phải gây sát thương nhỏ");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Combo [J+S] Quẹt chân và [J+W] Đá cao hất tung")
+    void testCombosJSAndJW() {
+        // 1. Combo [J+S]: Quẹt chân đá thấp
+        AttackHitbox lowSweep = player.executeComboAttack(false, true, "J");
+        assertNotNull(lowSweep);
+        assertEquals(AttackType.LOW_SWEEP_S_J, lowSweep.getType());
+        assertTrue(lowSweep.getType().isLowSweep());
+
+        // 2. Combo [J+W]: Đá cao hất tung
+        player.update(0.35);
+        AttackHitbox uppercut = player.executeComboAttack(true, false, "J");
+        assertNotNull(uppercut);
+        assertEquals(AttackType.UPPERCUT_W_J, uppercut.getType());
+        assertTrue(uppercut.getType().isUppercut());
+        assertTrue(player.getVy() < 0, "Đá cao phải hất tung nhẹ người chơi lên");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Combo [U+S] Sóng hình sin và [U+W] Lơ lửng 3s bắn tia 45 độ")
+    void testCombosUSAndUW() {
+        // 1. Combo [U+S]: Sóng hình sin
+        AttackHitbox sineWave = player.executeComboAttack(false, true, "U");
+        assertNotNull(sineWave);
+        assertEquals(AttackType.SINE_WAVE_S_U, sineWave.getType());
+        assertTrue(sineWave.isSineWave());
+        assertTrue(sineWave.isProjectile());
+
+        // Cập nhật vị trí dao động sóng sin
+        double initialY = sineWave.getBounds().y();
+        sineWave.update(0.08);
+        assertNotEquals(initialY, sineWave.getBounds().y(), "Tọa độ Y của sóng sin phải dao động");
+
+        // 2. Combo [U+W]: Lơ lửng trên không trong 3s
+        player.update(0.50);
+        AttackHitbox barrage = player.executeComboAttack(true, false, "U");
+        assertNotNull(barrage);
+        assertEquals(AttackType.AIR_BARRAGE_W_U, barrage.getType());
+        assertTrue(player.getVy() < 0, "Kích hoạt phải bật nhảy vọt lên không");
+
+        // Trong 3 giây người chơi lơ lửng và phóng tia đạn 45 độ
+        player.update(0.25);
+        boolean hasDart = player.getActiveAttacks().stream()
+                .anyMatch(a -> a.getType() == AttackType.AIR_DART_45);
+        assertTrue(hasDart, "Phải định kỳ sản sinh tia đạn 45 độ bắn xuống mặt đất");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Combo [I+W] Thạch trụ tri thức và [I+S] Tích phân mặt hút địch (tiêu hao 50% MP)")
+    void testCombosIWAndIS() {
+        // Chưa đủ 50% năng lượng -> không dùng được combo [I+W] hay [I+S]
+        player.addEnergy(40.0);
+        assertNull(player.executeComboAttack(true, false, "I"), "Không được dùng [I+W] khi năng lượng < 50%");
+        assertNull(player.executeComboAttack(false, true, "I"), "Không được dùng [I+S] khi năng lượng < 50%");
+
+        // Sạc thêm để đạt 100% năng lượng
+        player.addEnergy(60.0);
+        assertEquals(100.0, player.getEnergy());
+
+        // 1. Dùng combo [I+W]: Địa trụ tri thức trồi lên từ sàn cách 2.5 người (~160px)
+        AttackHitbox eruption = player.executeComboAttack(true, false, "I");
+        assertNotNull(eruption);
+        assertEquals(AttackType.GROUND_ERUPTION_W_I, eruption.getType());
+        assertEquals(50.0, player.getEnergy(), "Dùng [I+W] chỉ tiêu hao 50% MP, còn lại 50%");
+        assertTrue(eruption.getType().isGroundEruption());
+
+        // 2. Dùng tiếp combo [I+S] với 50% MP còn lại: Tích phân mặt hút địch tồn tại 3s
+        player.update(0.85);
+        AttackHitbox vortex = player.executeComboAttack(false, true, "I");
+        assertNotNull(vortex);
+        assertEquals(AttackType.SURFACE_INTEGRAL_S_I, vortex.getType());
+        assertEquals(0.0, player.getEnergy(), "Dùng [I+S] tiêu hao nốt 50% MP về 0%");
+        assertTrue(vortex.getType().isSurfaceIntegral());
+        assertEquals(3.0, vortex.getRemainingDuration(), 0.001, "Tích phân mặt phải tồn tại trong 3 giây");
     }
 
     @Test
@@ -163,12 +250,10 @@ class Member2FeaturesTest {
     @Test
     @DisplayName("Kiểm tra Tuyệt kỹ Chưởng lực [I]: Cần 100% nội năng, tầm đánh 2.5 người, gây choáng 2 giây")
     void testSuperUltimateIRequiresEnergyAndStuns() {
-        // Chưa đủ 100% nội năng -> không dùng được
         player.addEnergy(80.0);
         AttackHitbox failedI = player.executeComboAttack(false, false, "I");
         assertNull(failedI, "Không được dùng [I] khi chưa đủ 100% nội năng");
 
-        // Đầy 100% nội năng
         player.addEnergy(20.0);
         assertEquals(100.0, player.getEnergy());
 
@@ -178,7 +263,6 @@ class Member2FeaturesTest {
         assertEquals(0.0, player.getEnergy(), "Nội năng phải tiêu hao toàn bộ về 0");
         assertTrue(successI.getType().isStunEffect());
 
-        // Đánh trúng Dummy
         double damage = CombatManager.resolveAttack(successI, dummy);
         assertTrue(damage >= 60.0, "Chưởng lực [I] phải gây sát thương cực lớn");
         assertTrue(dummy.isStunned(), "Bù nhìn luyện thi phải bị dính trạng thái CHOÁNG");
@@ -213,7 +297,6 @@ class Member2FeaturesTest {
 
         player.takeDamage(40.0, -200.0, -100.0);
 
-        // Công thức block: blockedIncoming = 40 * 0.25 = 10; effectiveDef = 5 * 1.5 = 7.5; damage = 10 - 7.5 = 2.5 HP
         double expectedHp = initialHp - 2.5;
         assertEquals(expectedHp, player.getHp(), 0.001, "Sát thương nhận vào phải được giảm 75% khi đỡ đòn");
         assertEquals(-40.0, player.getVx(), 0.001, "Lực đẩy lùi ngang phải giảm 80%");
@@ -249,25 +332,21 @@ class Member2FeaturesTest {
         ItemDropManager dropManager = new ItemDropManager();
         dropManager.spawnDrop(new BanhMiD3(player.getX(), player.getY()), player.getX(), player.getY());
 
-        // Không bấm [E] -> không nhặt
         dropManager.update(0.016, player, false);
         assertEquals(1, dropManager.getDroppedItems().size());
         assertEquals(0, inv.size());
 
-        // Bấm [E] -> nhặt vào ô 0
         dropManager.update(0.016, player, true);
         assertEquals(0, dropManager.getDroppedItems().size());
         assertEquals(1, inv.size());
         assertNotNull(inv.getItem(0));
 
-        // Thêm 2 món tiếp theo
         LonBoHuc boHuc = new LonBoHuc(0, 0);
         TheSinhVien theSV = new TheSinhVien(0, 0);
         inv.addItem(boHuc);
         inv.addItem(theSV);
         assertEquals(3, inv.size());
 
-        // Dùng món ở ô 0 (Bánh mì)
         inv.useItem(0, player);
         assertEquals(2, inv.size());
         assertNull(inv.getItem(0), "Ô 0 phải rỗng");

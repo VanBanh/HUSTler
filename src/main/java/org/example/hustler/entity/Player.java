@@ -33,7 +33,7 @@ public class Player extends Entity implements Combatable {
     public static final double INVINCIBILITY_DURATION = 0.6; // Thời gian bất tử khi trúng đòn (giây)
     public static final double DASH_SPEED = 740.0;           // Tốc độ lướt Dash (px/s)
     public static final double DASH_DURATION = 0.18;         // Thời gian lướt (giây)
-    public static final double DASH_COOLDOWN = 0.35;         // Hồi chiêu Dash ngắn, linh hoạt (0.35 giây)
+    public static final double DASH_COOLDOWN = 0.65;         // Hồi chiêu Dash được nâng lên 0.65s (vừa vặn, có nhịp hồi)
 
     // --- Trạng thái mặt đất & Hướng nhìn ---
     private boolean onGround;
@@ -113,6 +113,10 @@ public class Player extends Entity implements Combatable {
     // Chuỗi combo 3 đòn của phím J trên mặt đất
     private int normalComboStep = 0;
     private double normalComboResetTimer = 0.0;
+
+    // Trạng thái kỹ năng U+W: Bay lơ lửng 3s và bắn tia 45 độ xuống mặt đất
+    private double airBarrageTimer = 0.0;
+    private double airBarrageDartTimer = 0.0;
 
     // Mục tiêu tự động ngắm (Auto-Aim Target) cho đòn ném xa phím K
     private Combatable nearestTarget = null;
@@ -225,8 +229,28 @@ public class Player extends Entity implements Combatable {
             }
         }
 
+        // Cập nhật chiêu U+W: Lơ lửng trên không 3s và phóng tia 45 độ xuống mặt đất
+        if (airBarrageTimer > 0) {
+            airBarrageTimer -= deltaTime;
+            this.vy = 0.0;
+            this.onGround = false;
+
+            airBarrageDartTimer -= deltaTime;
+            if (airBarrageDartTimer <= 0) {
+                airBarrageDartTimer = 0.20;
+                double dartSpeed = 520.0;
+                double dartVx = (facingRight ? 1.0 : -1.0) * (dartSpeed * 0.7071);
+                double dartVy = dartSpeed * 0.7071; // 45 độ xuống đất
+                double dartX = x + (width / 2.0) - 8.0;
+                double dartY = y + (height / 2.0);
+                AttackHitbox dart = new AttackHitbox(AttackType.AIR_DART_45,
+                        new Hitbox(dartX, dartY, 18.0, 18.0), atk * 0.5, facingRight, dartVx, dartVy, true);
+                activeAttacks.add(dart);
+            }
+        }
+
         // 3. Trọng lực & Giới hạn tốc độ rơi
-        if (!onGround && dashTimer <= 0) {
+        if (!onGround && dashTimer <= 0 && airBarrageTimer <= 0) {
             vy += GRAVITY * deltaTime;
             if (vy > MAX_FALL_SPEED) {
                 vy = MAX_FALL_SPEED;
@@ -382,7 +406,22 @@ public class Player extends Entity implements Combatable {
         double projVy = 0.0;
 
         if ("J".equalsIgnoreCase(actionKey)) {
-            if (!onGround) {
+            if (upHeld) {
+                // J+W: đá cao, gây vừa sát thương
+                chosenType = AttackType.UPPERCUT_W_J;
+                attackW = 54.0;
+                attackH = 68.0;
+                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+                attackY = y - 16.0;
+                vy = -320.0; // Hất tung nhẹ nhân vật
+            } else if (downHeld) {
+                // J+S: đá thấp, quẹt chân, gây vừa sát thương
+                chosenType = AttackType.LOW_SWEEP_S_J;
+                attackW = 64.0;
+                attackH = 26.0;
+                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+                attackY = y + height - 26.0;
+            } else if (!onGround) {
                 // Trên không: J: đá xoáy 1 vòng 360 độ
                 chosenType = AttackType.AERIAL_SPIN_J;
                 attackW = 96.0;
@@ -408,14 +447,14 @@ public class Player extends Entity implements Combatable {
                 attackY = y + (height / 2.0) - (attackH / 2.0);
             }
         } else if ("K".equalsIgnoreCase(actionKey)) {
-            // K: Ném xa (auto-aim, sát thương nhỏ)
+            // K: Bắn Auto-Aim (khóa mục tiêu, tốc độ cao 750 px/s, đạn homing)
             chosenType = AttackType.RANGED_THROW_K;
             attackW = 24.0;
             attackH = 24.0;
             attackX = x + (width / 2.0) - 12.0;
             attackY = y + (height / 2.0) - 12.0;
 
-            double projSpeed = 650.0;
+            double projSpeed = 750.0;
             if (nearestTarget != null && nearestTarget.isAlive()) {
                 double targetCenterX = nearestTarget.getHitbox().x() + (nearestTarget.getHitbox().width() / 2.0);
                 double targetCenterY = nearestTarget.getHitbox().y() + (nearestTarget.getHitbox().height() / 2.0);
@@ -435,27 +474,79 @@ public class Player extends Entity implements Combatable {
                 projVy = 0.0;
             }
         } else if ("U".equalsIgnoreCase(actionKey)) {
-            // U: Sát thương diện rộng (hình tròn quanh nhân vật, bán kính 1/4 khung hình ~180px, làm chậm 50%)
-            chosenType = AttackType.ULTIMATE_U;
-            double radius = 180.0; // 1/4 chiều cao khung hình (720 / 4)
-            double diameter = radius * 2.0;
-            attackW = diameter;
-            attackH = diameter;
-            attackX = (x + width / 2.0) - radius;
-            attackY = (y + height / 2.0) - radius;
-        } else if ("I".equalsIgnoreCase(actionKey)) {
-            // I: (tiêu hao toàn bộ lượng nội năng): Chưởng lực 1 đoạn khoảng 2.5 thằng người (~160px), sát thương lớn + làm choáng
-            if (energy < 100.0) {
-                lastExecutedSkill = "Cần đủ 100% Năng lượng cho [I]!";
-                skillBannerTimer = 0.8;
-                return null;
+            if (upHeld) {
+                // U+W: nhảy lên trời trong 3s đồng thời phóng sát thương thành từng tia nhỏ xuống mặt đất theo góc 45 độ
+                chosenType = AttackType.AIR_BARRAGE_W_U;
+                vy = -480.0; // Bật nhảy vọt lên không trung
+                onGround = false;
+                airBarrageTimer = 3.0;
+                airBarrageDartTimer = 0.1;
+                attackW = 32.0;
+                attackH = 32.0;
+                attackX = x + (width / 2.0) - 16.0;
+                attackY = y + (height / 2.0) - 16.0;
+            } else if (downHeld) {
+                // U+S: phóng ra sóng hình sin, gây vừa sát thương
+                chosenType = AttackType.SINE_WAVE_S_U;
+                attackW = 48.0;
+                attackH = 48.0;
+                attackX = facingRight ? (x + width - 4.0) : (x - 44.0);
+                attackY = y + (height / 2.0) - 24.0;
+                projVx = (facingRight ? 1.0 : -1.0) * 520.0;
+                projVy = 0.0;
+            } else {
+                // U: Sát thương diện rộng (hình tròn quanh nhân vật, bán kính 1/4 khung hình ~180px, làm chậm 50%)
+                chosenType = AttackType.ULTIMATE_U;
+                double radius = 180.0;
+                double diameter = radius * 2.0;
+                attackW = diameter;
+                attackH = diameter;
+                attackX = (x + width / 2.0) - radius;
+                attackY = (y + height / 2.0) - radius;
             }
-            energy = 0.0;
-            chosenType = AttackType.SUPER_ULTIMATE_I;
-            attackW = 160.0; // Khoảng 2.5 thằng người (2.5 * 64 = 160px)
-            attackH = 80.0;
-            attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
-            attackY = y + (height / 2.0) - (attackH / 2.0);
+        } else if ("I".equalsIgnoreCase(actionKey)) {
+            if (upHeld) {
+                // I+W (tiêu hao 1 nửa lượng nội năng tổng): tạo ra vật gây sát thương từ dưới đất lên với khoảng cách tầm 2.5 thằng người
+                if (energy < 50.0) {
+                    lastExecutedSkill = "Cần ít nhất 50% Năng lượng cho [I+W]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy -= 50.0;
+                chosenType = AttackType.GROUND_ERUPTION_W_I;
+                attackW = 64.0;
+                attackH = 140.0;
+                double reach = 160.0; // Khoảng 2.5 thân người
+                attackX = facingRight ? (x + reach) : (x - reach - attackW);
+                attackY = y + height - attackH;
+            } else if (downHeld) {
+                // I+S (tiêu hao 1 nửa lượng nội năng tổng): tạo ra tích phân mặt tồn tại 3s cách nhân vật 1 khoảng 2.5 thằng người, hút nhẹ kẻ địch
+                if (energy < 50.0) {
+                    lastExecutedSkill = "Cần ít nhất 50% Năng lượng cho [I+S]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy -= 50.0;
+                chosenType = AttackType.SURFACE_INTEGRAL_S_I;
+                attackW = 120.0;
+                attackH = 120.0;
+                double reach = 160.0;
+                attackX = facingRight ? (x + reach) : (x - reach - attackW);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
+            } else {
+                // I (tiêu hao toàn bộ lượng nội năng): Chưởng lực 1 đoạn khoảng 2.5 thằng người (~160px), sát thương lớn + làm choáng
+                if (energy < 100.0) {
+                    lastExecutedSkill = "Cần đủ 100% Năng lượng cho [I]!";
+                    skillBannerTimer = 0.8;
+                    return null;
+                }
+                energy = 0.0;
+                chosenType = AttackType.SUPER_ULTIMATE_I;
+                attackW = 160.0;
+                attackH = 80.0;
+                attackX = facingRight ? (x + width - 6.0) : (x - attackW + 6.0);
+                attackY = y + (height / 2.0) - (attackH / 2.0);
+            }
         }
 
         if (chosenType == null) {
@@ -465,9 +556,14 @@ public class Player extends Entity implements Combatable {
         attackCooldownTimer = chosenType.getCooldown();
         lastExecutedSkill = chosenType.getSkillName();
         skillBannerTimer = 0.85;
+        lastBaseActionKey = actionKey;
+        comboBranchTimer = 0.25;
 
         if (chosenType.isRanged()) {
             currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight, projVx, projVy, true);
+            if (chosenType == AttackType.RANGED_THROW_K && nearestTarget != null && nearestTarget.isAlive()) {
+                currentAttack.setHomingTarget(nearestTarget);
+            }
         } else {
             currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
         }
@@ -476,7 +572,8 @@ public class Player extends Entity implements Combatable {
     }
 
     public boolean canBranchCombo() {
-        return false; // Các combo định hướng [W/S] tạm thời hoãn theo yêu cầu
+        return (comboBranchTimer > 0 || (currentAttack != null && currentAttack.isActive()))
+                && lastBaseActionKey != null && !lastBaseActionKey.isEmpty();
     }
 
     public String getLastBaseActionKey() {

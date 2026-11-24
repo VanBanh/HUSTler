@@ -198,9 +198,29 @@ public class GameEngine {
         // 3. Cập nhật Đồ thị phòng & Kiểm tra chuyển cảnh ranh giới (Screen-to-Screen)
         worldGraph.update(deltaTime, player, this);
 
-        // 4. Phân giải va chạm chiến đấu (Combat Resolution) giữa tất cả đòn đánh (kể cả đạn bay [K]) và quái
+        // 4. Phân giải va chạm chiến đấu (Combat Resolution) & Hiệu ứng hút của Tích phân mặt [I+S]
         for (AttackHitbox attack : player.getActiveAttacks()) {
             if (attack != null && attack.isActive()) {
+                // Hiệu ứng hút nhẹ của Tích phân mặt [I+S]: Kéo đối thủ về tâm trong bán kính 180px và làm chậm
+                if (attack.getType().isSurfaceIntegral()) {
+                    double vortexCenterX = attack.getBounds().x() + attack.getBounds().width() / 2.0;
+                    double vortexCenterY = attack.getBounds().y() + attack.getBounds().height() / 2.0;
+                    for (Entity entity : currentRoom.getEntities()) {
+                        if (entity instanceof Combatable target && target.isAlive() && target != player) {
+                            double targetCenterX = entity.getX() + entity.getWidth() / 2.0;
+                            double targetCenterY = entity.getY() + entity.getHeight() / 2.0;
+                            double dx = vortexCenterX - targetCenterX;
+                            double dy = vortexCenterY - targetCenterY;
+                            double dist = Math.hypot(dx, dy);
+                            if (dist > 5.0 && dist < 180.0) {
+                                double pullSpeed = 95.0 * deltaTime;
+                                entity.setX(entity.getX() + (dx / dist) * pullSpeed);
+                                target.applySlow(0.4, 0.4); // Hạn chế di chuyển
+                            }
+                        }
+                    }
+                }
+
                 for (Entity entity : currentRoom.getEntities()) {
                     if (entity instanceof Combatable target && target.isAlive() && target != player) {
                         if (attack.canHitTarget(target)) {
