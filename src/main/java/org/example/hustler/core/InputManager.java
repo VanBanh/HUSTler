@@ -140,33 +140,40 @@ public class InputManager {
 
         // 6. Phím [U]: Diện rộng hoặc Combo [U+W] (Vũ điệu trên không) / [U+S] (Sóng hình sin)
         if (code == KeyCode.U) {
-            player.executeComboAttack(upHeld, downHeld, "U");
+            if (downHeld) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "U");
+            } else if (upHeld) {
+                player.executeComboAttack(true, false, "U");
+            } else {
+                player.executeComboAttack(false, false, "U");
+            }
             return;
         }
 
         // 7. Phím [I]: Chưởng lực hoặc Combo [I+W] (Địa trụ) / [I+S] (Tích phân mặt hút địch)
         if (code == KeyCode.I) {
-            player.executeComboAttack(upHeld, downHeld, "I");
+            if (downHeld) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "I");
+            } else if (upHeld) {
+                player.executeComboAttack(true, false, "I");
+            } else {
+                player.executeComboAttack(false, false, "I");
+            }
             return;
         }
 
-        // 8. Phím Nhảy W / UP (hoặc kích hoạt combo hướng lên nếu vừa bấm J/U/I trước đó):
+        // 8. Phím Nhảy W / UP: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, I, J); nếu không thì chỉ nhảy bình thường
         if (code == KeyCode.W || code == KeyCode.UP) {
-            boolean jActive = (now - lastJPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean uActive = (now - lastUPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = (now - lastIPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
-
-            if (jActive) {
-                player.executeComboAttack(true, false, "J");
-                return;
-            } else if (uActive) {
+            if (isKeyDown(KeyCode.U)) {
                 player.executeComboAttack(true, false, "U");
                 return;
-            } else if (iActive) {
+            } else if (isKeyDown(KeyCode.I)) {
                 player.executeComboAttack(true, false, "I");
+                return;
+            } else if (isKeyDown(KeyCode.J)) {
+                player.executeComboAttack(true, false, "J");
                 return;
             } else {
                 player.triggerJump();
@@ -177,29 +184,22 @@ public class InputManager {
             return;
         }
 
-        // 9. Phím [S] / DOWN: ĐỠ ĐÒN hoặc kích hoạt combo hướng xuống nếu vừa bấm J/U/I trước đó:
+        // 9. Phím [S] / DOWN: Chỉ kích hoạt combo khi ĐANG GIỮ phím kỹ năng (U, I, J); nếu bấm S đơn thuần thì TUYỆT ĐỐI CHỈ ĐỠ ĐÒN
         if (code == KeyCode.S || code == KeyCode.DOWN) {
-            boolean jActive = (now - lastJPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "J".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean uActive = (now - lastUPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "U".equalsIgnoreCase(player.getLastBaseActionKey()));
-            boolean iActive = (now - lastIPressedTime < COMBO_WINDOW_MS)
-                    || (player.canBranchCombo() && "I".equalsIgnoreCase(player.getLastBaseActionKey()));
-
-            if (jActive) {
-                player.setBlocking(false);
-                player.executeComboAttack(false, true, "J");
-                return;
-            } else if (uActive) {
+            if (isKeyDown(KeyCode.U)) {
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "U");
                 return;
-            } else if (iActive) {
+            } else if (isKeyDown(KeyCode.I)) {
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "I");
                 return;
+            } else if (isKeyDown(KeyCode.J)) {
+                player.setBlocking(false);
+                player.executeComboAttack(false, true, "J");
+                return;
             } else {
-                // ĐỠ ĐÒN: Khiên bảo vệ 360 độ
+                // ĐỠ ĐÒN THUẦN TÚY: Khiên bảo vệ 360 độ
                 player.setBlocking(true);
                 return;
             }

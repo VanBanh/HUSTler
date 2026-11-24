@@ -172,44 +172,58 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Combo [U+S] Sóng hình sin và [U+W] Lơ lửng 3s bắn tia 45 độ")
+    @DisplayName("Kiểm tra Combo [U+S] Sóng hình sin và [U+W] Lơ lửng 1.5s bắn tia 45 độ, khóa vị trí và đáp đất ban đầu")
     void testCombosUSAndUW() {
-        // 1. Combo [U+S]: Sóng hình sin
+        player.setOnGround(true, 560.0);
+        double startX = player.getX();
+
+        // 1. Combo [U+S]: Sóng hình sin tốc độ cao (760 px/s)
         AttackHitbox sineWave = player.executeComboAttack(false, true, "U");
         assertNotNull(sineWave);
         assertEquals(AttackType.SINE_WAVE_S_U, sineWave.getType());
         assertTrue(sineWave.isSineWave());
         assertTrue(sineWave.isProjectile());
+        assertEquals(760.0, Math.abs(sineWave.getVx()), 0.001, "Tốc độ sóng hình sin phải đạt 760 px/s");
 
         // Cập nhật vị trí dao động sóng sin
         double initialY = sineWave.getBounds().y();
         sineWave.update(0.08);
         assertNotEquals(initialY, sineWave.getBounds().y(), "Tọa độ Y của sóng sin phải dao động");
 
-        // 2. Combo [U+W]: Lơ lửng trên không trong 3s
-        player.update(0.50);
+        // 2. Combo [U+W]: Lơ lửng trên không trong 1.5s, không thể di chuyển hay đổi hướng
+        player.update(0.70); // Chờ hết hồi chiêu 0.65s
         AttackHitbox barrage = player.executeComboAttack(true, false, "U");
         assertNotNull(barrage);
         assertEquals(AttackType.AIR_BARRAGE_W_U, barrage.getType());
-        assertTrue(player.getVy() < 0, "Kích hoạt phải bật nhảy vọt lên không");
+        assertFalse(player.isOnGround(), "Khi kích hoạt U+W người chơi phải ở trên không");
 
-        // Trong 3 giây người chơi lơ lửng và phóng tia đạn 45 độ
-        player.update(0.25);
+        // Trong thời gian lơ lửng, thử di chuyển ngang bằng phím A/D -> phải bị khóa không di chuyển
+        player.moveHorizontal(1.0);
+        player.update(0.20);
+        assertEquals(startX, player.getX(), 0.001, "Tọa độ X phải bị khóa cố định trong lúc thi triển U+W");
+
         boolean hasDart = player.getActiveAttacks().stream()
                 .anyMatch(a -> a.getType() == AttackType.AIR_DART_45);
         assertTrue(hasDart, "Phải định kỳ sản sinh tia đạn 45 độ bắn xuống mặt đất");
+
+        // Sau khi trôi qua hết 1.5s (0.2s + 1.35s = 1.55s > 1.5s) -> người chơi phải đáp đất chuẩn xác tại đúng vị trí ban đầu
+        player.update(1.35);
+        assertTrue(player.isOnGround(), "Sau 1.5s người chơi phải tự động đáp đất");
+        assertEquals(startX, player.getX(), 0.001, "Người chơi phải đáp đất chuẩn xác tại đúng tọa độ X ban đầu");
+        assertEquals(560.0 - player.getHeight(), player.getY(), 0.001, "Người chơi phải đáp đất tại mặt sàn");
     }
 
     @Test
     @DisplayName("Kiểm tra Combo [I+W] Thạch trụ tri thức và [I+S] Tích phân mặt hút địch (tiêu hao 50% MP)")
     void testCombosIWAndIS() {
-        // Chưa đủ 50% năng lượng -> không dùng được combo [I+W] hay [I+S]
-        player.addEnergy(40.0);
+        player.setOnGround(true, 560.0);
+        // Player khởi tạo với 100% năng lượng, giảm xuống 40 để test điều kiện thiếu năng lượng
+        player.setEnergy(40.0);
         assertNull(player.executeComboAttack(true, false, "I"), "Không được dùng [I+W] khi năng lượng < 50%");
         assertNull(player.executeComboAttack(false, true, "I"), "Không được dùng [I+S] khi năng lượng < 50%");
 
-        // Sạc thêm để đạt 100% năng lượng
-        player.addEnergy(60.0);
+        // Sạc lại 100% năng lượng
+        player.setEnergy(100.0);
         assertEquals(100.0, player.getEnergy());
 
         // 1. Dùng combo [I+W]: Địa trụ tri thức trồi lên từ sàn cách 2.5 người (~160px)
@@ -218,9 +232,11 @@ class Member2FeaturesTest {
         assertEquals(AttackType.GROUND_ERUPTION_W_I, eruption.getType());
         assertEquals(50.0, player.getEnergy(), "Dùng [I+W] chỉ tiêu hao 50% MP, còn lại 50%");
         assertTrue(eruption.getType().isGroundEruption());
+        // Địa trụ phải được neo từ mặt sàn (560 - eruptionHeight)
+        assertEquals(560.0 - eruption.getBounds().height(), eruption.getBounds().y(), 0.001, "Địa trụ phải trồi từ mặt sàn phòng lên");
 
         // 2. Dùng tiếp combo [I+S] với 50% MP còn lại: Tích phân mặt hút địch tồn tại 3s
-        player.update(0.85);
+        player.update(0.90); // Chờ hết hồi chiêu 0.85s của I+W
         AttackHitbox vortex = player.executeComboAttack(false, true, "I");
         assertNotNull(vortex);
         assertEquals(AttackType.SURFACE_INTEGRAL_S_I, vortex.getType());
@@ -232,7 +248,8 @@ class Member2FeaturesTest {
     @Test
     @DisplayName("Kiểm tra Chiêu diện rộng [U]: Không tốn nội năng, làm chậm mục tiêu 50% trong 3 giây")
     void testSpecialSkillUAppliesSlowWithoutEnergy() {
-        assertEquals(0.0, player.getEnergy(), "Năng lượng ban đầu bằng 0%");
+        player.setEnergy(0.0); // Đặt về 0% để kiểm chứng không tiêu hao năng lượng
+        assertEquals(0.0, player.getEnergy(), "Năng lượng kiểm thử bằng 0%");
 
         AttackHitbox skillU = player.executeComboAttack(false, false, "U");
         assertNotNull(skillU, "Chiêu [U] phải dùng được khi 0% năng lượng");
@@ -250,11 +267,11 @@ class Member2FeaturesTest {
     @Test
     @DisplayName("Kiểm tra Tuyệt kỹ Chưởng lực [I]: Cần 100% nội năng, tầm đánh 2.5 người, gây choáng 2 giây")
     void testSuperUltimateIRequiresEnergyAndStuns() {
-        player.addEnergy(80.0);
+        player.setEnergy(80.0);
         AttackHitbox failedI = player.executeComboAttack(false, false, "I");
         assertNull(failedI, "Không được dùng [I] khi chưa đủ 100% nội năng");
 
-        player.addEnergy(20.0);
+        player.setEnergy(100.0);
         assertEquals(100.0, player.getEnergy());
 
         AttackHitbox successI = player.executeComboAttack(false, false, "I");
@@ -289,6 +306,7 @@ class Member2FeaturesTest {
     @Test
     @DisplayName("Kiểm tra Cơ chế Đỡ đòn [S]: Giảm 75% sát thương và 80% knockback")
     void testBlockMechanicDamageReductionAndKnockback() {
+        player.setEnergy(0.0); // Reset energy về 0 để kiểm tra sạc năng lượng khi đỡ đòn
         player.setBlocking(true);
         assertTrue(player.isBlocking());
 

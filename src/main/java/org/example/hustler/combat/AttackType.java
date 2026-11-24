@@ -31,11 +31,11 @@ public enum AttackType {
     // 3. Đòn bắn xa (Phím K): Bắn đạn Auto-Aim tự động khóa mục tiêu, sát thương nhỏ, bay nhanh
     RANGED_THROW_K("Bắn Auto-Aim [K]", 16.0, 8.0, 180.0, -60.0, 24.0, 24.0, 1.2, 0.28),
 
-    // 4. Chiêu thức diện rộng [U]: Hình tròn quanh nhân vật, bán kính 1/4 khung hình (~180px), không cần nội năng, làm chậm 50%
-    ULTIMATE_U("Bão Khí Đóng Băng [U]", 28.0, 20.0, 200.0, -100.0, 360.0, 360.0, 0.40, 0.80),
+    // 4. Chiêu thức diện rộng [U]: Hình tròn quanh nhân vật, bán kính 1/4 khung hình (~180px), không cần nội năng, làm chậm 50%, hồi chiêu ngắn 0.65s
+    ULTIMATE_U("Bão Khí Đóng Băng [U]", 28.0, 20.0, 200.0, -100.0, 360.0, 360.0, 0.40, 0.65),
 
-    // 5. Siêu Chiêu Cuối [I]: Tiêu hao 100% nội năng, chưởng lực dài khoảng 2.5 người (~160px), sát thương lớn + làm choáng 2s
-    SUPER_ULTIMATE_I("BÁCH KHOA TỐI THƯỢNG [I]", 160.0, 0.0, 750.0, -350.0, 160.0, 80.0, 0.65, 1.20),
+    // 5. Siêu Chiêu Cuối [I]: Tiêu hao 100% nội năng, chưởng lực dài khoảng 2.5 người (~160px), sát thương lớn + làm choáng 2s, hồi chiêu 1.0s
+    SUPER_ULTIMATE_I("BÁCH KHOA TỐI THƯỢNG [I]", 160.0, 0.0, 750.0, -350.0, 160.0, 80.0, 0.65, 1.00),
 
     // --- CÁC TỔ HỢP COMBO THEO HƯỚNG BỔ SUNG ĐẦY ĐỦ ---
     // J + S: Đá thấp, quẹt chân, gây vừa sát thương
@@ -44,17 +44,17 @@ public enum AttackType {
     // J + W: Đá cao hất tung, gây vừa sát thương
     UPPERCUT_W_J("Đá cao hất tung [J+W]", 26.0, 15.0, 150.0, -480.0, 54.0, 68.0, 0.24, 0.30),
 
-    // U + S: Phóng ra sóng hình sin bay xa, gây vừa sát thương
-    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 1.50, 0.45),
+    // U + S: Phóng ra sóng hình sin bay xa tốc độ cao, gây vừa sát thương, khoảng nghỉ ngắn 0.65s
+    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 1.50, 0.65),
 
-    // U + W: Nhảy lên trời lơ lửng trong 3s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ
-    AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 0.80, 1.0),
+    // U + W: Nhảy lên trời lơ lửng trong 1.5s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ, khoảng nghỉ 0.65s
+    AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 1.50, 0.65),
     AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 140.0, 140.0, 18.0, 18.0, 0.85, 0.0),
 
-    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px)
-    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 0.80),
+    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px), hồi chiêu 0.85s
+    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 0.85),
 
-    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển
+    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển, hồi chiêu 1.20s
     SURFACE_INTEGRAL_S_I("Tích Phân Mặt Hút Địch [I+S]", 16.0, 0.0, 60.0, -40.0, 120.0, 120.0, 3.0, 1.20);
 
     private final String skillName;
