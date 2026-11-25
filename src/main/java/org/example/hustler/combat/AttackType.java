@@ -38,18 +38,18 @@ public enum AttackType {
     SUPER_ULTIMATE_I("BÁCH KHOA TỐI THƯỢNG [I]", 160.0, 0.0, 750.0, -350.0, 160.0, 80.0, 0.65, 0.65),
 
     // --- CÁC TỔ HỢP COMBO THEO HƯỚNG BỔ SUNG ĐẦY ĐỦ ---
-    // U + S: Phóng ra sóng hình sin bay xa, tầm bay dài hơn K một chút (activeDuration = 0.75s ~570px), khoảng nghỉ ngắn 0.65s
-    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 0.75, 0.65),
+    // U + S: Phóng ra sóng hình sin bay xa, tầm bay dài hơn K một chút (activeDuration = 0.75s ~570px), hồi chiêu 1.80s chống spam
+    SINE_WAVE_S_U("Sóng hình sin [U+S]", 32.0, 18.0, 320.0, -120.0, 48.0, 48.0, 0.75, 1.80),
 
-    // U + W: Nhảy lên trời lơ lửng trong 1.5s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ, khoảng nghỉ 0.65s
-    AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 1.50, 0.65),
-    AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 140.0, 140.0, 18.0, 18.0, 0.85, 0.0),
+    // U + W: Nhảy lên trời lơ lửng trong 1.5s đồng thời phóng tia nhỏ xuống mặt đất theo góc 45 độ, hồi chiêu 3.00s chống spam
+    AIR_BARRAGE_W_U("Thiên Thư Giáng Lâm [U+W]", 20.0, 10.0, 180.0, 180.0, 24.0, 24.0, 1.50, 3.00),
+    AIR_DART_45("Tia năng lượng 45°", 14.0, 4.0, 0.0, 0.0, 18.0, 18.0, 0.85, 0.0),
 
-    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px), khoảng nghỉ ngắn 0.65s
-    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 0.65),
+    // I + W (tiêu hao 1/2 nội năng = 50%): Tạo ra vật gây sát thương từ dưới đất lên cách 2.5 người (~160px), hồi chiêu 1.10s
+    GROUND_ERUPTION_W_I("Thạch Trụ Tri Thức [I+W]", 95.0, 0.0, 220.0, -560.0, 64.0, 140.0, 0.70, 1.10),
 
-    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển, khoảng nghỉ ngắn 0.65s
-    SURFACE_INTEGRAL_S_I("Tích Phân Mặt Hút Địch [I+S]", 16.0, 0.0, 60.0, -40.0, 120.0, 120.0, 3.0, 0.65);
+    // I + S (tiêu hao 1/2 nội năng = 50%): Tạo ra tích phân mặt tồn tại 3s cách 2.5 người, hút nhẹ kẻ địch khiến hạn chế di chuyển, hồi chiêu 2.50s
+    SURFACE_INTEGRAL_S_I("Tích Phân Mặt Hút Địch [I+S]", 16.0, 0.0, 60.0, -40.0, 120.0, 120.0, 3.0, 2.50);
 
     private final String skillName;
     private final double damage;

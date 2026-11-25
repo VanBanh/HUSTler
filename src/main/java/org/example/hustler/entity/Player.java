@@ -416,16 +416,13 @@ public class Player extends Entity implements Combatable {
             this.blocking = false;
         }
 
-        // Cho phép nâng cấp/biến chuyển combo nối tiếp (ví dụ vừa bấm U rồi bấm W/S liền kề)
-        boolean isComboMorph = (upHeld || downHeld) && comboBranchTimer > 0
-                && actionKey != null && actionKey.equalsIgnoreCase(lastBaseActionKey);
-
-        if (attackCooldownTimer > 0 && !isComboMorph) {
+        if (attackCooldownTimer > 0) {
             return null;
         }
 
-        // Nếu là biến chuyển combo (morph), hủy đòn đánh cơ bản vừa tạo trước đó
-        if (isComboMorph && currentAttack != null && currentAttack.isActive()) {
+        // Nếu có đòn U cơ bản đang tồn tại thì hủy trước khi kích hoạt tổ hợp
+        if ((upHeld || downHeld) && currentAttack != null && currentAttack.isActive()
+                && currentAttack.getType() == AttackType.ULTIMATE_U) {
             currentAttack.deactivate();
             activeAttacks.remove(currentAttack);
             currentAttack = null;

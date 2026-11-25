@@ -37,16 +37,44 @@ public class InputManager {
     private long lastKPressedTime = 0;
     private long lastIPressedTime = 0;
 
+    // Cờ báo hiệu đang chờ phím hướng W hoặc S sau khi bấm U (chờ tối đa 220ms)
+    private double pendingUTimer = 0.0;
+    private double pendingITimer = 0.0;
+
     /**
-     * Cập nhật bộ đếm thời gian chọn ô kho đồ theo từng khung hình (delta-time).
+     * Cập nhật bộ đếm thời gian chọn ô kho đồ và xả đòn U/I cơ bản nếu không bấm W/S theo từng khung hình (delta-time).
      */
-    public void update(double deltaTime) {
+    public void update(double deltaTime, GameEngine engine) {
         if (selectedSlotTimer > 0) {
             selectedSlotTimer -= deltaTime;
             if (selectedSlotTimer <= 0) {
                 selectedInventorySlot = -1;
             }
         }
+
+        if (pendingUTimer > 0) {
+            pendingUTimer -= deltaTime;
+            if (pendingUTimer <= 0) {
+                // Người chơi bấm U đơn lẻ mà KHÔNG bấm tiếp W hay S -> xả đòn U bão khí diện rộng bình thường
+                if (engine != null && engine.getPlayer() != null) {
+                    engine.getPlayer().executeComboAttack(false, false, "U");
+                }
+            }
+        }
+
+        if (pendingITimer > 0) {
+            pendingITimer -= deltaTime;
+            if (pendingITimer <= 0) {
+                // Người chơi bấm I đơn lẻ mà KHÔNG bấm tiếp W hay S -> xả đòn I chưởng lực tối thượng
+                if (engine != null && engine.getPlayer() != null) {
+                    engine.getPlayer().executeComboAttack(false, false, "I");
+                }
+            }
+        }
+    }
+
+    public void update(double deltaTime) {
+        update(deltaTime, null);
     }
 
     public int getSelectedInventorySlot() {
@@ -69,7 +97,11 @@ public class InputManager {
      * Xử lý sự kiện khi một phím được nhấn xuống.
      */
     public void handleKeyPressed(KeyCode code, GameEngine engine) {
-        activeKeys.add(code);
+        // Edge-detection: activeKeys.add() trả về false nếu phím đã có trong set (key repeat của OS).
+        // Chỉ xử lý chiêu thức DUY NHẤT 1 LẦN mỗi lần nhấn — phải nhả rồi bấm lại mới kích hoạt được lần 2.
+        if (!activeKeys.add(code)) {
+            return; // Key repeat — bỏ qua hoàn toàn
+        }
         long now = System.currentTimeMillis();
 
         Player player = engine.getPlayer();
@@ -138,47 +170,53 @@ public class InputManager {
             return;
         }
 
-        // 6. Phím [U]: Thi triển chiêu U diện rộng hoặc chuẩn bị nối sang combo U+W / U+S
+        // 6. Phím [U]: Thi triển chiêu U diện rộng hoặc đệm chờ bấm W/S liền kề để ra combo U+W / U+S mà KHÔNG hiện vòng tròn U trước
         if (code == KeyCode.U) {
             lastUPressedTime = now;
             // Nếu đang giữ sẵn phím W hoặc S thì kích hoạt ngay tổ hợp
             if (downHeld) {
+                pendingUTimer = 0.0;
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "U");
             } else if (upHeld) {
+                pendingUTimer = 0.0;
                 player.executeComboAttack(true, false, "U");
             } else {
-                player.executeComboAttack(false, false, "U");
+                // Đệm chờ 0.22s: Nếu người chơi bấm W hoặc S liền kề sau U, sẽ kích hoạt thẳng U+W/U+S mà không bao giờ hiện vòng tròn U trước!
+                pendingUTimer = 0.22;
             }
             return;
         }
 
-        // 7. Phím [I]: Thi triển chiêu I chưởng lực hoặc chuẩn bị nối sang combo I+W / I+S
+        // 7. Phím [I]: Thi triển chiêu I chưởng lực hoặc đệm chờ bấm W/S liền kề để ra combo I+W / I+S mà KHÔNG hiện chưởng I trước
         if (code == KeyCode.I) {
             lastIPressedTime = now;
             // Nếu đang giữ sẵn phím W hoặc S thì kích hoạt ngay tổ hợp
             if (downHeld) {
+                pendingITimer = 0.0;
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "I");
             } else if (upHeld) {
+                pendingITimer = 0.0;
                 player.executeComboAttack(true, false, "I");
             } else {
-                player.executeComboAttack(false, false, "I");
+                // Đệm chờ 0.22s: Nếu người chơi bấm W hoặc S liền kề sau I, sẽ kích hoạt thẳng I+W/I+S mà không xả 100% nội năng của I trước!
+                pendingITimer = 0.22;
             }
             return;
         }
 
         // 8. Phím Nhảy W / UP: Hỗ trợ BẤM U/I TRƯỚC RỒI BẤM LIỀN KỀ W ĐỂ RA COMBO [U+W] / [I+W] DỄ DÀNG!
         if (code == KeyCode.W || code == KeyCode.UP) {
-            boolean recentU = (now - lastUPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.U);
-            boolean recentI = (now - lastIPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.I);
+            boolean recentU = (pendingUTimer > 0) || (now - lastUPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.U);
+            boolean recentI = (pendingITimer > 0) || (now - lastIPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.I);
 
             if (recentU) {
-                // Đã bấm U trước -> bấm W ngay sau đó -> KÍCH HOẠT COMBO [U+W] mà không bị nhảy lên trời!
+                pendingUTimer = 0.0; // Hủy đệm U đơn lẻ, kích hoạt thẳng U+W không hiện chiêu U trước!
                 player.executeComboAttack(true, false, "U");
                 return;
             } else if (recentI) {
-                // Đã bấm I trước -> bấm W ngay sau đó -> KÍCH HOẠT COMBO [I+W] địa trụ!
+                pendingITimer = 0.0; // Hủy đệm I đơn lẻ, kích hoạt thẳng I+W không hiện chưởng I trước!
                 player.executeComboAttack(true, false, "I");
                 return;
             } else {
@@ -192,16 +230,16 @@ public class InputManager {
 
         // 9. Phím [S] / DOWN: Hỗ trợ BẤM U/I TRƯỚC RỒI BẤM LIỀN KỀ S ĐỂ RA COMBO [U+S] / [I+S] DỄ DÀNG!
         if (code == KeyCode.S || code == KeyCode.DOWN) {
-            boolean recentU = (now - lastUPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.U);
-            boolean recentI = (now - lastIPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.I);
+            boolean recentU = (pendingUTimer > 0) || (now - lastUPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.U);
+            boolean recentI = (pendingITimer > 0) || (now - lastIPressedTime < COMBO_WINDOW_MS) || isKeyDown(KeyCode.I);
 
             if (recentU) {
-                // Đã bấm U trước -> bấm S ngay sau đó -> KÍCH HOẠT COMBO [U+S] sóng sin!
+                pendingUTimer = 0.0; // Hủy đệm U đơn lẻ, kích hoạt thẳng U+S sóng sin!
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "U");
                 return;
             } else if (recentI) {
-                // Đã bấm I trước -> bấm S ngay sau đó -> KÍCH HOẠT COMBO [I+S] tích phân mặt hút địch!
+                pendingITimer = 0.0; // Hủy đệm I đơn lẻ, kích hoạt thẳng I+S tích phân mặt!
                 player.setBlocking(false);
                 player.executeComboAttack(false, true, "I");
                 return;

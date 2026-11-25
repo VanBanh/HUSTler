@@ -159,8 +159,8 @@ public class GameEngine {
         Room currentRoom = worldGraph.getCurrentRoom();
         if (currentRoom == null) return;
 
-        // Cập nhật bộ đếm chọn phím kho đồ (number + J)
-        inputManager.update(deltaTime);
+        // Cập nhật bộ đếm chọn phím kho đồ (number + J) và bộ đệm tổ hợp phím U/I
+        inputManager.update(deltaTime, this);
 
         // 1. Cập nhật di chuyển ngang của Player theo Input
         double moveDir = inputManager.getHorizontalAxis();
@@ -221,6 +221,15 @@ public class GameEngine {
                     }
                 }
 
+                // AIR_DART_45: biến mất khi chạm đất (tọa độ Y vượt qua sàn)
+                if (attack.getType().isAirDart45()) {
+                    double dartBottom = attack.getBounds().y() + attack.getBounds().height();
+                    if (dartBottom >= floorY) {
+                        attack.deactivate();
+                        continue;
+                    }
+                }
+
                 for (Entity entity : currentRoom.getEntities()) {
                     if (entity instanceof Combatable target && target.isAlive() && target != player) {
                         if (attack.canHitTarget(target)) {
@@ -234,6 +243,12 @@ public class GameEngine {
                                         (attack.getType().isRanged() ? Color.web("#A29BFE") : Color.web("#FF7675")));
                                 showDamagePopup(entity.getX() + 10, entity.getY() - 12,
                                         String.format("-%.0f", damageDealt), damageColor);
+
+                                // AIR_DART_45: biến mất ngay khi trúng địch (không đẩy lùi)
+                                if (attack.getType().isAirDart45()) {
+                                    attack.deactivate();
+                                    break; // Chỉ trúng 1 mục tiêu rồi biến mất
+                                }
                             }
                         }
                     }
