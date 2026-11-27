@@ -18,7 +18,6 @@ import java.util.List;
  *   <li>Máu được tăng thêm nhưng vẫn yếu hơn Boss chính (khoảng 45% máu, 65% sát thương của Boss chính).</li>
  *   <li>Tốc độ di chuyển nhanh vừa phải, có khả năng nhảy cao lên các bục địa hình (Platform) để áp sát người chơi.</li>
  *   <li>Ưu tiên lao vào đấm/chém cận chiến gây choáng nhẹ; chỉ bắn đạn tầm xa khi khoảng cách đủ lớn ({@code >= 380px}).</li>
- *   <li>Có thể bị <b>Choáng (Stun)</b> và <b>Làm Chậm (Slow)</b> bởi các đòn tấn công của người chơi.</li>
  * </ul>
  */
 public class MidtermSubBoss extends Enemy {
@@ -61,14 +60,14 @@ public class MidtermSubBoss extends Enemy {
     }
 
     /**
-     * Thực hiện cú nhảy tốc độ cao kiểu Bleach vs Naruto (không thể nhảy khi đang bị choáng; giảm lực nhảy nhẹ khi bị làm chậm).
+     * Thực hiện cú nhảy tốc độ cao kiểu Bleach vs Naruto để truy đuổi Player trên không / trên bục.
      */
     public boolean jump() {
-        if (isDead() || !active || isStunned()) {
+        if (isDead() || !active) {
             return false;
         }
         if (onGround && jumpCooldownTimer <= 0) {
-            this.vy = JUMP_VELOCITY * (isSlowed() ? 0.85 : 1.0);
+            this.vy = JUMP_VELOCITY;
             this.onGround = false;
             this.jumpCooldownTimer = 0.85;
             return true;
@@ -139,10 +138,10 @@ public class MidtermSubBoss extends Enemy {
 
         double cx = getCenterX();
         double cy = getCenterY();
-        double stride = isStunned() ? 0.0 : Math.sin(animTimer * 1.4) * 10.0;
+        double stride = Math.sin(animTimer * 1.4) * 10.0;
 
         // Vệt tàn ảnh (Afterimage) phong cách Bleach vs Naruto khi lướt nhanh
-        if (!isStunned() && !isSlowed() && Math.abs(vx) > 150.0) {
+        if (Math.abs(vx) > 150.0) {
             gc.setFill(Color.rgb(255, 171, 0, 0.20));
             gc.fillRoundRect(x - facingDirection * 18 + 6, y + 18, width - 12, height - 34, 12, 12);
         }
@@ -161,9 +160,9 @@ public class MidtermSubBoss extends Enemy {
         gc.strokeLine(cx + 11, y + height - 22, cx + 14 - stride, y + height);
 
         // Thân võ phục Boss Phụ (Kỳ Thi Giữa Kỳ)
-        gc.setFill(isStunned() ? Color.web("#FFA000") : Color.web("#E65100"));
+        gc.setFill(Color.web("#E65100"));
         gc.fillRoundRect(x + 6, y + 20, width - 12, height - 38, 12, 12);
-        gc.setStroke(isSlowed() ? Color.web("#00E5FF") : Color.web("#FFD740"));
+        gc.setStroke(Color.web("#FFD740"));
         gc.setLineWidth(2.5);
         gc.strokeRoundRect(x + 6, y + 20, width - 12, height - 38, 12, 12);
 

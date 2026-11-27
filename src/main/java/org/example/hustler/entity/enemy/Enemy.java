@@ -17,12 +17,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Lớp trừu tượng gốc cho toàn bộ Quái vật, Boss phụ và Boss môn học trong game.
- * <ul>
- *   <li>Áp dụng Strategy Pattern thông qua {@link EnemyAIStrategy} để tách biệt hành vi AI khỏi trạng thái thực thể.</li>
- *   <li>Hỗ trợ điều chỉnh máu và sát thương động theo {@link GameSettings}.</li>
- *   <li>Hỗ trợ cơ chế nhận hiệu ứng khống chế: <b>Bị Choáng (Stun)</b> và <b>Làm Chậm (Slow)</b>.</li>
- * </ul>
+ * Lớp trừu tượng gốc cho toàn bộ Quái vật và Boss môn học trong game.
+ * Áp dụng Strategy Pattern thông qua {@link EnemyAIStrategy} để tách biệt hành vi AI
+ * khỏi trạng thái thực thể, đồng thời hỗ trợ điều chỉnh máu và sát thương động theo {@link GameSettings}.
  */
 public abstract class Enemy extends Entity implements Damageable {
 
@@ -35,13 +32,6 @@ public abstract class Enemy extends Entity implements Damageable {
     protected double speed;
     protected EnemyAIStrategy strategy;
     protected Player target;
-
-    // Trạng thái hiệu ứng khống chế trên Quái / Boss: Bị Choáng (Stun) & Làm Chậm (Slow)
-    protected boolean stunned = false;
-    protected double stunTimer = 0.0;
-    protected double stunResistanceTimer = 0.0;
-    protected double speedMultiplier = 1.0;
-    protected double slowTimer = 0.0;
 
     // Trạng thái hoạt ảnh đi bộ / vỗ cánh và tung đòn đánh
     protected double animTimer = 0.0;
@@ -76,79 +66,6 @@ public abstract class Enemy extends Entity implements Damageable {
         this.damage = Math.max(0.0, this.baseDamage * GameSettings.getEnemyDamageMultiplier());
     }
 
-    /**
-     * Gây choáng (Stun) lên Quái / Boss trong {@code durationSeconds} giây.
-     * Khi bị choáng, Boss đứng khựng lại, không thể di chuyển, nhảy hoặc tung đòn tấn công.
-     */
-    public void applyStun(double durationSeconds) {
-        if (durationSeconds <= 0 || isDead() || !active) {
-            return;
-        }
-        this.stunned = true;
-        this.stunTimer = Math.max(this.stunTimer, durationSeconds);
-        this.vx = 0;
-    }
-
-    /**
-     * Gây choáng từ đòn đánh của người chơi kèm thời gian kháng choáng liên hoàn ({@code resistanceCooldownSeconds})
-     * để tránh việc chém liên tục làm Boss bị khóa cứng vĩnh viễn.
-     */
-    public boolean tryApplyHitStun(double durationSeconds, double resistanceCooldownSeconds) {
-        if (durationSeconds <= 0 || isDead() || !active || stunResistanceTimer > 0) {
-            return false;
-        }
-        applyStun(durationSeconds);
-        this.stunResistanceTimer = Math.max(durationSeconds, resistanceCooldownSeconds);
-        return true;
-    }
-
-    /**
-     * Gây hiệu ứng làm chậm (Slow) tốc độ di chuyển của Quái / Boss theo hệ số {@code factor} (0.1 -> 1.0)
-     * trong {@code durationSeconds} giây.
-     */
-    public void applySlow(double factor, double durationSeconds) {
-        if (durationSeconds <= 0 || isDead() || !active) {
-            return;
-        }
-        double clampedFactor = Math.max(0.1, Math.min(1.0, factor));
-        this.speedMultiplier = Math.min(this.speedMultiplier, clampedFactor);
-        this.slowTimer = Math.max(this.slowTimer, durationSeconds);
-    }
-
-    /**
-     * Xóa toàn bộ hiệu ứng choáng và làm chậm trên Quái / Boss.
-     */
-    public void clearCrowdControl() {
-        this.stunned = false;
-        this.stunTimer = 0.0;
-        this.stunResistanceTimer = 0.0;
-        this.speedMultiplier = 1.0;
-        this.slowTimer = 0.0;
-    }
-
-    protected void updateCrowdControlTimers(double deltaTime) {
-        if (deltaTime <= 0) {
-            return;
-        }
-        if (stunResistanceTimer > 0) {
-            stunResistanceTimer = Math.max(0.0, stunResistanceTimer - deltaTime);
-        }
-        if (stunTimer > 0) {
-            stunTimer -= deltaTime;
-            if (stunTimer <= 0) {
-                stunTimer = 0.0;
-                stunned = false;
-            }
-        }
-        if (slowTimer > 0) {
-            slowTimer -= deltaTime;
-            if (slowTimer <= 0) {
-                slowTimer = 0.0;
-                speedMultiplier = 1.0;
-            }
-        }
-    }
-
     @Override
     public void update(double deltaTime) {
         update(deltaTime, this.target);
@@ -164,31 +81,25 @@ public abstract class Enemy extends Entity implements Damageable {
         double prevX = this.x;
         double prevY = this.y;
 
-        updateCrowdControlTimers(deltaTime);
-
         onBeforeStrategyUpdate(deltaTime, this.target);
-        if (isStunned()) {
-            this.vx = 0;
-        } else if (strategy != null) {
+        if (strategy != null) {
             strategy.execute(this, this.target, deltaTime);
         }
         onAfterStrategyUpdate(deltaTime, this.target);
 
         double movedDist = Math.hypot(this.x - prevX, this.y - prevY);
-        if (!isStunned() && movedDist > 0.2) {
-            animTimer += deltaTime * 10.0 * getSpeedMultiplier();
-        } else if (!isStunned()) {
+        if (movedDist > 0.2) {
+            animTimer += deltaTime * 10.0;
+        } else {
             animTimer += deltaTime * 3.0;
         }
 
-        if (!isStunned()) {
-            if (this.vx > 2.0) {
-                facingDirection = 1;
-            } else if (this.vx < -2.0) {
-                facingDirection = -1;
-            } else if (this.target != null) {
-                facingDirection = (this.target.getCenterX() >= this.getCenterX()) ? 1 : -1;
-            }
+        if (this.vx > 2.0) {
+            facingDirection = 1;
+        } else if (this.vx < -2.0) {
+            facingDirection = -1;
+        } else if (this.target != null) {
+            facingDirection = (this.target.getCenterX() >= this.getCenterX()) ? 1 : -1;
         }
 
         if (attackAnimTimer > 0) {
@@ -302,40 +213,6 @@ public abstract class Enemy extends Entity implements Damageable {
         return Collections.unmodifiableList(spawnedLoopZones);
     }
 
-    /**
-     * Vẽ hiệu ứng trực quan khi Quái / Boss đang bị Choáng (vòng sao vàng trên đầu)
-     * hoặc bị Làm Chậm (vòng băng xanh dưới chân).
-     */
-    protected void renderCrowdControlEffects(GraphicsContext gc) {
-        if (gc == null) {
-            return;
-        }
-        double cx = getCenterX();
-
-        if (isSlowed()) {
-            gc.setFill(Color.rgb(0, 229, 255, 0.20));
-            gc.fillOval(x - 10, y + height - 10, width + 20, 16);
-            gc.setStroke(Color.web("#00E5FF"));
-            gc.setLineWidth(2.5);
-            gc.strokeOval(x - 10, y + height - 10, width + 20, 16);
-
-            if (!isStunned()) {
-                gc.setFill(Color.web("#80F8FF"));
-                gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
-                gc.fillText("❄ CHẬM", cx - 24, y - 20);
-            }
-        }
-
-        if (isStunned()) {
-            gc.setStroke(Color.web("#FFD740"));
-            gc.setLineWidth(2.8);
-            gc.strokeOval(cx - 22, y - 16, 44, 12);
-            gc.setFill(Color.web("#FFEA00"));
-            gc.setFont(Font.font("SansSerif", FontWeight.EXTRA_BOLD, 12));
-            gc.fillText("★ CHOÁNG!", cx - 32, y - 22);
-        }
-    }
-
     protected void renderHealthBar(GraphicsContext gc, Color barColor) {
         if (gc == null) {
             return;
@@ -355,8 +232,6 @@ public abstract class Enemy extends Entity implements Damageable {
         gc.setStroke(Color.rgb(220, 220, 230, 0.7));
         gc.setLineWidth(1.0);
         gc.strokeRect(barX, barY, barWidth, barHeight);
-
-        renderCrowdControlEffects(gc);
     }
 
     protected void renderCenteredLabel(GraphicsContext gc, String label, Color textColor, int fontSize) {
@@ -417,46 +292,12 @@ public abstract class Enemy extends Entity implements Damageable {
         this.damage = this.baseDamage;
     }
 
-    /**
-     * Trả về tốc độ di chuyển thực tế của Quái / Boss (tự động giảm khi đang bị Làm Chậm hoặc bằng 0 khi bị Choáng).
-     */
     public double getSpeed() {
-        if (isStunned()) {
-            return 0.0;
-        }
-        return speed * (isSlowed() ? speedMultiplier : 1.0);
-    }
-
-    public double getBaseSpeed() {
         return speed;
-    }
-
-    public double getEffectiveSpeed() {
-        return getSpeed();
     }
 
     public void setSpeed(double speed) {
         this.speed = speed;
-    }
-
-    public boolean isStunned() {
-        return stunned && stunTimer > 0;
-    }
-
-    public double getStunTimer() {
-        return stunTimer;
-    }
-
-    public boolean isSlowed() {
-        return slowTimer > 0 && speedMultiplier < 1.0;
-    }
-
-    public double getSlowTimer() {
-        return slowTimer;
-    }
-
-    public double getSpeedMultiplier() {
-        return isSlowed() ? speedMultiplier : 1.0;
     }
 
     public EnemyAIStrategy getStrategy() {

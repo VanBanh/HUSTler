@@ -24,7 +24,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test kiểm thử toàn diện cơ chế Boss trên nhánh {@code feature/enemy-ai-bosses2}:
+ * Unit Test kiểm thử toàn diện cơ chế Boss trên nhánh {@code enemy-ai-bosses2}:
  * <ul>
  *   <li>Factory Pattern ({@link EnemyFactory}): Khởi tạo đúng Quái Điểm F, Trượt Môn, Boss phụ Kỳ Thi Giữa Kỳ và Boss các môn học.</li>
  *   <li>Cơ chế Boss kiểu Bleach vs Naruto:
@@ -34,8 +34,6 @@ import static org.junit.jupiter.api.Assertions.*;
  *       <li>Trong lúc Boss phụ giao chiến, Boss chính đứng hỗ trợ tung đòn khống chế (khóa chân / làm chậm).</li>
  *       <li>Ngay khi Boss phụ bị đánh bại, Boss chính mất bất tử và trực tiếp lao vào tấn công.</li>
  *       <li>Khi người chơi bị Boss đánh trúng (cả đòn cận chiến lẫn đạn tầm xa), người chơi bị <b>choáng nhẹ</b> ({@link Player#isStunned()}).</li>
- *       <li><b>Cơ chế Boss Bị Choáng (Stun) &amp; Bị Làm Chậm (Slow)</b>: Boss phụ và Boss chính (sau khi mất khiên bất tử)
- *           có thể bị choáng bởi đòn cận chiến của người chơi và bị làm chậm bởi đạn tầm xa của người chơi.</li>
  *       <li>Các Boss ưu tiên áp sát tấn công tầm gần và chỉ tấn công tầm xa khi khoảng cách đủ lớn.</li>
  *     </ul>
  *   </li>
@@ -226,89 +224,6 @@ class EnemyAndAiStrategyTest {
         assertFalse(rangedProjectiles.isEmpty(),
                 "Khi khoảng cách tới người chơi đủ lớn (>= 380px), Boss phải tung chiêu bắn đạn tầm xa");
         assertTrue(rangedProjectiles.get(0).getStunDuration() > 0, "Đạn của Boss cũng mang hiệu ứng gây choáng nhẹ khi trúng");
-    }
-
-    @Test
-    @DisplayName("Cơ chế Boss bị Choáng (Stun) và Làm Chậm (Slow): miễn nhiễm khi đang bật khiên đầu trận, nhận đầy đủ hiệu ứng từ đòn Cận Chiến & Tầm Xa khi mất khiên")
-    void testBossStunAndSlowMechanismsInCombat() {
-        Room room = new Room("boss_cc_test", "Phòng Test Choáng & Làm Chậm Boss");
-        Player player = new Player(300, room.getGroundY() - 68);
-        room.setPlayer(player);
-
-        DsaBoss mainBoss = new DsaBoss(1100, room.getGroundY() - CourseBoss.DEFAULT_HEIGHT, 1000.0, 24.0, 240.0);
-        mainBoss.enableSpawnProtectionShield();
-        room.addEnemy(mainBoss);
-        MidtermSubBoss subBoss = mainBoss.getMidtermSubBoss();
-        assertNotNull(subBoss);
-
-        // 1. Khi Boss chính đang bật khiên bất tử (Boss phụ còn sống): Boss chính miễn nhiễm Choáng & Làm Chậm, nhưng Boss phụ bị dính bình thường
-        mainBoss.applyStun(0.6);
-        mainBoss.applySlow(0.5, 1.5);
-        assertFalse(mainBoss.isStunned(), "Boss chính đang bật khiên bất tử phải miễn nhiễm Choáng");
-        assertFalse(mainBoss.isSlowed(), "Boss chính đang bật khiên bất tử phải miễn nhiễm Làm Chậm");
-
-        double subBaseSpeed = subBoss.getBaseSpeed();
-        subBoss.applySlow(0.5, 1.2);
-        assertTrue(subBoss.isSlowed(), "Boss phụ Kỳ Thi Giữa Kỳ phải bị Làm Chậm");
-        assertEquals(subBaseSpeed * 0.5, subBoss.getSpeed(), 1e-6);
-
-        subBoss.applyStun(0.5);
-        assertTrue(subBoss.isStunned(), "Boss phụ Kỳ Thi Giữa Kỳ phải bị Choáng");
-        assertEquals(0.0, subBoss.getSpeed(), 1e-6);
-        assertFalse(subBoss.jump(), "Boss phụ đang bị Choáng không thể nhảy");
-
-        // 2. Hạ gục Boss phụ -> Boss chính mất khiên bất tử, có thể bị Làm Chậm và Choáng bởi người chơi
-        subBoss.takeDamage(subBoss.getMaxHealth() + 100.0);
-        assertFalse(mainBoss.isInvulnerableUntilMinionsSpawned());
-
-        // Đạn tầm xa của người chơi (Chuột phải / K) bắn trúng Boss chính -> gây Làm Chậm (Slow)
-        double baseSpeed = mainBoss.getBaseSpeed();
-        Projectile playerBullet = new Projectile(
-                mainBoss.getCenterX() - 4, mainBoss.getCenterY() - 4,
-                400.0, 0.0,
-                GameLoop.PLAYER_BULLET_DAMAGE, false
-        ).withSlowEffect(GameLoop.PLAYER_BULLET_SLOW_FACTOR, GameLoop.PLAYER_BULLET_SLOW_DURATION);
-        room.addProjectile(playerBullet);
-        room.update(0.02);
-
-        assertTrue(mainBoss.isSlowed(), "Boss chính phải bị Làm Chậm khi trúng đạn tầm xa của người chơi");
-        assertEquals(baseSpeed * GameLoop.PLAYER_BULLET_SLOW_FACTOR, mainBoss.getSpeed(), 1e-6);
-        assertTrue(mainBoss.getPhaseStatusText().contains("BỊ LÀM CHẬM"), "HUD Boss phải hiển thị trạng thái BỊ LÀM CHẬM");
-
-        // Kiểm tra tốc độ nhảy giảm khi bị Làm Chậm
-        mainBoss.setOnGround(true);
-        assertTrue(mainBoss.jump());
-        assertEquals(CourseBoss.JUMP_VELOCITY * 0.85, mainBoss.getVy(), 1e-6, "Lực nhảy của Boss giảm nhẹ khi đang bị Làm Chậm");
-
-        // 3. Đòn chém cận chiến của người chơi (Chuột trái / J) trúng Boss chính -> gây Choáng (Stun)
-        Rectangle2D meleeHitbox = mainBoss.getBounds();
-        room.applyPlayerMeleeHitbox(meleeHitbox, GameLoop.PLAYER_MELEE_DAMAGE, GameLoop.PLAYER_MELEE_BOSS_STUN_DURATION);
-
-        assertTrue(mainBoss.isStunned(), "Boss chính phải bị Choáng khi trúng đòn cận chiến của người chơi");
-        assertEquals(0.0, mainBoss.getSpeed(), 1e-6, "Khi bị Choáng, tốc độ di chuyển của Boss bằng 0");
-        assertTrue(mainBoss.getPhaseStatusText().contains("BỊ CHOÁNG"), "HUD Boss phải hiển thị trạng thái BỊ CHOÁNG");
-
-        // Trong thời gian bị Choáng: Boss đứng khựng lại (không di chuyển ngang, không nhảy, không bắn đạn)
-        Player farPlayer = new Player(250, room.getGroundY() - 68);
-        double stunnedX = mainBoss.getX();
-        mainBoss.setOnGround(true);
-        assertFalse(mainBoss.jump(), "Boss đang bị Choáng không thể nhảy");
-        mainBoss.update(0.20, farPlayer);
-        assertEquals(stunnedX, mainBoss.getX(), 1e-6, "Boss đang bị Choáng không được di chuyển ngang");
-        assertTrue(mainBoss.consumeSpawnedProjectiles().isEmpty(), "Boss đang bị Choáng không được tung đòn tấn công");
-
-        // 4. Hết thời gian Choáng (nhưng vẫn trong thời gian kháng choáng liên hoàn): Boss tỉnh lại & di chuyển tiếp, chưa bị choáng chồng ngay lập tức
-        mainBoss.update(0.35, farPlayer);
-        assertFalse(mainBoss.isStunned(), "Boss phải hết Choáng sau khi hết thời gian hiệu lực");
-        assertFalse(mainBoss.tryApplyHitStun(0.42, Room.DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN),
-                "Kháng choáng ngắn hạn ngăn việc spam chém khóa cứng Boss vĩnh viễn");
-
-        // Sau khi hết cả thời gian Làm Chậm và kháng choáng: Boss khôi phục 100% tốc độ gốc và có thể bị Choáng lại
-        mainBoss.update(1.5, farPlayer);
-        assertFalse(mainBoss.isSlowed(), "Boss hết hiệu ứng Làm Chậm sau khi hết thời gian");
-        assertEquals(baseSpeed, mainBoss.getSpeed(), 1e-6, "Tốc độ Boss khôi phục về mặc định");
-        assertTrue(mainBoss.tryApplyHitStun(0.42, Room.DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN),
-                "Sau khi hết kháng choáng, Boss tiếp tục có thể bị làm Choáng bởi đòn cận chiến");
     }
 
     @Test
