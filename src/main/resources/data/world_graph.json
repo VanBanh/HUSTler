@@ -1,25 +1,30 @@
 {
-  "startRoom": "cong_parabol",
+  "startRoom": "cantin_d3",
   "rooms": [
+    {
+      "id": "cantin_d3",
+      "file": "data/rooms/cantin_d3.json",
+      "neighbors": ["cong_parabol"]
+    },
     {
       "id": "cong_parabol",
       "file": "data/rooms/cong_parabol.json",
-      "neighbors": ["thu_vien_tqb"]
+      "neighbors": ["cantin_d3", "thu_vien_tqb"]
     },
     {
       "id": "thu_vien_tqb",
       "file": "data/rooms/thu_vien_tqb.json",
-      "neighbors": ["cong_parabol", "cantin_d3"]
-    },
-    {
-      "id": "cantin_d3",
-      "file": "data/rooms/cantin_d3.json",
-      "neighbors": ["thu_vien_tqb", "stadium_hust"]
+      "neighbors": ["cong_parabol", "stadium_hust"]
     },
     {
       "id": "stadium_hust",
       "file": "data/rooms/stadium_hust.json",
-      "neighbors": ["cantin_d3"]
+      "neighbors": ["thu_vien_tqb", "toa_nha_b1"]
+    },
+    {
+      "id": "toa_nha_b1",
+      "file": "data/rooms/toa_nha_b1.json",
+      "neighbors": ["stadium_hust"]
     }
   ]
 }

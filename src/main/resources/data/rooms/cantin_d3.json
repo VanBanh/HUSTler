@@ -1,11 +1,11 @@
 {
   "id": "cantin_d3",
-  "name": "Căn tin D3 - Đại học Bách Khoa Hà Nội",
+  "name": "Căn tin D3 - Màn Giới Thiệu",
   "width": 1280,
   "height": 720,
   "safeZone": true,
   "bgm": "cantin_chill",
-  "spawnPoint": { "x": 130, "y": 550 },
+  "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
     { "x": 460, "y": 475, "width": 320, "height": 22 }
@@ -23,24 +23,14 @@
   "enemies": [],
   "portals": [
     {
-      "id": "portal_cantin_to_tqb",
-      "x": 45,
-      "y": 515,
-      "width": 65,
-      "height": 105,
-      "targetRoom": "thu_vien_tqb",
-      "targetX": 1080,
-      "targetY": 550
-    },
-    {
-      "id": "portal_cantin_to_stadium",
+      "id": "portal_cantin_to_parabol",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "stadium_hust",
+      "targetRoom": "cong_parabol",
       "targetX": 130,
-      "targetY": 550
+      "targetY": 544
     }
   ]
 }

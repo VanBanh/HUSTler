@@ -89,7 +89,10 @@ public class StoryBanner {
         double boxX = 250;
         double boxY = 128;
         double boxW = 780;
-        double boxH = 152;
+
+        Font bodyFont = Font.font("Segoe UI", 15.5);
+        List<String> allLines = wrapText(fullText, bodyFont, boxW - 48);
+        double boxH = Math.max(152, 54 + allLines.size() * 23 + 30);
 
         // Đổ bóng mềm
         gc.setFill(Color.rgb(2, 6, 23, 0.45));
@@ -104,27 +107,42 @@ public class StoryBanner {
         gc.setLineWidth(2.0);
         gc.strokeRoundRect(boxX, boxY, boxW, boxH, 16, 16);
 
+        // Đo chiều rộng thực tế của nhãn chương để khung đỏ luôn ôm vừa chữ
+        Font tagFont = Font.font("Segoe UI", FontWeight.BOLD, 12);
+        Text tagMeasure = new Text(chapterTag);
+        tagMeasure.setFont(tagFont);
+        double tagW = Math.max(155, tagMeasure.getLayoutBounds().getWidth() + 26);
+        double tagX = boxX + 22;
+
         // Nhãn chương góc trái trên
         gc.setFill(Color.web("#991B1B"));
-        gc.fillRoundRect(boxX + 22, boxY - 14, 155, 26, 8, 8);
+        gc.fillRoundRect(tagX, boxY - 14, tagW, 26, 8, 8);
         gc.setStroke(Color.web("#FBBF24"));
         gc.setLineWidth(1.2);
-        gc.strokeRoundRect(boxX + 22, boxY - 14, 155, 26, 8, 8);
+        gc.strokeRoundRect(tagX, boxY - 14, tagW, 26, 8, 8);
 
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#FDE68A"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
-        gc.fillText(chapterTag, boxX + 99.5, boxY + 4);
+        gc.setFont(tagFont);
+        gc.fillText(chapterTag, tagX + tagW * 0.5, boxY + 4);
 
-        // Tiêu đề chương
+        // Tiêu đề chương tự động dịch sang phải theo độ rộng nhãn đỏ
+        double titleX = tagX + tagW + 16;
+        double maxTitleW = (boxX + boxW - 22) - titleX;
+        Font titleFont = Font.font("Segoe UI", FontWeight.BOLD, 17);
+        Text titleMeasure = new Text(title);
+        titleMeasure.setFont(titleFont);
+        if (titleMeasure.getLayoutBounds().getWidth() > maxTitleW) {
+            titleFont = Font.font("Segoe UI", FontWeight.BOLD, 14.5);
+        }
+
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFill(Color.web("#FBBF24"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 17));
-        gc.fillText(title, boxX + 192, boxY + 26);
+        gc.setFont(titleFont);
+        gc.fillText(title, titleX, boxY + 26);
 
         // Nội dung chạy chữ từng ký tự mượt mà, tự động xuống dòng vừa khung
         String visibleText = fullText.substring(0, (int) revealedChars);
-        Font bodyFont = Font.font("Segoe UI", 15.5);
         gc.setFont(bodyFont);
         gc.setFill(Color.web("#F1F5F9"));
 

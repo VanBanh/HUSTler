@@ -12,6 +12,7 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
+import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
@@ -154,12 +155,8 @@ public class PauseMenuState implements GameState {
         gc.setFill(rightGlow);
         gc.fillRect(640, 0, 640, 720);
 
-        // Công thức Toán - Lý bay nhảy phía ngoài khung Pause
         renderPauseFloatingFormulas(gc, true);
-
         renderOrnatePausePanel(gc);
-
-        // Công thức Toán - Lý bay nhẹ bên trong nền khung Pause
         renderPauseFloatingFormulas(gc, false);
 
         renderPauseHeader(gc);
@@ -193,7 +190,7 @@ public class PauseMenuState implements GameState {
             double fade = Math.sin(cycle * Math.PI);
             double alpha = (outerArea ? 0.22 : 0.12) + (outerArea ? 0.34 : 0.18) * fade;
 
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, outerArea ? (13 + (i % 2) * 2) : 12));
+            gc.setFont(Font.font("Consolas", FontWeight.BOLD, FontPosture.ITALIC, outerArea ? (13 + (i % 2) * 2) : 12));
             if (i % 3 == 0) {
                 gc.setFill(Color.rgb(253, 224, 71, alpha));
             } else if (i % 3 == 1) {
@@ -224,7 +221,6 @@ public class PauseMenuState implements GameState {
             gc.strokeLine(PANEL_X + 8, y, PANEL_X + PANEL_W - 8, y);
         }
 
-        // Bóng mờ vòm Cổng Parabol & các ô tròn
         gc.setStroke(Color.rgb(253, 224, 71, 0.09));
         gc.setLineWidth(14);
         gc.strokeArc(475, 225, 330, 420, 0, 180, ArcType.OPEN);
@@ -274,33 +270,30 @@ public class PauseMenuState implements GameState {
 
     private void renderPauseHeader(GraphicsContext gc) {
         gc.setFill(Color.rgb(127, 29, 29, 0.85));
-        gc.fillRoundRect(485, 130, 310, 22, 11, 11);
+        gc.fillRoundRect(480, 130, 320, 22, 11, 11);
         gc.setStroke(Color.web("#FBBF24"));
         gc.setLineWidth(1.1);
-        gc.strokeRoundRect(485, 130, 310, 22, 11, 11);
+        gc.strokeRoundRect(480, 130, 320, 22, 11, 11);
 
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#FEF08A"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 11.5));
         gc.fillText("◆  HUSTLER • TẠM DỪNG TRÒ CHƠI  ◆", CENTER_X, 145);
 
-        DropShadow titleGlow = new DropShadow();
-        titleGlow.setColor(Color.rgb(245, 158, 11, 0.78));
-        titleGlow.setRadius(18);
-        titleGlow.setSpread(0.28);
+        DropShadow titleShadow = new DropShadow();
+        titleShadow.setColor(Color.rgb(0, 0, 0, 0.85));
+        titleShadow.setRadius(5);
+        titleShadow.setSpread(0.0);
+        titleShadow.setOffsetY(2);
 
         gc.save();
-        gc.setEffect(titleGlow);
-        gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 50));
+        gc.setEffect(titleShadow);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 38));
         gc.setTextAlign(TextAlignment.CENTER);
 
         gc.setStroke(Color.web("#1C0A00"));
-        gc.setLineWidth(5.5);
-        gc.strokeText("TẠM DỪNG", CENTER_X, 206);
-
-        gc.setStroke(Color.web("#FACC15"));
-        gc.setLineWidth(1.6);
-        gc.strokeText("TẠM DỪNG", CENTER_X, 206);
+        gc.setLineWidth(2.2);
+        gc.strokeText("TẠM DỪNG", CENTER_X, 204);
 
         LinearGradient titleGrad = new LinearGradient(
                 500, 160, 780, 210, false, CycleMethod.NO_CYCLE,
@@ -310,7 +303,7 @@ public class PauseMenuState implements GameState {
                 new Stop(1.0, Color.web("#FEF08A"))
         );
         gc.setFill(titleGrad);
-        gc.fillText("TẠM DỪNG", CENTER_X, 206);
+        gc.fillText("TẠM DỪNG", CENTER_X, 204);
         gc.restore();
 
         LinearGradient dividerGrad = new LinearGradient(
@@ -325,16 +318,17 @@ public class PauseMenuState implements GameState {
     }
 
     private void renderPauseOptions(GraphicsContext gc) {
-        DropShadow textGlow = new DropShadow();
-        textGlow.setColor(Color.web("#EA580C"));
-        textGlow.setRadius(12);
-        textGlow.setSpread(0.25);
+        DropShadow crispShadow = new DropShadow();
+        crispShadow.setColor(Color.rgb(0, 0, 0, 0.85));
+        crispShadow.setRadius(4);
+        crispShadow.setSpread(0.0);
+        crispShadow.setOffsetY(2);
 
         String[] options = getOptions();
         for (int i = 0; i < options.length; i++) {
             double btnY = ROW_START_Y + i * ROW_GAP;
             boolean isSelected = (i == selectedIndex);
-            double textY = (i == 1) ? (btnY + 34) : (btnY + 40);
+            double textY = (i == 1) ? (btnY + 33) : (btnY + 39);
 
             if (isSelected) {
                 LinearGradient barGrad = new LinearGradient(
@@ -352,7 +346,7 @@ public class PauseMenuState implements GameState {
                 LinearGradient glintGrad = new LinearGradient(
                         glintX - 55, 0, glintX + 55, 0, false, CycleMethod.NO_CYCLE,
                         new Stop(0.0, Color.TRANSPARENT),
-                        new Stop(0.5, Color.rgb(255, 255, 255, 0.24)),
+                        new Stop(0.5, Color.rgb(255, 255, 255, 0.22)),
                         new Stop(1.0, Color.TRANSPARENT)
                 );
                 gc.setFill(glintGrad);
@@ -370,10 +364,10 @@ public class PauseMenuState implements GameState {
                 gc.fillRect(345, btnY + ROW_H - 4, 590, 2.0);
 
                 gc.setFill(Color.web("#FEF08A"));
-                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 17));
+                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 15));
                 gc.setTextAlign(TextAlignment.CENTER);
-                gc.fillText("◆ ▶", 402, btnY + 38);
-                gc.fillText("◀ ◆", 878, btnY + 38);
+                gc.fillText("◆ ▶", 402, btnY + 37);
+                gc.fillText("◀ ◆", 878, btnY + 37);
             } else {
                 LinearGradient idleGrad = new LinearGradient(
                         380, 0, 900, 0, false, CycleMethod.NO_CYCLE,
@@ -391,23 +385,23 @@ public class PauseMenuState implements GameState {
             }
 
             gc.save();
-            gc.setEffect(textGlow);
+            gc.setEffect(crispShadow);
             gc.setTextAlign(TextAlignment.CENTER);
-            gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, isSelected ? 24 : 21));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, isSelected ? 22 : 19.5));
 
             gc.setStroke(Color.web("#1C0A00"));
-            gc.setLineWidth(3.5);
+            gc.setLineWidth(1.6);
             gc.strokeText(options[i], CENTER_X, textY);
 
             LinearGradient labelGrad = isSelected
-                    ? new LinearGradient(0, btnY, 0, btnY + 42, false, CycleMethod.NO_CYCLE,
+                    ? new LinearGradient(0, btnY, 0, btnY + 40, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#FFFFFF")),
-                    new Stop(0.45, Color.web("#FEF08A")),
+                    new Stop(0.55, Color.web("#FEF08A")),
                     new Stop(1, Color.web("#F59E0B")))
-                    : new LinearGradient(0, btnY, 0, btnY + 42, false, CycleMethod.NO_CYCLE,
+                    : new LinearGradient(0, btnY, 0, btnY + 40, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#FDE68A")),
-                    new Stop(0.55, Color.web("#F59E0B")),
-                    new Stop(1, Color.web("#B45309")));
+                    new Stop(0.60, Color.web("#F59E0B")),
+                    new Stop(1, Color.web("#D97706")));
             gc.setFill(labelGrad);
             gc.fillText(options[i], CENTER_X, textY);
             gc.restore();
@@ -431,7 +425,7 @@ public class PauseMenuState implements GameState {
     private void renderPauseFooter(GraphicsContext gc) {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#CBD5E1"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
         gc.fillText("◆  Phím ↑ / ↓ chọn  •  ◀ / ▶ chỉnh âm lượng  •  ESC quay lại game  ◆", CENTER_X, 578);
     }
 

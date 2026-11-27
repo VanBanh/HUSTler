@@ -24,6 +24,10 @@ public class HustWorldRenderer {
 
     private static final Map<String, Image> SCENE_CACHE = new HashMap<>();
 
+    public static void renderCantinD3Scene(GraphicsContext gc, double animTime) {
+        drawMapBackground(gc, "cantin_d3", false);
+    }
+
     public static void renderParabolGateScene(GraphicsContext gc, double centerX, double groundY,
                                               double width, double height, double animTime, boolean nightMode) {
         drawMapBackground(gc, "cong_parabol", nightMode);
@@ -33,12 +37,12 @@ public class HustWorldRenderer {
         drawMapBackground(gc, "thu_vien_tqb", false);
     }
 
-    public static void renderCantinD3Scene(GraphicsContext gc, double animTime) {
-        drawMapBackground(gc, "cantin_d3", false);
-    }
-
     public static void renderStadiumScene(GraphicsContext gc, double animTime) {
         drawMapBackground(gc, "stadium_hust", false);
+    }
+
+    public static void renderToaNhaB1Scene(GraphicsContext gc, double animTime) {
+        drawMapBackground(gc, "toa_nha_b1", false);
     }
 
     private static void drawMapBackground(GraphicsContext gc, String mapKey, boolean nightMode) {
@@ -60,7 +64,6 @@ public class HustWorldRenderer {
             return;
         }
 
-        // Nền dự phòng an toàn nếu chưa có file ảnh trong resources/images/maps/
         gc.setFill(Color.web("#93C5FD"));
         gc.fillRect(0, 260, fullW, 360);
         gc.setTextAlign(TextAlignment.RIGHT);
@@ -68,7 +71,7 @@ public class HustWorldRenderer {
         gc.fillRoundRect(730, 24, 526, 46, 10, 10);
         gc.setFill(Color.web("#FACC15"));
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
-        gc.fillText("Chưa tìm thấy ảnh: src/main/resources/images/maps/" + mapKey + ".webp", 1240, 52);
+        gc.fillText("Chưa tìm thấy ảnh: src/main/resources/images/maps/" + mapKey + ".png", 1240, 52);
     }
 
     private static Image getMapImage(String mapKey) {
@@ -76,7 +79,7 @@ public class HustWorldRenderer {
             return SCENE_CACHE.get(mapKey);
         }
 
-        String[] extensions = {".webp", ".png", ".jpg", ".jpeg"};
+        String[] extensions = {".png", ".webp", ".jpg", ".jpeg"};
         for (String ext : extensions) {
             try (InputStream is = HustWorldRenderer.class.getResourceAsStream("/images/maps/" + mapKey + ext)) {
                 if (is != null) {
@@ -94,13 +97,11 @@ public class HustWorldRenderer {
     }
 
     private static Image decodeImageBytes(byte[] bytes) {
-        // 1. Thử đọc bằng JavaFX mặc định (PNG, JPG, BMP, GIF)
         Image fxImg = new Image(new ByteArrayInputStream(bytes));
         if (!fxImg.isError() && fxImg.getWidth() > 0 && fxImg.getHeight() > 0) {
             return fxImg;
         }
 
-        // 2. Giải mã WebP (và các định dạng ImageIO khác) thông qua webp-imageio
         try {
             BufferedImage bi = ImageIO.read(new ByteArrayInputStream(bytes));
             if (bi != null) {
@@ -116,69 +117,5 @@ public class HustWorldRenderer {
         } catch (Exception ignored) {
         }
         return null;
-    }
-
-    public static void renderPixelPlatform(GraphicsContext gc, double px, double py, double pw, double ph, String roomId) {
-        gc.setImageSmoothing(false);
-        int x = (int) (px / SCALE) * 4;
-        int y = (int) (py / SCALE) * 4;
-        int w = (int) Math.ceil(pw / SCALE) * 4;
-        int h = (int) Math.ceil(ph / SCALE) * 4;
-
-        if (py >= 600) {
-            if ("stadium_hust".equals(roomId)) {
-                for (int kx = x; kx < x + w; kx += 32) {
-                    gc.setFill(((kx / 32) % 2 == 0) ? Color.web("#E2E8F0") : Color.web("#DC2626"));
-                    gc.fillRect(kx, y, Math.min(32, x + w - kx), 8);
-                }
-                gc.setFill(Color.web("#7C2D12"));
-                gc.fillRect(x, y + 8, w, h - 8);
-                gc.setFill(Color.web("#9A3412"));
-                gc.fillRect(x, y + 8, w, 24);
-                gc.fillRect(x, y + 40, w, 24);
-                gc.setFill(Color.web("#F8FAFC"));
-                gc.fillRect(x, y + 32, w, 4);
-                gc.fillRect(x, y + 64, w, 4);
-            } else if ("cantin_d3".equals(roomId)) {
-                gc.setFill(Color.web("#F59E0B"));
-                gc.fillRect(x, y, w, 8);
-                gc.setFill(Color.web("#78350F"));
-                gc.fillRect(x, y + 8, w, h - 8);
-                gc.setFill(Color.web("#92400E"));
-                for (int tx = x; tx < x + w; tx += 64) {
-                    gc.fillRect(tx + 4, y + 12, 56, 24);
-                    gc.fillRect(tx + 20, y + 44, 56, 24);
-                }
-            } else {
-                gc.setFill(Color.web("#CBD5E1"));
-                gc.fillRect(x, y, w, 8);
-                gc.setFill(Color.web("#64748B"));
-                gc.fillRect(x, y + 8, w, h - 8);
-                for (int tx = x; tx < x + w; tx += 48) {
-                    gc.setFill(Color.web("#475569"));
-                    gc.fillRect(tx, y + 8, 4, h - 8);
-                    gc.setFill(Color.web("#94A3B8"));
-                    gc.fillRect(tx + 8, y + 16, 16, 4);
-                    gc.fillRect(tx + 24, y + 44, 16, 4);
-                }
-                gc.setFill(Color.web("#475569"));
-                gc.fillRect(x, y + 36, w, 4);
-                gc.fillRect(x, y + 68, w, 4);
-            }
-        } else {
-            gc.setFill(Color.rgb(15, 23, 42, 0.35));
-            gc.fillRect(x + 4, y + 4, w, h);
-            gc.setFill(Color.web("#0F172A"));
-            gc.fillRect(x, y, w, h);
-            gc.setFill(Color.web("#334155"));
-            gc.fillRect(x + 4, y + 4, w - 8, h - 8);
-            gc.setFill(Color.web("#DC2626"));
-            gc.fillRect(x + 4, y + 4, w - 8, 8);
-            gc.setFill(Color.web("#FCA5A5"));
-            gc.fillRect(x + 4, y + 4, w - 8, 4);
-            gc.setFill(Color.web("#94A3B8"));
-            gc.fillRect(x + 8, y + 16, 4, 4);
-            gc.fillRect(x + w - 12, y + 16, 4, 4);
-        }
     }
 }

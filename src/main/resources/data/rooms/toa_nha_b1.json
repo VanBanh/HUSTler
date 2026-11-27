@@ -1,0 +1,41 @@
+{
+  "id": "toa_nha_b1",
+  "name": "Tòa nhà B1 - Màn 4/4 (Chặng cuối)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "boss_epic",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 250, "y": 500, "width": 230, "height": 22 },
+    { "x": 540, "y": 410, "width": 260, "height": 22 },
+    { "x": 860, "y": 490, "width": 230, "height": 22 }
+  ],
+  "npcs": [
+    {
+      "id": "npc_co_van_b1",
+      "name": "Cố Vấn Học Tập B1",
+      "x": 1080,
+      "y": 540,
+      "action": "FINAL_CLEAR",
+      "dialogueId": "dialogue_co_van_b1"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 380, "y": 565 },
+    { "type": "BossCTDLGT", "x": 880, "y": 545 }
+  ],
+  "portals": [
+    {
+      "id": "portal_b1_to_stadium",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "stadium_hust",
+      "targetX": 1080,
+      "targetY": 544
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 {
   "id": "thu_vien_tqb",
-  "name": "Thư viện Tạ Quang Bửu - ĐHBK Hà Nội",
+  "name": "Thư viện Tạ Quang Bửu - Màn 2/4",
   "width": 1280,
   "height": 720,
   "safeZone": false,
-  "bgm": "library_focus",
-  "spawnPoint": { "x": 130, "y": 550 },
+  "bgm": "corridor_action",
+  "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
     { "x": 270, "y": 500, "width": 230, "height": 22 },
@@ -18,12 +18,13 @@
       "name": "Thủ Thư Tạ Quang Bửu",
       "x": 660,
       "y": 330,
-      "action": "STUDY_BUFF",
+      "action": "UNLOCK_STADIUM",
       "dialogueId": "dialogue_thu_thu"
     }
   ],
   "enemies": [
-    { "type": "DiemF", "x": 930, "y": 320 }
+    { "type": "DiemF", "x": 420, "y": 310 },
+    { "type": "TruotMon", "x": 890, "y": 565 }
   ],
   "portals": [
     {
@@ -34,17 +35,17 @@
       "height": 105,
       "targetRoom": "cong_parabol",
       "targetX": 1080,
-      "targetY": 550
+      "targetY": 544
     },
     {
-      "id": "portal_tqb_to_cantin",
+      "id": "portal_tqb_to_stadium",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "cantin_d3",
+      "targetRoom": "stadium_hust",
       "targetX": 130,
-      "targetY": 550
+      "targetY": 544
     }
   ]
 }

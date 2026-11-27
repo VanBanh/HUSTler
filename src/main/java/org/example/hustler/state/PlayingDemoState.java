@@ -36,7 +36,7 @@ public class PlayingDemoState implements GameState {
     private final Set<KeyCode> pressedKeys = new HashSet<>();
 
     private JsonNode currentRoom;
-    private double playerX = 140;
+    private double playerX = 130;
     private double playerY = 544;
     private double velocityX = 0;
     private double velocityY = 0;
@@ -50,17 +50,20 @@ public class PlayingDemoState implements GameState {
 
     private int playerHp = 80;
 
-    private boolean ch1CompassObtained = false;
-    private boolean ch2CipherObtained = false;
-    private boolean ch3EnergyObtained = false;
+    // Tiến trình 5 map: 1 Map Giới Thiệu + 4 Map Đánh
+    private boolean introCantinCompleted = false;
+    private boolean ch1ParabolCleared = false;
+    private boolean ch2TqbCleared = false;
+    private boolean ch3StadiumCleared = false;
     private boolean ch4FinaleCompleted = false;
 
+    private boolean ch1IntroShown = false;
     private boolean ch2IntroShown = false;
     private boolean ch3IntroShown = false;
     private boolean ch4IntroShown = false;
 
-    private String questStatus = "Hồi I: Nói chuyện với SV Tình Nguyện tại Cổng Parabol";
-    private String statusMessage = "A/D: Chạy | SPACE: Nhảy | E: Trò chuyện / Vào cổng | ESC: Tạm dừng";
+    private String questStatus = "Màn Giới Thiệu: Trò chuyện với Cô Bán Cơm tại Căn tin D3";
+    private String statusMessage = "A/D: Di chuyển | SPACE: Nhảy | E: Trò chuyện / Vào cổng | ESC: Tạm dừng";
 
     private static final double PLAYER_W = 46;
     private static final double PLAYER_H = 76;
@@ -74,9 +77,9 @@ public class PlayingDemoState implements GameState {
         loadStartRoomFromWorldGraph();
 
         storyBanner.showChapter(
-                "HỒI I / IV  •  CỔNG PARABOL",
-                "ĐÊM TRẮNG Ở BÁCH KHOA",
-                "Đêm trước ngày thi cuối kỳ, Minh ngủ quên trên bàn tự học và giật mình tỉnh dậy lúc nửa đêm. Toàn bộ cổng trường Bách Khoa đã bị khóa trái dưới bầu trời đêm u ám, ngoài sân đầy rẫy những bóng ma mang dấu chữ F đỏ lòm lượn lờ chặn mọi lối ra. Phía trước bốt bảo vệ, một cậu bạn tình nguyện viên đang vẫy tay ra hiệu..."
+                "MÀN GIỚI THIỆU  •  CĂN TIN D3 (KHU AN TOÀN)",
+                "ĐÊM TRƯỚC GIỜ THI CUỐI KỲ",
+                "Gần nửa đêm trước ngày thi cuối kỳ, Minh vẫn còn ngồi ôn bài ở Căn tin D3 thì cả khu giảng đường bỗng rung lên bần bật. Ngoài sân, một màn sương đỏ tràn xuống khóa chặt toàn bộ cổng trường Bách Khoa. Trong quầy bếp sáng đèn, Cô Bán Cơm đang vẫy tay gọi cậu lại..."
         );
     }
 
@@ -84,14 +87,14 @@ public class PlayingDemoState implements GameState {
         try (InputStream is = getClass().getResourceAsStream("/data/world_graph.json")) {
             if (is != null) {
                 JsonNode graph = mapper.readTree(is);
-                String startRoomId = graph.path("startRoom").asText("cong_parabol");
+                String startRoomId = graph.path("startRoom").asText("cantin_d3");
                 loadRoom(startRoomId, -1, -1);
                 return;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        loadRoom("cong_parabol", -1, -1);
+        loadRoom("cantin_d3", -1, -1);
     }
 
     private void loadRoom(String roomId, double spawnX, double spawnY) {
@@ -105,33 +108,40 @@ public class PlayingDemoState implements GameState {
                 playerX = spawnX;
                 playerY = spawnY;
             } else {
-                playerX = currentRoom.path("spawnPoint").path("x").asDouble(140);
+                playerX = currentRoom.path("spawnPoint").path("x").asDouble(130);
                 playerY = currentRoom.path("spawnPoint").path("y").asDouble(544);
             }
             velocityX = 0;
             velocityY = 0;
             statusMessage = "Địa điểm: " + currentRoom.path("name").asText(getRoomDisplayName(roomId));
 
-            if ("thu_vien_tqb".equals(roomId) && !ch2IntroShown) {
+            if ("cong_parabol".equals(roomId) && !ch1IntroShown) {
+                ch1IntroShown = true;
+                storyBanner.showChapter(
+                        "MÀN 1 / 4  •  CỔNG PARABOL",
+                        "CÁNH CỔNG BỊ PHONG ẤN",
+                        "Rời Căn tin D3, Minh chạy thẳng ra Cổng Parabol với hy vọng tìm đường về ký túc xá nhưng cánh cổng biểu tượng đã bị lớp sương đỏ khóa cứng. Ngoài sân, những bóng ma mang dấu chữ F đỏ lòm lượn lờ khắp lối đi, còn một cậu bạn sinh viên tình nguyện đang đứng gần bốt bảo vệ."
+                );
+            } else if ("thu_vien_tqb".equals(roomId) && !ch2IntroShown) {
                 ch2IntroShown = true;
                 storyBanner.showChapter(
-                        "HỒI II / IV  •  THƯ VIỆN TẠ QUANG BỬU",
-                        "SẢNH ĐỒNG HỒ GIỮA VÒNG VÂY",
-                        "Vượt qua cổng Parabol, Minh đặt chân tới quảng trường Thư viện Tạ Quang Bửu vắng lặng giữa đêm khuya. Những bóng ma chữ F vẫn bay lượn dày đặc quanh các bậc thềm đá trước tượng chữ HUST, chặn đứng lối lên sảnh đồng hồ nơi cô Thủ thư đang đứng chờ."
+                        "MÀN 2 / 4  •  THƯ VIỆN TẠ QUANG BỬU",
+                        "SẢNH ĐỒNG HỒ GIỮA ĐÊM KHUYA",
+                        "Băng qua quảng trường vắng lặng, Minh đặt chân tới bậc thềm Thư viện Tạ Quang Bửu. Cả tòa nhà chìm trong ánh đèn mờ, từng chồng bài thi 0 điểm lơ lửng chặn ngang lối lên sảnh đồng hồ nơi cô Thủ thư đang đứng chờ."
                 );
-            } else if ("cantin_d3".equals(roomId) && !ch3IntroShown) {
+            } else if ("stadium_hust".equals(roomId) && !ch3IntroShown) {
                 ch3IntroShown = true;
                 storyBanner.showChapter(
-                        "HỒI III / IV  •  CĂN TIN D3",
-                        "ÁNH ĐÈN ẤM ÁP GIỮA ĐÊM KHUYA",
-                        "Rời khỏi Thư viện, Minh men theo hành lang tối để tới Căn tin D3 — nơi duy nhất trong trường vẫn còn sáng ánh đèn ấm áp. Không khí ở đây bình yên lạ thường, mùi cơm sườn nóng hổi lan tỏa khiến cậu vơi đi phần nào nỗi mệt mỏi suốt từ nửa đêm."
+                        "MÀN 3 / 4  •  SÂN VẬN ĐỘNG BÁCH KHOA",
+                        "ĐƯỜNG CHẠY GIỮA MÀN SƯƠNG",
+                        "Bước ra đường chạy Sân vận động Bách Khoa, mặt đất vẫn còn dư chấn rung nhẹ dội lại từ phía giảng đường trung tâm. Đám bóng ma Điểm F và bài thi Trượt Môn đang tuần tra dày đặc quanh đường piste, chắn ngay lối thông sang Tòa nhà B1."
                 );
-            } else if ("stadium_hust".equals(roomId) && !ch4IntroShown) {
+            } else if ("toa_nha_b1".equals(roomId) && !ch4IntroShown) {
                 ch4IntroShown = true;
                 storyBanner.showChapter(
-                        "HỒI IV / IV  •  SÂN VẬN ĐỘNG BÁCH KHOA",
-                        "CHẶNG ĐUA CUỐI CÙNG",
-                        "Bước ra đường chạy Sân vận động Bách Khoa trong màn đêm tĩnh mịch, mặt đất rung lên từng hồi dữ dội. Phía cuối sân, đám bài thi Trượt Môn lơ lửng đang hộ tống một thực thể khổng lồ mang hình hài của môn Cấu Trúc Dữ Liệu & Giải Thuật!"
+                        "MÀN 4 / 4 (CHẶNG CUỐI)  •  TÒA NHÀ B1",
+                        "TÂM CHẤN GIẢNG ĐƯỜNG TRUNG TÂM",
+                        "Minh đã đứng trước sân gạch rộng của Tòa nhà B1 — giảng đường lớn nhất Đại học Bách Khoa Hà Nội và cũng là nơi phát ra đợt rung chấn lúc nửa đêm. Ngay trước sảnh chính, thực thể khổng lồ mang hình hài môn Cấu Trúc Dữ Liệu & Giải Thuật đang án ngữ lối vào."
                 );
             }
         } catch (Exception e) {
@@ -141,10 +151,11 @@ public class PlayingDemoState implements GameState {
 
     private String getRoomDisplayName(String roomId) {
         return switch (roomId) {
-            case "cong_parabol" -> "Cổng Parabol";
-            case "thu_vien_tqb" -> "Thư viện Tạ Quang Bửu";
-            case "cantin_d3" -> "Căn tin D3";
-            case "stadium_hust" -> "Sân vận động Bách Khoa";
+            case "cantin_d3" -> "Căn tin D3 (Giới thiệu)";
+            case "cong_parabol" -> "Cổng Parabol (Màn 1/4)";
+            case "thu_vien_tqb" -> "Thư viện Tạ Quang Bửu (Màn 2/4)";
+            case "stadium_hust" -> "Sân vận động Bách Khoa (Màn 3/4)";
+            case "toa_nha_b1" -> "Tòa nhà B1 (Màn 4/4)";
             default -> roomId.replace('_', ' ');
         };
     }
@@ -246,35 +257,41 @@ public class PlayingDemoState implements GameState {
                 String dialogueId = npc.path("dialogueId").asText("dialogue_co_ban_com");
                 dialogueBox.startDialogue(dialogueId, action -> {
                     switch (action) {
-                        case "UNLOCK_CH1" -> {
-                            ch1CompassObtained = true;
-                            questStatus = "Hồi II: Đi qua lối sang Thư viện Tạ Quang Bửu";
-                            statusMessage = "Đã nhận Thước Kẻ & Giáo Trình! Lối sang Thư viện TQB đã mở.";
-                        }
-                        case "UNLOCK_CH2" -> {
-                            ch2CipherObtained = true;
-                            playerHp = Math.min(100, playerHp + 20);
-                            questStatus = "Hồi III: Đi qua lối sang Căn tin D3";
-                            statusMessage = "Thể lực tăng thêm (+20 HP)! Cửa sang Căn tin D3 đã mở.";
-                        }
-                        case "UNLOCK_CH3" -> {
-                            ch3EnergyObtained = true;
+                        case "UNLOCK_INTRO" -> {
+                            introCantinCompleted = true;
                             playerHp = 100;
-                            questStatus = "Hồi IV: Tiến ra Sân vận động Bách Khoa";
-                            statusMessage = "Ăn no hồi đầy 100 HP & nhận tiếp tế! Cửa Sân vận động đã mở.";
+                            questStatus = "Màn 1/4: Đi ra Cổng Parabol xem tình hình";
+                            statusMessage = "Ăn bát cơm nóng hồi đầy 100 HP! Lối ra Cổng Parabol đã mở.";
                         }
                         case "HEAL_ONLY" -> {
                             playerHp = 100;
-                            statusMessage = "Ăn bát cơm nóng hồi đầy 100/100 HP!";
+                            statusMessage = "Ăn bát cơm sườn nóng hồi đầy 100/100 HP!";
+                        }
+                        case "UNLOCK_CH1" -> {
+                            ch1ParabolCleared = true;
+                            questStatus = "Màn 2/4: Tiến sang Thư viện Tạ Quang Bửu";
+                            statusMessage = "Đã nhận đồ phòng thân! Lối sang Thư viện Tạ Quang Bửu đã mở.";
+                        }
+                        case "UNLOCK_CH2" -> {
+                            ch2TqbCleared = true;
+                            playerHp = Math.min(100, playerHp + 20);
+                            questStatus = "Màn 3/4: Băng qua Sân vận động Bách Khoa";
+                            statusMessage = "Đã nhận thẻ nội bộ (+20 HP)! Lối ra Sân vận động đã mở.";
+                        }
+                        case "UNLOCK_CH3" -> {
+                            ch3StadiumCleared = true;
+                            playerHp = Math.min(100, playerHp + 20);
+                            questStatus = "Màn 4/4 (Cuối): Tiến vào Tòa nhà B1 giải trừ phong ấn";
+                            statusMessage = "Đã mở chốt cổng vào Tòa nhà B1 (+20 HP)!";
                         }
                         case "UNLOCK_CH4" -> {
                             ch4FinaleCompleted = true;
-                            questStatus = "HOÀN THÀNH: Đánh bại Boss CTDL & GT (Điểm A+)";
-                            statusMessage = "Chúc mừng HUSTler đã giải cứu ngôi trường trước giờ thi!";
+                            questStatus = "HOÀN THÀNH: Giải cứu Tòa nhà B1 trước giờ thi";
+                            statusMessage = "Chúc mừng! Toàn bộ cổng trường Bách Khoa đã mở lại.";
                             storyBanner.showChapter(
-                                    "HỒI KẾT  •  BÌNH MINH BÁCH KHOA",
-                                    "TRỜI SÁNG TRÊN CỔNG PARABOL",
-                                    "Thực thể Cấu Trúc Dữ Liệu & Giải Thuật tan biến vào không trung, bóng đêm tan đi trả lại bầu trời trong xanh cho ngôi trường. Tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng, cánh cổng Parabol mở rộng đón ánh bình minh đầu ngày."
+                                    "HỒI KẾT  •  BÌNH MINH TRÊN TÒA NHÀ B1",
+                                    "TRỜI SÁNG Ở BÁCH KHOA",
+                                    "Cầu dao điều hành tại tầng 1 Tòa nhà B1 vừa được ngắt, màn sương đỏ lập tức tan biến khỏi khuôn viên trường. Tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng, Minh xách cặp bước vào phòng thi với tâm thế nhẹ nhõm."
                             );
                         }
                     }
@@ -302,9 +319,10 @@ public class PlayingDemoState implements GameState {
 
     private boolean canEnterRoom(String targetRoom) {
         return switch (targetRoom) {
-            case "thu_vien_tqb" -> ch1CompassObtained;
-            case "cantin_d3" -> ch2CipherObtained;
-            case "stadium_hust" -> ch3EnergyObtained;
+            case "cong_parabol" -> introCantinCompleted;
+            case "thu_vien_tqb" -> ch1ParabolCleared;
+            case "stadium_hust" -> ch2TqbCleared;
+            case "toa_nha_b1" -> ch3StadiumCleared;
             default -> true;
         };
     }
@@ -319,7 +337,6 @@ public class PlayingDemoState implements GameState {
         }
         if (currentRoom == null || dialogueBox.isActive()) return;
 
-        // TODO [TV2]: Chuyển logic điều khiển & Double Jump sang lớp entity/Player.java
         double moveInput = 0;
         if (pressedKeys.contains(KeyCode.A) || pressedKeys.contains(KeyCode.LEFT)) moveInput -= 1;
         if (pressedKeys.contains(KeyCode.D) || pressedKeys.contains(KeyCode.RIGHT)) moveInput += 1;
@@ -393,7 +410,7 @@ public class PlayingDemoState implements GameState {
                     && playerY < ey + 46 && playerY + PLAYER_H > ey;
 
             if (overlap) {
-                int dmg = ch2CipherObtained ? 10 : 15;
+                int dmg = ch2TqbCleared ? 10 : 15;
                 playerHp = Math.max(15, playerHp - dmg);
                 invulnTimer = 1.1;
                 velocityY = -280;
@@ -415,7 +432,6 @@ public class PlayingDemoState implements GameState {
         };
     }
 
-    // TODO [TV3]: Thay chuyển động tạm bằng AI của EnemyFactory
     private double getAnimatedEnemyX(String type, double baseX, int idx) {
         if ("DiemF".equals(type)) {
             return baseX + Math.sin(animTime * 2.4 + idx) * 60;
@@ -438,13 +454,15 @@ public class PlayingDemoState implements GameState {
     public void render(GraphicsContext gc) {
         if (currentRoom == null) return;
 
-        String roomId = currentRoom.path("id").asText("cong_parabol");
+        String roomId = currentRoom.path("id").asText("cantin_d3");
         boolean safeZone = currentRoom.path("safeZone").asBoolean(false);
 
         switch (roomId) {
+            case "cantin_d3" -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
             case "cong_parabol" -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
             case "thu_vien_tqb" -> HustWorldRenderer.renderTaQuangBuuScene(gc, animTime);
             case "stadium_hust" -> HustWorldRenderer.renderStadiumScene(gc, animTime);
+            case "toa_nha_b1" -> HustWorldRenderer.renderToaNhaB1Scene(gc, animTime);
             default -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
         }
 
@@ -955,7 +973,7 @@ public class PlayingDemoState implements GameState {
                 gc.strokeLine(cx + 14, cy - 18, cx - 14, cy + 18);
             }
 
-            double boxW = Math.max(142, displayName.length() * 7.4 + 28);
+            double boxW = Math.max(156, displayName.length() * 7.4 + 28);
             double boxX = Math.max(12, Math.min(1280 - boxW - 12, cx - boxW * 0.5));
             double textCenterX = boxX + boxW * 0.5;
 
@@ -1067,6 +1085,15 @@ public class PlayingDemoState implements GameState {
                 gc.fillRoundRect(nx + 31, bodyY + 10, 15, 19, 3, 3);
                 gc.setFill(Color.web("#FEF08A"));
                 gc.fillRect(nx + 33, bodyY + 12, 11, 15);
+            } else if ("npc_co_van_b1".equals(id)) {
+                gc.setFill(Color.web("#1E3A8A"));
+                gc.fillRoundRect(nx + 7, bodyY, 36, 34, 10, 10);
+                gc.setFill(Color.web("#F8FAFC"));
+                gc.fillPolygon(new double[]{nx + 20, nx + 30, nx + 25}, new double[]{bodyY, bodyY, bodyY + 12}, 3);
+                gc.setFill(Color.web("#DC2626"));
+                gc.fillRect(nx + 23.5, bodyY + 5, 3, 13);
+                gc.setFill(Color.web("#FACC15"));
+                gc.fillRoundRect(nx + 32, bodyY + 11, 13, 17, 3, 3);
             } else if ("npc_giang_vien_the_chat".equals(id)) {
                 gc.setFill(Color.web("#B82925"));
                 gc.fillRoundRect(nx + 6, bodyY, 38, 32, 10, 10);
@@ -1096,14 +1123,16 @@ public class PlayingDemoState implements GameState {
             gc.fillOval(nx + 18, headY + 13, 3.2, 3.6);
             gc.fillOval(nx + 28, headY + 13, 3.2, 3.6);
 
-            if ("npc_thu_thu".equals(id)) {
+            if ("npc_thu_thu".equals(id) || "npc_co_van_b1".equals(id)) {
                 gc.setStroke(Color.web("#1E293B"));
                 gc.setLineWidth(1.2);
                 gc.strokeRect(nx + 16, headY + 11, 7, 6);
                 gc.strokeRect(nx + 26, headY + 11, 7, 6);
                 gc.strokeLine(nx + 23, headY + 14, nx + 26, headY + 14);
-                gc.setFill(Color.web("#1E293B"));
-                gc.fillOval(nx + 18, headY - 6, 14, 10);
+                if ("npc_thu_thu".equals(id)) {
+                    gc.setFill(Color.web("#1E293B"));
+                    gc.fillOval(nx + 18, headY - 6, 14, 10);
+                }
             }
 
             gc.setFill(Color.web("#1E293B"));
@@ -1236,10 +1265,10 @@ public class PlayingDemoState implements GameState {
 
     private void renderHudCard(GraphicsContext gc, boolean safeZone) {
         gc.setFill(Color.rgb(15, 23, 42, 0.90));
-        gc.fillRoundRect(24, 20, 680, 98, 14, 14);
+        gc.fillRoundRect(24, 20, 740, 98, 14, 14);
         gc.setStroke(ch4FinaleCompleted ? Color.web("#22C55E") : Color.web("#B82925"));
         gc.setLineWidth(1.8);
-        gc.strokeRoundRect(24, 20, 680, 98, 14, 14);
+        gc.strokeRoundRect(24, 20, 740, 98, 14, 14);
 
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFill(Color.WHITE);

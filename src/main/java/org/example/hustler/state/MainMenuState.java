@@ -13,6 +13,7 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
+import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
@@ -127,8 +128,8 @@ public class MainMenuState implements GameState {
                 gsm.setVolumePercent(pct);
                 return;
             }
-            if ((mx >= 540 && mx <= 740 && my >= 445 && my <= 495)
-                    || mx < 340 || mx > 940 || my < 195 || my > 525) {
+            if ((mx >= 530 && mx <= 750 && my >= 445 && my <= 495)
+                    || mx < 280 || mx > 1000 || my < 125 || my > 595) {
                 showSettings = false;
             }
             return;
@@ -305,7 +306,7 @@ public class MainMenuState implements GameState {
             double fade = Math.sin(cycle * Math.PI);
             double alpha = 0.18 + 0.34 * fade;
 
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13 + (i % 3) * 2));
+            gc.setFont(Font.font("Consolas", FontWeight.BOLD, FontPosture.ITALIC, 13 + (i % 3) * 2));
             if (i % 3 == 0) {
                 gc.setFill(Color.rgb(253, 224, 71, alpha));
             } else if (i % 3 == 1) {
@@ -357,7 +358,6 @@ public class MainMenuState implements GameState {
                 4
         );
 
-        // Đường viền chỉ trắng raglan chạy cong từ cổ áo xuống nách
         gc.setStroke(Color.web("#F8FAFC"));
         gc.setLineWidth(2.6);
         drawQuadCurve(gc, baseX + 102, baseY + 225, baseX + 76, baseY + 268, baseX + 58, baseY + 332);
@@ -385,7 +385,7 @@ public class MainMenuState implements GameState {
         gc.fillOval(baseX + 167, baseY + 280, 6, 8);
 
         gc.setFill(Color.web("#F8FAFC"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 16));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 16));
         gc.setTextAlign(TextAlignment.LEFT);
         gc.fillText("HUST", baseX + 164, baseY + 318);
 
@@ -396,7 +396,6 @@ public class MainMenuState implements GameState {
 
         drawHustSleeveCrest(gc, baseX + 252, baseY + 356, 14);
 
-        // Mũ trùm áo khoác đỏ trùm lên đầu
         gc.setFill(Color.web("#881313"));
         gc.fillRoundRect(baseX + 56, baseY + 42, 178, 190, 74, 74);
         gc.setFill(Color.web("#450A0A"));
@@ -446,11 +445,6 @@ public class MainMenuState implements GameState {
         gc.strokeLine(baseX + 111, baseY + 181, baseX + 179, baseY + 181);
     }
 
-    /**
-     * Nhân vật bên phải: Sinh viên HUST đứng quay lưng lại, đội mũ trùm đầu áo khoác đỏ đô,
-     * hai tay đút túi, balo đen đeo lệch vai phải, đầu nghiêng sang trái ngoái lại nhìn
-     * với một con mắt qua gọng kính và khẩu trang trắng.
-     */
     private void renderRightHustStudentBackLook(GraphicsContext gc) {
         double bob = Math.cos(animTime * 2.1) * 3.5;
         double baseX = 965;
@@ -466,7 +460,6 @@ public class MainMenuState implements GameState {
         gc.strokeRect(-90, -90, 180, 180);
         gc.restore();
 
-        // Thân sau áo khoác gió đỏ HUST
         LinearGradient backCoatGrad = new LinearGradient(
                 baseX + 20, baseY + 215, baseX + 275, baseY + 545, false, CycleMethod.NO_CYCLE,
                 new Stop(0.0, Color.web("#B91C1C")),
@@ -480,7 +473,6 @@ public class MainMenuState implements GameState {
                 8
         );
 
-        // Nếp gấp cánh tay trái đút túi áo khoác
         gc.setFill(Color.web("#7F1D1D"));
         gc.fillPolygon(
                 new double[]{baseX + 34, baseX + 66, baseX + 56, baseX + 14},
@@ -491,22 +483,18 @@ public class MainMenuState implements GameState {
         gc.setLineWidth(2.2);
         gc.strokeLine(baseX + 56, baseY + 435, baseX + 74, baseY + 492);
 
-        // Đường viền chỉ trắng raglan mặt sau áo khoác HUST
         gc.setStroke(Color.web("#F8FAFC"));
         gc.setLineWidth(2.6);
         drawQuadCurve(gc, baseX + 104, baseY + 224, baseX + 76, baseY + 268, baseX + 58, baseY + 334);
         drawQuadCurve(gc, baseX + 194, baseY + 224, baseX + 218, baseY + 268, baseX + 236, baseY + 334);
 
-        // Logo tròn Bách Khoa trắng trên bắp tay trái
         drawHustSleeveCrest(gc, baseX + 36, baseY + 344, -14);
 
-        // Chữ HUST nhỏ sau lưng áo
         gc.setFill(Color.rgb(248, 250, 252, 0.88));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText("HUST", baseX + 150, baseY + 318);
 
-        // Balo sinh viên màu đen đeo lệch bên vai phải
         gc.setFill(Color.web("#0F172A"));
         gc.fillPolygon(
                 new double[]{baseX + 196, baseX + 224, baseX + 246, baseX + 218},
@@ -521,7 +509,6 @@ public class MainMenuState implements GameState {
         gc.setFill(Color.web("#0F172A"));
         gc.fillRoundRect(baseX + 192, baseY + 392, 82, 92, 14, 14);
 
-        // === MŨ ÁO KHOÁC ĐỎ ĐÔ TRÙM KÍN LÊN ĐẦU (QUAY LƯNG NGHIÊNG SANG TRÁI) ===
         LinearGradient hoodShellGrad = new LinearGradient(
                 baseX + 68, baseY + 52, baseX + 218, baseY + 232, false, CycleMethod.NO_CYCLE,
                 new Stop(0.0, Color.web("#B91C1C")),
@@ -531,14 +518,14 @@ public class MainMenuState implements GameState {
         gc.setFill(hoodShellGrad);
         gc.fillPolygon(
                 new double[]{
-                        baseX + 76,  // vành mũ trên bên trái
-                        baseX + 114, // đỉnh trán mũ
-                        baseX + 176, // đỉnh sau đầu mũ
-                        baseX + 214, // gáy trên bên phải
-                        baseX + 218, // sau gáy giữa
-                        baseX + 206, // chân mũ nối vai phải
-                        baseX + 92,  // chân mũ nối cổ trái
-                        baseX + 74   // vành mũ dưới bên trái
+                        baseX + 76,
+                        baseX + 114,
+                        baseX + 176,
+                        baseX + 214,
+                        baseX + 218,
+                        baseX + 206,
+                        baseX + 92,
+                        baseX + 74
                 },
                 new double[]{
                         baseY + 90,
@@ -553,12 +540,10 @@ public class MainMenuState implements GameState {
                 8
         );
 
-        // Đường may sống mũ chạy dọc phía sau đỉnh đầu & gáy
         gc.setStroke(Color.web("#450A0A"));
         gc.setLineWidth(2.2);
         drawQuadCurve(gc, baseX + 160, baseY + 55, baseX + 194, baseY + 125, baseX + 186, baseY + 228);
 
-        // Viền mép mũ gập & bóng lót tối màu bên trong cửa mũ (phía bên trái)
         gc.setFill(Color.web("#450A0A"));
         gc.fillPolygon(
                 new double[]{baseX + 76, baseX + 128, baseX + 132, baseX + 104, baseX + 78},
@@ -569,7 +554,6 @@ public class MainMenuState implements GameState {
         gc.setLineWidth(3.0);
         drawQuadCurve(gc, baseX + 77, baseY + 90, baseX + 68, baseY + 134, baseX + 82, baseY + 184);
 
-        // Góc nghiêng khuôn mặt hướng sang trái bên trong mũ trùm
         gc.setFill(Color.web("#FDE68A"));
         gc.fillPolygon(
                 new double[]{baseX + 84, baseX + 130, baseX + 128, baseX + 106, baseX + 86},
@@ -577,7 +561,6 @@ public class MainMenuState implements GameState {
                 5
         );
 
-        // Lọn tóc mái đen lấp ló dưới vành mũ trùm
         gc.setFill(Color.web("#0F172A"));
         gc.fillPolygon(
                 new double[]{baseX + 80, baseX + 128, baseX + 124, baseX + 104, baseX + 84},
@@ -585,7 +568,6 @@ public class MainMenuState implements GameState {
                 5
         );
 
-        // Khẩu trang màu trắng góc nghiêng phủ nửa dưới khuôn mặt
         gc.setFill(Color.web("#F8FAFC"));
         gc.fillPolygon(
                 new double[]{baseX + 84, baseX + 128, baseX + 125, baseX + 105, baseX + 86},
@@ -601,7 +583,6 @@ public class MainMenuState implements GameState {
         );
         gc.strokeLine(baseX + 88, baseY + 164, baseX + 124, baseY + 166);
 
-        // Một con mắt sắc bén ngoái lại nhìn người chơi + gọng kính cận
         gc.setFill(Color.WHITE);
         gc.fillPolygon(
                 new double[]{baseX + 92, baseX + 118, baseX + 115, baseX + 94},
@@ -618,7 +599,6 @@ public class MainMenuState implements GameState {
         gc.strokeRoundRect(baseX + 89, baseY + 128, 32, 19, 4, 4);
         gc.strokeLine(baseX + 121, baseY + 136, baseX + 130, baseY + 140);
 
-        // Viền cổ mũ nối với thân áo khoác
         gc.setStroke(Color.web("#450A0A"));
         gc.setLineWidth(2.4);
         drawQuadCurve(gc, baseX + 88, baseY + 224, baseX + 148, baseY + 240, baseX + 210, baseY + 224);
@@ -666,7 +646,6 @@ public class MainMenuState implements GameState {
     }
 
     private void renderOrnateFrame(GraphicsContext gc) {
-        // Khung viền trang trí kép & họa tiết 4 góc (đã bỏ dải chữ chạy trên/dưới)
         gc.setStroke(Color.rgb(245, 158, 11, 0.30));
         gc.setLineWidth(1.6);
         gc.strokeRect(20, 20, 1240, 680);
@@ -697,33 +676,34 @@ public class MainMenuState implements GameState {
 
     private void renderHustlerTitleHeader(GraphicsContext gc) {
         gc.setFill(Color.rgb(127, 29, 29, 0.85));
-        gc.fillRoundRect(465, 44, 350, 24, 12, 12);
+        gc.fillRoundRect(455, 44, 370, 24, 12, 12);
         gc.setStroke(Color.web("#FBBF24"));
         gc.setLineWidth(1.2);
-        gc.strokeRoundRect(465, 44, 350, 24, 12, 12);
+        gc.strokeRoundRect(455, 44, 370, 24, 12, 12);
 
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#FEF08A"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.5));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 11.5));
         gc.fillText("◆  ĐẠI HỌC BÁCH KHOA HÀ NỘI  •  EST. 1956  ◆", MENU_CENTER_X, 60);
 
-        DropShadow titleGlow = new DropShadow();
-        titleGlow.setColor(Color.rgb(245, 158, 11, 0.85));
-        titleGlow.setRadius(22);
-        titleGlow.setSpread(0.32);
+        DropShadow titleShadow = new DropShadow();
+        titleShadow.setColor(Color.rgb(245, 158, 11, 0.55));
+        titleShadow.setRadius(10);
+        titleShadow.setSpread(0.08);
+        titleShadow.setOffsetY(2);
 
         gc.save();
-        gc.setEffect(titleGlow);
-        gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 78));
+        gc.setEffect(titleShadow);
+        gc.setFont(Font.font("Times New Roman", FontWeight.BOLD, FontPosture.ITALIC, 76));
         gc.setTextAlign(TextAlignment.CENTER);
 
         gc.setStroke(Color.web("#1C0A00"));
-        gc.setLineWidth(7.0);
-        gc.strokeText("HUSTler", MENU_CENTER_X, 140);
+        gc.setLineWidth(4.5);
+        gc.strokeText("HUSTler", MENU_CENTER_X, 138);
 
         gc.setStroke(Color.web("#FACC15"));
-        gc.setLineWidth(2.2);
-        gc.strokeText("HUSTler", MENU_CENTER_X, 140);
+        gc.setLineWidth(1.2);
+        gc.strokeText("HUSTler", MENU_CENTER_X, 138);
 
         LinearGradient titleGrad = new LinearGradient(
                 490, 75, 790, 145, false, CycleMethod.NO_CYCLE,
@@ -733,7 +713,7 @@ public class MainMenuState implements GameState {
                 new Stop(1.0, Color.web("#FEF08A"))
         );
         gc.setFill(titleGrad);
-        gc.fillText("HUSTler", MENU_CENTER_X, 140);
+        gc.fillText("HUSTler", MENU_CENTER_X, 138);
         gc.restore();
 
         LinearGradient subBar = new LinearGradient(
@@ -747,21 +727,22 @@ public class MainMenuState implements GameState {
         gc.fillRect(360, 156, 560, 28);
 
         gc.setFill(Color.web("#FDE68A"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 15));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 14.5));
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText("MẬT MÃ BÁCH KHOA & KỲ THI TỬ THẦN", MENU_CENTER_X, 175);
     }
 
     private void renderMenuOptions(GraphicsContext gc) {
-        DropShadow textGlow = new DropShadow();
-        textGlow.setColor(Color.web("#EA580C"));
-        textGlow.setRadius(14);
-        textGlow.setSpread(0.28);
+        DropShadow crispShadow = new DropShadow();
+        crispShadow.setColor(Color.rgb(0, 0, 0, 0.85));
+        crispShadow.setRadius(4);
+        crispShadow.setSpread(0.0);
+        crispShadow.setOffsetY(2);
 
         for (int i = 0; i < options.length; i++) {
             double by = MENU_START_Y + i * MENU_GAP;
             boolean selected = (i == selectedIndex);
-            double centerY = by + 38;
+            double centerY = selected ? (by + 35) : (by + 41);
 
             if (selected) {
                 LinearGradient barGrad = new LinearGradient(
@@ -779,7 +760,7 @@ public class MainMenuState implements GameState {
                 LinearGradient glintGrad = new LinearGradient(
                         glintX - 60, 0, glintX + 60, 0, false, CycleMethod.NO_CYCLE,
                         new Stop(0.0, Color.TRANSPARENT),
-                        new Stop(0.5, Color.rgb(255, 255, 255, 0.25)),
+                        new Stop(0.5, Color.rgb(255, 255, 255, 0.22)),
                         new Stop(1.0, Color.TRANSPARENT)
                 );
                 gc.setFill(glintGrad);
@@ -793,11 +774,11 @@ public class MainMenuState implements GameState {
                         new Stop(1.0, Color.TRANSPARENT)
                 );
                 gc.setFill(lineGrad);
-                gc.fillRect(330, by + 2, 620, 2.2);
-                gc.fillRect(330, by + 68, 620, 2.2);
+                gc.fillRect(330, by + 2, 620, 2.0);
+                gc.fillRect(330, by + 68, 620, 2.0);
 
                 gc.setFill(Color.web("#FEF08A"));
-                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 20));
+                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 16));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.fillText("◆ ▶", 412, centerY - 1);
                 gc.fillText("◀ ◆", 868, centerY - 1);
@@ -818,23 +799,23 @@ public class MainMenuState implements GameState {
             }
 
             gc.save();
-            gc.setEffect(textGlow);
+            gc.setEffect(crispShadow);
             gc.setTextAlign(TextAlignment.CENTER);
-            gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, selected ? 36 : 31));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, selected ? 28 : 24));
 
             gc.setStroke(Color.web("#1C0A00"));
-            gc.setLineWidth(4.0);
+            gc.setLineWidth(1.8);
             gc.strokeText(options[i], MENU_CENTER_X, centerY);
 
             LinearGradient labelGrad = selected
-                    ? new LinearGradient(0, by, 0, by + 44, false, CycleMethod.NO_CYCLE,
+                    ? new LinearGradient(0, by, 0, by + 40, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#FFFFFF")),
-                    new Stop(0.45, Color.web("#FEF08A")),
+                    new Stop(0.55, Color.web("#FEF08A")),
                     new Stop(1, Color.web("#F59E0B")))
-                    : new LinearGradient(0, by, 0, by + 44, false, CycleMethod.NO_CYCLE,
+                    : new LinearGradient(0, by, 0, by + 40, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#FDE68A")),
-                    new Stop(0.55, Color.web("#F59E0B")),
-                    new Stop(1, Color.web("#B45309")));
+                    new Stop(0.60, Color.web("#F59E0B")),
+                    new Stop(1, Color.web("#D97706")));
             gc.setFill(labelGrad);
             gc.fillText(options[i], MENU_CENTER_X, centerY);
             gc.restore();
@@ -842,8 +823,8 @@ public class MainMenuState implements GameState {
             if (selected) {
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setFill(Color.web("#FFFBEB"));
-                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
-                gc.fillText(subLabels[i], MENU_CENTER_X, by + 60);
+                gc.setFont(Font.font("Segoe UI", FontWeight.SEMI_BOLD, FontPosture.ITALIC, 13));
+                gc.fillText(subLabels[i], MENU_CENTER_X, by + 58);
             }
         }
     }
@@ -851,96 +832,314 @@ public class MainMenuState implements GameState {
     private void renderFooterHint(GraphicsContext gc) {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#CBD5E1"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
         gc.fillText("◆  Dùng chuột hoặc phím ↑ / ↓ và ENTER để chọn  ◆", MENU_CENTER_X, 668);
     }
 
-    private void renderInstructionsModal(GraphicsContext gc) {
-        gc.setFill(Color.rgb(2, 6, 23, 0.85));
+    private void renderSubModalOrnateShell(GraphicsContext gc, double px, double py, double pw, double ph,
+                                           String badgeText, String titleText, double titleY) {
+        gc.setFill(Color.rgb(4, 6, 14, 0.85));
         gc.fillRect(0, 0, 1280, 720);
 
-        gc.setFill(Color.web("#0F172A"));
-        gc.fillRoundRect(310, 145, 660, 430, 18, 18);
-        gc.setStroke(Color.web("#F59E0B"));
-        gc.setLineWidth(2.5);
-        gc.strokeRoundRect(310, 145, 660, 430, 18, 18);
+        double pulse = 0.88 + 0.12 * Math.sin(animTime * 2.4);
+        RadialGradient leftGlow = new RadialGradient(
+                0, 0, 210, 360, 390, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(220, 38, 38, 0.30 * pulse)),
+                new Stop(1.0, Color.TRANSPARENT)
+        );
+        gc.setFill(leftGlow);
+        gc.fillRect(0, 0, 640, 720);
+
+        RadialGradient rightGlow = new RadialGradient(
+                0, 0, 1070, 360, 390, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(245, 158, 11, 0.30 * pulse)),
+                new Stop(1.0, Color.TRANSPARENT)
+        );
+        gc.setFill(rightGlow);
+        gc.fillRect(640, 0, 640, 720);
+
+        gc.setTextAlign(TextAlignment.LEFT);
+        for (int i = 0; i < 12; i++) {
+            double speed = 0.09 + (i % 4) * 0.024;
+            double cycle = (animTime * speed + i * 0.18) % 1.0;
+            double baseX = (i % 2 == 0)
+                    ? (22 + ((i * 37) % Math.max(80, (int) (px - 95))))
+                    : (px + pw + 18 + ((i * 41) % Math.max(80, (int) (1260 - px - pw - 110))));
+            double bounceX = Math.sin(animTime * (1.5 + (i % 3) * 0.35) + i) * 12.0;
+            double fy = 685 - cycle * 645;
+            double alpha = 0.20 + 0.32 * Math.sin(cycle * Math.PI);
+
+            gc.setFont(Font.font("Consolas", FontWeight.BOLD, FontPosture.ITALIC, 12.5));
+            gc.setFill(i % 2 == 0 ? Color.rgb(253, 224, 71, alpha) : Color.rgb(248, 113, 113, alpha));
+            gc.fillText(MATH_PHYSICS_FORMULAS[i], baseX + bounceX, fy);
+        }
+
+        LinearGradient panelBg = new LinearGradient(
+                0, py, 0, py + ph, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(10, 14, 26, 0.96)),
+                new Stop(0.5, Color.rgb(6, 9, 18, 0.98)),
+                new Stop(1.0, Color.rgb(10, 14, 26, 0.96))
+        );
+        gc.setFill(panelBg);
+        gc.fillRect(px, py, pw, ph);
+
+        gc.setStroke(Color.rgb(251, 191, 36, 0.045));
+        gc.setLineWidth(1.0);
+        for (double x = px + 24; x < px + pw; x += 34) {
+            gc.strokeLine(x, py + 8, x, py + ph - 8);
+        }
+        for (double y = py + 24; y < py + ph; y += 34) {
+            gc.strokeLine(px + 8, y, px + pw - 8, y);
+        }
+
+        double archW = 340;
+        double archH = ph - 75;
+        double archX = MENU_CENTER_X - archW / 2.0;
+        double archY = py + 95;
+        gc.setStroke(Color.rgb(253, 224, 71, 0.085));
+        gc.setLineWidth(14);
+        gc.strokeArc(archX, archY, archW, archH, 0, 180, ArcType.OPEN);
+
+        gc.setStroke(Color.rgb(220, 38, 38, 0.14));
+        gc.setLineWidth(2.4);
+        gc.strokeArc(archX - 9, archY - 9, archW + 18, archH + 18, 0, 180, ArcType.OPEN);
+        gc.strokeArc(archX + 9, archY + 9, archW - 18, archH - 18, 0, 180, ArcType.OPEN);
+
+        double archCenterY = archY + archH / 2.0;
+        for (int deg = 24; deg <= 156; deg += 22) {
+            double rad = Math.toRadians(deg);
+            double hx = MENU_CENTER_X + (archW / 2.0) * Math.cos(rad);
+            double hy = archCenterY - (archH / 2.0) * Math.sin(rad);
+            gc.setFill(Color.rgb(254, 240, 138, 0.12));
+            gc.fillOval(hx - 5, hy - 5, 10, 10);
+        }
+
+        gc.setStroke(Color.rgb(245, 158, 11, 0.58));
+        gc.setLineWidth(2.0);
+        gc.strokeRect(px, py, pw, ph);
+
+        gc.setStroke(Color.rgb(220, 38, 38, 0.45));
+        gc.setLineWidth(1.2);
+        gc.strokeRect(px + 6, py + 6, pw - 12, ph - 12);
+
+        drawCornerOrnament(gc, px, py, 1, 1);
+        drawCornerOrnament(gc, px + pw, py, -1, 1);
+        drawCornerOrnament(gc, px, py + ph, 1, -1);
+        drawCornerOrnament(gc, px + pw, py + ph, -1, -1);
+
+        double badgeW = 350;
+        gc.setFill(Color.rgb(127, 29, 29, 0.85));
+        gc.fillRoundRect(MENU_CENTER_X - badgeW / 2.0, py + 18, badgeW, 22, 11, 11);
+        gc.setStroke(Color.web("#FBBF24"));
+        gc.setLineWidth(1.1);
+        gc.strokeRoundRect(MENU_CENTER_X - badgeW / 2.0, py + 18, badgeW, 22, 11, 11);
 
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#FBBF24"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 26));
-        gc.fillText("HƯỚNG DẪN ĐIỀU KHIỂN", 640, 205);
+        gc.setFill(Color.web("#FEF08A"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 11.5));
+        gc.fillText(badgeText, MENU_CENTER_X, py + 33);
+
+        DropShadow titleShadow = new DropShadow();
+        titleShadow.setColor(Color.rgb(0, 0, 0, 0.85));
+        titleShadow.setRadius(5);
+        titleShadow.setSpread(0.0);
+        titleShadow.setOffsetY(2);
+
+        gc.save();
+        gc.setEffect(titleShadow);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 30));
+        gc.setTextAlign(TextAlignment.CENTER);
+
+        gc.setStroke(Color.web("#1C0A00"));
+        gc.setLineWidth(2.0);
+        gc.strokeText(titleText, MENU_CENTER_X, titleY);
+
+        LinearGradient titleGrad = new LinearGradient(
+                440, titleY - 30, 840, titleY + 6, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#FCA5A5")),
+                new Stop(0.38, Color.web("#EF4444")),
+                new Stop(0.65, Color.web("#FACC15")),
+                new Stop(1.0, Color.web("#FEF08A"))
+        );
+        gc.setFill(titleGrad);
+        gc.fillText(titleText, MENU_CENTER_X, titleY);
+        gc.restore();
+
+        LinearGradient dividerGrad = new LinearGradient(
+                px + 60, 0, px + pw - 60, 0, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.TRANSPARENT),
+                new Stop(0.25, Color.rgb(245, 158, 11, 0.60)),
+                new Stop(0.75, Color.rgb(245, 158, 11, 0.60)),
+                new Stop(1.0, Color.TRANSPARENT)
+        );
+        gc.setFill(dividerGrad);
+        gc.fillRect(px + 60, titleY + 16, pw - 120, 1.5);
+    }
+
+    private void renderInstructionsModal(GraphicsContext gc) {
+        double px = 230;
+        double py = 105;
+        double pw = 820;
+        double ph = 510;
+
+        renderSubModalOrnateShell(
+                gc, px, py, pw, ph,
+                "◆  HUSTLER • CẨM NANG SINH VIÊN  ◆",
+                "HƯỚNG DẪN ĐIỀU KHIỂN",
+                186
+        );
 
         String[][] controls = {
                 {"A / D  hoặc  ◀ / ▶", "Chạy mượt mà trên mặt đất và điều hướng trên không"},
                 {"SPACE", "Nhảy vượt chướng ngại vật (hỗ trợ Coyote Time)"},
                 {"E", "Tương tác với NPC mở khóa chương truyện & Vào Cổng"},
-                {"Phím 1 - 4 / Mũi tên + ENTER", "Chọn phương án trả lời trong hộp thoại phân nhánh"},
+                {"1 - 4  hoặc  ↑ / ↓ + ENTER", "Chọn phương án trả lời trong hộp thoại phân nhánh"},
                 {"ESC", "Mở Menu tạm dừng & chỉnh âm lượng"}
         };
 
+        double rowX = 265;
+        double rowW = 750;
+        double rowH = 44;
+
         for (int i = 0; i < controls.length; i++) {
-            double rowY = 245 + i * 48;
-            gc.setFill(Color.web("#1E293B"));
-            gc.fillRoundRect(350, rowY, 580, 38, 8, 8);
+            double rowY = 224 + i * 56;
+
+            LinearGradient rowGrad = new LinearGradient(
+                    rowX, 0, rowX + rowW, 0, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(15, 23, 42, 0.88)),
+                    new Stop(0.5, Color.rgb(30, 41, 59, 0.82)),
+                    new Stop(1.0, Color.rgb(15, 23, 42, 0.88))
+            );
+            gc.setFill(rowGrad);
+            gc.fillRoundRect(rowX, rowY, rowW, rowH, 10, 10);
+
+            gc.setStroke(Color.rgb(245, 158, 11, 0.30));
+            gc.setLineWidth(1.1);
+            gc.strokeRoundRect(rowX, rowY, rowW, rowH, 10, 10);
+
+            double badgeX = rowX + 12;
+            double badgeW = 264;
+            gc.setFill(Color.rgb(127, 29, 29, 0.72));
+            gc.fillRoundRect(badgeX, rowY + 6, badgeW, rowH - 12, 7, 7);
+            gc.setStroke(Color.rgb(251, 191, 36, 0.55));
+            gc.setLineWidth(1.0);
+            gc.strokeRoundRect(badgeX, rowY + 6, badgeW, rowH - 12, 7, 7);
+
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFill(Color.web("#FEF08A"));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
+            gc.fillText(controls[i][0], badgeX + badgeW / 2.0, rowY + 27);
+
+            double sepX = badgeX + badgeW + 14;
+            gc.setStroke(Color.rgb(245, 158, 11, 0.35));
+            gc.setLineWidth(1.2);
+            gc.strokeLine(sepX, rowY + 9, sepX, rowY + rowH - 9);
 
             gc.setTextAlign(TextAlignment.LEFT);
-            gc.setFill(Color.web("#38BDF8"));
-            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 15));
-            gc.fillText(controls[i][0], 370, rowY + 24);
-
-            gc.setFill(Color.web("#E2E8F0"));
-            gc.setFont(Font.font("Segoe UI", 15));
-            gc.fillText(controls[i][1], 565, rowY + 24);
+            gc.setFill(Color.web("#F1F5F9"));
+            gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, FontPosture.ITALIC, 13.8));
+            gc.fillText(controls[i][1], sepX + 16, rowY + 27);
         }
 
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#94A3B8"));
-        gc.setFont(Font.font("Segoe UI", 15));
-        gc.fillText("Nhấn ESC, ENTER hoặc Click chuột bất kỳ để đóng", 640, 535);
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
+        gc.fillText("◆  Nhấn ESC, ENTER hoặc Click chuột bất kỳ để đóng  ◆", MENU_CENTER_X, 578);
     }
 
     private void renderSettingsModal(GraphicsContext gc) {
-        gc.setFill(Color.rgb(2, 6, 23, 0.85));
-        gc.fillRect(0, 0, 1280, 720);
+        double px = 280;
+        double py = 125;
+        double pw = 720;
+        double ph = 470;
 
-        gc.setFill(Color.web("#0F172A"));
-        gc.fillRoundRect(340, 195, 600, 330, 18, 18);
-        gc.setStroke(Color.web("#F59E0B"));
-        gc.setLineWidth(2.5);
-        gc.strokeRoundRect(340, 195, 600, 330, 18, 18);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#FBBF24"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 26));
-        gc.fillText("CÀI ĐẶT ÂM THANH", 640, 255);
+        renderSubModalOrnateShell(
+                gc, px, py, pw, ph,
+                "◆  HUSTLER • THIẾT LẬP HỆ THỐNG  ◆",
+                "CÀI ĐẶT ÂM THANH",
+                206
+        );
 
         int vol = gsm.getVolumePercent();
+
+        gc.setFill(Color.rgb(15, 23, 42, 0.85));
+        gc.fillRoundRect(435, 254, 410, 44, 10, 10);
+        gc.setStroke(Color.rgb(245, 158, 11, 0.38));
+        gc.setLineWidth(1.2);
+        gc.strokeRoundRect(435, 254, 410, 44, 10, 10);
+
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setFill(Color.web("#F8FAFC"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 17.5));
+        gc.fillText("Âm lượng tổng (BGM & SFX):  " + vol + "%", MENU_CENTER_X, 282);
+
+        double trackX = 440;
+        double trackW = 400;
+        double trackY = 348;
+        double trackH = 20;
+
+        gc.setFont(Font.font("Consolas", FontWeight.BOLD, FontPosture.ITALIC, 11));
+        for (int p = 0; p <= 100; p += 25) {
+            double tx = trackX + trackW * (p / 100.0);
+            gc.setStroke(Color.rgb(251, 191, 36, 0.45));
+            gc.setLineWidth(1.2);
+            gc.strokeLine(tx, trackY - 6, tx, trackY + trackH + 6);
+
+            gc.setFill(Color.web("#94A3B8"));
+            gc.fillText(p + "%", tx, trackY + trackH + 20);
+        }
+
+        gc.setFill(Color.web("#0F172A"));
+        gc.fillRoundRect(trackX, trackY, trackW, trackH, 10, 10);
+        gc.setStroke(Color.rgb(245, 158, 11, 0.45));
+        gc.setLineWidth(1.4);
+        gc.strokeRoundRect(trackX, trackY, trackW, trackH, 10, 10);
+
+        double fillW = trackW * (vol / 100.0);
+        if (fillW > 0) {
+            LinearGradient sliderGrad = new LinearGradient(
+                    trackX, 0, trackX + trackW, 0, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.web("#991B1B")),
+                    new Stop(0.6, Color.web("#DC2626")),
+                    new Stop(1.0, Color.web("#F59E0B"))
+            );
+            gc.setFill(sliderGrad);
+            gc.fillRoundRect(trackX, trackY, fillW, trackH, 10, 10);
+        }
+
+        double knobX = trackX + fillW;
+        double knobY = trackY + trackH / 2.0;
+        gc.setFill(Color.web("#FEF08A"));
+        gc.fillOval(knobX - 14, knobY - 14, 28, 28);
+        gc.setStroke(Color.web("#B91C1C"));
+        gc.setLineWidth(2.6);
+        gc.strokeOval(knobX - 14, knobY - 14, 28, 28);
+        gc.setFill(Color.web("#F59E0B"));
+        gc.fillOval(knobX - 6, knobY - 6, 12, 12);
+
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, FontPosture.ITALIC, 13.5));
+        gc.fillText("Bấm phím ◀ / ▶ hoặc Click trực tiếp lên thanh âm lượng", MENU_CENTER_X, 418);
+
+        LinearGradient confirmGrad = new LinearGradient(
+                530, 0, 750, 0, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#991B1B")),
+                new Stop(0.5, Color.web("#D97706")),
+                new Stop(1.0, Color.web("#991B1B"))
+        );
+        gc.setFill(confirmGrad);
+        gc.fillRoundRect(530, 445, 220, 48, 12, 12);
+        gc.setStroke(Color.web("#FEF08A"));
+        gc.setLineWidth(1.8);
+        gc.strokeRoundRect(530, 445, 220, 48, 12, 12);
+
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 20));
-        gc.fillText("Âm lượng tổng (BGM & SFX): " + vol + "%", 640, 312);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 16));
+        gc.fillText("◆  XÁC NHẬN  ◆", MENU_CENTER_X, 475);
 
-        gc.setFill(Color.web("#1E293B"));
-        gc.fillRoundRect(440, 348, 400, 20, 10, 10);
-
-        gc.setFill(Color.web("#DC2626"));
-        gc.fillRoundRect(440, 348, 400 * (vol / 100.0), 20, 10, 10);
-
-        gc.setFill(Color.web("#FBBF24"));
-        gc.fillOval(440 + 400 * (vol / 100.0) - 12, 344, 28, 28);
-
-        gc.setFill(Color.web("#94A3B8"));
-        gc.setFont(Font.font("Segoe UI", 14));
-        gc.fillText("Bấm phím ◀ / ▶ hoặc Click trực tiếp lên thanh âm lượng", 640, 410);
-
-        gc.setFill(Color.web("#991B1B"));
-        gc.fillRoundRect(540, 445, 200, 46, 12, 12);
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 17));
-        gc.fillText("XÁC NHẬN", 640, 474);
-
-        gc.setFill(Color.web("#94A3B8"));
-        gc.setFont(Font.font("Segoe UI", 13));
-        gc.fillText("Nhấn ESC, ENTER hoặc Click [XÁC NHẬN] để lưu & quay lại", 640, 514);
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
+        gc.fillText("◆  Nhấn ESC, ENTER hoặc Click [XÁC NHẬN] để lưu & quay lại  ◆", MENU_CENTER_X, 554);
     }
 
     @Override
