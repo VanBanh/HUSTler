@@ -300,6 +300,18 @@ class Member2FeaturesTest {
         assertEquals(0.0, player.getEnergy(), "Dùng [I+S] tiêu hao nốt 50% MP về 0%");
         assertTrue(vortex.getType().isSurfaceIntegral());
         assertEquals(3.0, vortex.getRemainingDuration(), 0.001, "Tích phân mặt phải tồn tại trong 3 giây");
+
+        // 3. Kiểm tra nhịp khựng lại 0.22s vận chiêu và sau đó người chơi hoạt động bình thường
+        assertTrue(player.getCastPauseTimer() > 0, "Khi vừa xuất chiêu I+S, người chơi có 1 nhịp khựng lại vận chiêu");
+        player.moveHorizontal(1.0);
+        assertEquals(0.0, player.getVx(), 0.001, "Trong nhịp khựng vận chiêu, không di chuyển ngang");
+
+        // Sau khi hết nhịp khựng vận chiêu (0.22s): người chơi di chuyển và hoạt động bình thường
+        player.update(0.25);
+        assertEquals(0.0, player.getCastPauseTimer(), 0.001, "Đã hết nhịp khựng vận chiêu");
+        player.moveHorizontal(1.0);
+        assertTrue(player.getVx() > 0, "Sau nhịp khựng vận chiêu, người chơi di chuyển hoàn toàn bình thường");
+        assertTrue(vortex.isActive(), "Tích phân mặt vẫn tiếp tục tồn tại độc lập hút quái");
     }
 
     @Test
