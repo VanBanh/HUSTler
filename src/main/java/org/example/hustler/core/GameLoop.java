@@ -28,10 +28,12 @@ import java.util.Set;
 /**
  * Vòng lặp Game (Game Loop) Side-Scrolling 2D tập trung vào:
  * <ul>
- *   <li>Tách riêng điều khiển tấn công của nhân vật:
+ *   <li>Tách riêng điều khiển tấn công của nhân vật & tương tác khống chế Boss:
  *     <ul>
- *       <li><b>Chuột trái (hoặc phím {@code J})</b>: Đánh cận chiến (Melee Slash) với sát thương cao ({@link #PLAYER_MELEE_DAMAGE}).</li>
- *       <li><b>Chuột phải (hoặc phím {@code K})</b>: Bắn đạn tầm xa (Ranged Shot) với sát thương thấp hơn ({@link #PLAYER_BULLET_DAMAGE}).</li>
+ *       <li><b>Chuột trái (hoặc phím {@code J})</b>: Đánh cận chiến (Melee Slash) sát thương cao ({@link #PLAYER_MELEE_DAMAGE})
+ *           kèm hiệu ứng <b>gây choáng Boss</b> ({@link #PLAYER_MELEE_BOSS_STUN_DURATION}).</li>
+ *       <li><b>Chuột phải (hoặc phím {@code K})</b>: Bắn đạn tầm xa (Ranged Shot) sát thương thấp ({@link #PLAYER_BULLET_DAMAGE})
+ *           kèm hiệu ứng <b>làm chậm Boss</b> ({@link #PLAYER_BULLET_SLOW_FACTOR}, {@link #PLAYER_BULLET_SLOW_DURATION}).</li>
  *     </ul>
  *   </li>
  *   <li>Bảng Cài Đặt Độ Khó trực tiếp trong game ({@code [P]} hoặc {@code [TAB]}): chỉ bao gồm <b>1 thanh điều chỉnh duy nhất</b>
@@ -46,9 +48,12 @@ public class GameLoop extends AnimationTimer {
     public static final double PLAYER_MELEE_INTERVAL = 0.22;
     public static final double PLAYER_RANGED_INTERVAL = 0.24;
     public static final double PLAYER_BULLET_SPEED = 680.0;
-    // Giảm sát thương đòn tầm xa (16.0) và tăng sát thương đòn cận chiến (56.0)
+    // Giảm sát thương đòn tầm xa (16.0) + Làm chậm Boss | Tăng sát thương đòn cận chiến (56.0) + Gây choáng Boss
     public static final double PLAYER_BULLET_DAMAGE = 16.0;
     public static final double PLAYER_MELEE_DAMAGE = 56.0;
+    public static final double PLAYER_MELEE_BOSS_STUN_DURATION = 0.42;
+    public static final double PLAYER_BULLET_SLOW_FACTOR = 0.55;
+    public static final double PLAYER_BULLET_SLOW_DURATION = 1.50;
 
     private final GraphicsContext gc;
     private final RoomLoader roomLoader = new RoomLoader();
@@ -68,7 +73,7 @@ public class GameLoop extends AnimationTimer {
     // Trạng thái Menu Cài Đặt Độ Khó (chỉ gồm 1 thanh 4 mức độ: Dễ - Bình Thường - Khó - Ác Mộng)
     private boolean settingsOpen = false;
 
-    private String dialogueBanner = "Nhấn [P] mở Cài đặt Độ khó | [Chuột trái/J] Cận chiến (56 ST) | [Chuột phải/K] Tầm xa (16 ST) | [E] Gặp NPC!";
+    private String dialogueBanner = "Nhấn [P] Cài đặt Độ khó | [Chuột trái/J] Cận chiến (56 ST + Choáng Boss) | [Chuột phải/K] Tầm xa (16 ST + Làm chậm Boss)!";
     private double fadeAlpha = 0.0;
 
     public GameLoop(GraphicsContext gc, Scene scene) {
@@ -124,11 +129,11 @@ public class GameLoop extends AnimationTimer {
                 return;
             }
             if (e.getButton() == MouseButton.PRIMARY) {
-                // Chuột trái: Đánh cận chiến
+                // Chuột trái: Đánh cận chiến (kèm gây choáng Boss)
                 mouseLeftDown = true;
                 performPlayerMeleeAttack(true);
             } else if (e.getButton() == MouseButton.SECONDARY) {
-                // Chuột phải: Bắn tầm xa
+                // Chuột phải: Bắn tầm xa (kèm làm chậm Boss)
                 mouseRightDown = true;
                 performPlayerRangedAttack(true);
             }
@@ -369,7 +374,7 @@ public class GameLoop extends AnimationTimer {
                     player.jump();
                 }
 
-                // Tách riêng: Chuột trái (hoặc J) = Cận chiến | Chuột phải (hoặc K) = Tầm xa
+                // Tách riêng: Chuột trái (hoặc J) = Cận chiến + Choáng Boss | Chuột phải (hoặc K) = Tầm xa + Làm chậm Boss
                 if (mouseLeftDown) {
                     performPlayerMeleeAttack(true);
                 } else if (activeKeys.contains(KeyCode.J)) {
@@ -397,7 +402,8 @@ public class GameLoop extends AnimationTimer {
     }
 
     /**
-     * Đòn đánh Cận Chiến (Chuột trái / Phím J) với sát thương cao ({@link #PLAYER_MELEE_DAMAGE}).
+     * Đòn đánh Cận Chiến (Chuột trái / Phím J) với sát thương cao ({@link #PLAYER_MELEE_DAMAGE})
+     * và gây choáng Boss ({@link #PLAYER_MELEE_BOSS_STUN_DURATION}).
      */
     public boolean performPlayerMeleeAttack(boolean aimAtMouse) {
         Room room = worldGraph != null ? worldGraph.getCurrentRoom() : null;
@@ -411,12 +417,13 @@ public class GameLoop extends AnimationTimer {
         }
 
         Rectangle2D meleeHitbox = player.triggerAttackAnimation();
-        room.applyPlayerMeleeHitbox(meleeHitbox, PLAYER_MELEE_DAMAGE);
+        room.applyPlayerMeleeHitbox(meleeHitbox, PLAYER_MELEE_DAMAGE, PLAYER_MELEE_BOSS_STUN_DURATION);
         return true;
     }
 
     /**
-     * Đòn bắn Tầm Xa (Chuột phải / Phím K) với sát thương thấp hơn ({@link #PLAYER_BULLET_DAMAGE}).
+     * Đòn bắn Tầm Xa (Chuột phải / Phím K) với sát thương thấp hơn ({@link #PLAYER_BULLET_DAMAGE})
+     * nhưng làm chậm Boss ({@link #PLAYER_BULLET_SLOW_FACTOR}, {@link #PLAYER_BULLET_SLOW_DURATION}).
      */
     public Projectile performPlayerRangedAttack(boolean aimAtMouse) {
         Room room = worldGraph != null ? worldGraph.getCurrentRoom() : null;
@@ -464,7 +471,7 @@ public class GameLoop extends AnimationTimer {
                 false,
                 2.6,
                 Color.web("#50E3C2")
-        );
+        ).withSlowEffect(PLAYER_BULLET_SLOW_FACTOR, PLAYER_BULLET_SLOW_DURATION);
         room.addProjectile(bullet);
         return bullet;
     }
@@ -568,7 +575,7 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(Color.web("#CFD8DC"));
         gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
-        gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy bục | [S] Tụt bục | [Chuột trái/J] CẬN CHIẾN (56 ST) | [Chuột phải/K] TẦM XA (16 ST) | [E] Gặp NPC | [P/TAB] CÀI ĐẶT ĐỘ KHÓ",
+        gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy | [S] Tụt bục | [Chuột trái/J] CẬN CHIẾN (56 ST + Choáng) | [Chuột phải/K] TẦM XA (16 ST + Chậm) | [P/TAB] ĐỘ KHÓ",
                 44, 1002);
 
         gc.setFill(Color.web("#90A4AE"));

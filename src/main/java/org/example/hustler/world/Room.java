@@ -37,6 +37,8 @@ public class Room implements Updatable, Renderable {
     public static final double DEFAULT_ROOM_WIDTH = 1920.0;
     public static final double DEFAULT_ROOM_HEIGHT = 1080.0;
     public static final double DEFAULT_GROUND_Y = 920.0;
+    public static final double DEFAULT_MELEE_STUN_DURATION = 0.42;
+    public static final double DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN = 1.25;
 
     private final String id;
     private final String name;
@@ -315,6 +317,9 @@ public class Room implements Updatable, Renderable {
                     if (p.getStunDuration() > 0) {
                         player.applyStun(p.getStunDuration());
                     }
+                    if (p.getSlowDuration() > 0) {
+                        player.applySlow(p.getSlowFactor(), p.getSlowDuration());
+                    }
                     p.setActive(false);
                     projIterator.remove();
                 }
@@ -322,6 +327,14 @@ public class Room implements Updatable, Renderable {
                 for (Enemy enemy : enemies) {
                     if (enemy.isActive() && !enemy.isDead() && p.intersects(enemy)) {
                         enemy.takeDamage(p.getDamage());
+                        if (!enemy.isDead()) {
+                            if (p.getSlowDuration() > 0) {
+                                enemy.applySlow(p.getSlowFactor(), p.getSlowDuration());
+                            }
+                            if (p.getStunDuration() > 0) {
+                                enemy.tryApplyHitStun(p.getStunDuration(), DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN);
+                            }
+                        }
                         newlySpawnedMinions.clear();
                         newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
                         p.setActive(false);
@@ -339,6 +352,13 @@ public class Room implements Updatable, Renderable {
     }
 
     public void applyPlayerMeleeHitbox(Rectangle2D hitbox, double meleeDamage) {
+        applyPlayerMeleeHitbox(hitbox, meleeDamage, DEFAULT_MELEE_STUN_DURATION);
+    }
+
+    /**
+     * Xử lý đòn chém cận chiến của người chơi lên Quái / Boss: gây sát thương và gây choáng (có kháng choáng liên hoàn).
+     */
+    public void applyPlayerMeleeHitbox(Rectangle2D hitbox, double meleeDamage, double stunDuration) {
         if (hitbox == null || meleeDamage <= 0) {
             return;
         }
@@ -346,6 +366,9 @@ public class Room implements Updatable, Renderable {
         for (Enemy enemy : enemies) {
             if (enemy.isActive() && !enemy.isDead() && enemy.getBounds().intersects(hitbox)) {
                 enemy.takeDamage(meleeDamage);
+                if (!enemy.isDead() && stunDuration > 0) {
+                    enemy.tryApplyHitStun(stunDuration, DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN);
+                }
                 newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
             }
         }
