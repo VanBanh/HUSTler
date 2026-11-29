@@ -151,11 +151,11 @@ public class PlayingDemoState implements GameState {
 
     private String getRoomDisplayName(String roomId) {
         return switch (roomId) {
-            case "cantin_d3" -> "Căn tin D3 (Giới thiệu)";
-            case "cong_parabol" -> "Cổng Parabol (Màn 1/4)";
-            case "thu_vien_tqb" -> "Thư viện Tạ Quang Bửu (Màn 2/4)";
-            case "stadium_hust" -> "Sân vận động Bách Khoa (Màn 3/4)";
-            case "toa_nha_b1" -> "Tòa nhà B1 (Màn 4/4)";
+            case "cantin_d3" -> "Căn tin D3";
+            case "cong_parabol" -> "Cổng Parabol";
+            case "thu_vien_tqb" -> "Thư viện Tạ Quang Bửu";
+            case "stadium_hust" -> "Sân vận động Bách Khoa";
+            case "toa_nha_b1" -> "Tòa nhà B1";
             default -> roomId.replace('_', ' ');
         };
     }
