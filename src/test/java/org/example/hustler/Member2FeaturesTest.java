@@ -198,7 +198,7 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Vùng không gian U khiến người chơi không thể di chuyển cho đến khi biến mất")
+    @DisplayName("Kiểm tra Khi dùng U, I hoặc đánh thường J: nhân vật bị khóa hoàn toàn (không di chuyển, nhảy, thủ hay chèn động tác)")
     void testSkillULocksPlayerMovementUntilFinished() {
         player.setOnGround(true, 560.0);
         double startX = player.getX();
@@ -206,18 +206,54 @@ class Member2FeaturesTest {
         AttackHitbox skillU = player.executeComboAttack(false, false, "U");
         assertNotNull(skillU);
         assertTrue(player.isCastingSkillU());
+        assertTrue(player.isActionLocked());
 
-        // Người chơi cố gắng di chuyển bằng phím A/D -> vx phải bằng 0 và không di chuyển được
+        // Khi dùng U: không thể di chuyển, nhảy, thủ, dash hay chèn chiêu khác
         player.moveHorizontal(1.0);
+        player.triggerJump();
+        player.setBlocking(true);
+        assertFalse(player.triggerDash(), "Không thể dash khi đang dùng U");
+        assertNull(player.executeComboAttack(false, false, "K"), "Không thể chèn chiêu K khi đang dùng U");
+        assertFalse(player.isBlocking(), "Không thể thủ S khi đang dùng U");
+        assertTrue(player.isOnGround(), "Không thể nhảy khi đang dùng U");
         assertEquals(0.0, player.getVx(), 0.001, "Người chơi không thể di chuyển khi vòng tròn U đang tồn tại");
         player.update(0.10);
         assertEquals(startX, player.getX(), 0.001, "Tọa độ X phải đứng yên hoàn toàn");
 
-        // Sau khi U biến mất (thời gian tồn tại 0.40s)
-        player.update(0.35);
+        // Sau khi U biến mất (thời gian tồn tại 0.40s) và hết cooldown (0.65s)
+        player.update(0.60);
         assertFalse(player.isCastingSkillU(), "Chiêu U đã hết hiệu lực");
+        assertFalse(player.isActionLocked());
         player.moveHorizontal(1.0);
         assertTrue(player.getVx() > 0, "Sau khi U biến mất người chơi di chuyển lại bình thường");
+
+        // Kiểm tra khóa hành động khi đang đánh thường [J]
+        AttackHitbox normalJ = player.executeComboAttack(false, false, "J");
+        assertNotNull(normalJ);
+        assertTrue(player.isActionLocked(), "Đang đánh thường J phải khóa hành động");
+        assertEquals(0.0, player.getVx(), 0.001, "Đang đánh thường J phải đứng yên");
+        player.triggerJump();
+        player.setBlocking(true);
+        assertTrue(player.isOnGround(), "Không thể nhảy khi đang đánh thường J");
+        assertFalse(player.isBlocking(), "Không thể thủ khi đang đánh thường J");
+        assertNull(player.executeComboAttack(false, false, "K"), "Không thể chèn động tác khác khi đang đánh thường J");
+        player.update(0.20);
+        assertFalse(player.isActionLocked(), "Sau khi đòn J kết thúc phải mở khóa hành động");
+
+        // Kiểm tra khóa hành động khi đang tung chiêu [I]
+        player.setEnergy(100.0);
+        AttackHitbox skillI = player.executeComboAttack(false, false, "I");
+        assertNotNull(skillI);
+        assertTrue(player.isActionLocked(), "Đang tung chiêu I phải khóa hành động");
+        player.moveHorizontal(1.0);
+        player.triggerJump();
+        player.setBlocking(true);
+        assertFalse(player.triggerDash(), "Không thể dash khi đang tung chiêu I");
+        assertTrue(player.isOnGround(), "Không thể nhảy khi đang tung chiêu I");
+        assertFalse(player.isBlocking(), "Không thể thủ khi đang tung chiêu I");
+        assertEquals(0.0, player.getVx(), 0.001, "Đang tung chiêu I không thể di chuyển");
+        player.update(0.70);
+        assertFalse(player.isActionLocked(), "Sau khi chiêu I kết thúc phải mở khóa hành động");
     }
 
     @Test
@@ -297,7 +333,8 @@ class Member2FeaturesTest {
         player.executeComboAttack(false, false, "J");
         assertFalse(player.isBlocking(), "Bấm phím tấn công phải lập tức hủy trạng thái đỡ đòn");
 
-        // Bật lại đỡ đòn -> thử tung chiêu [U]
+        // Chờ đòn [J] kết thúc (0.18s), bật lại đỡ đòn -> thử tung chiêu [U]
+        player.update(0.20);
         player.setBlocking(true);
         assertTrue(player.isBlocking());
         player.executeComboAttack(false, false, "U");

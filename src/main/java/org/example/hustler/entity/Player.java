@@ -189,8 +189,8 @@ public class Player extends Entity implements Combatable {
                 dashGhosts.add(new DashGhost(x, y, width, height, facingRight));
                 dashGhostSpawnTimer = 0.035;
             }
-        } else if (isCastingSkillU()) {
-            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi vòng tròn bão khí U đang tồn tại
+        } else if (isActionLocked()) {
+            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi đang tung chiêu U, I hoặc đánh thường J
         }
 
         // Cập nhật bóng mờ Dash
@@ -233,7 +233,7 @@ public class Player extends Entity implements Combatable {
         }
 
         // 4. Jump Buffering
-        if (onGround && jumpBufferTimer > 0) {
+        if (onGround && jumpBufferTimer > 0 && !isActionLocked()) {
             performGroundJump();
             jumpBufferTimer = 0.0;
         }
@@ -253,7 +253,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public void moveHorizontal(double direction) {
-        if (dashTimer > 0 || isCastingSkillU()) {
+        if (dashTimer > 0 || isActionLocked()) {
             return;
         }
 
@@ -269,7 +269,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public boolean triggerDash() {
-        if (dashCooldownTimer > 0 || dashTimer > 0 || !isAlive()) {
+        if (dashCooldownTimer > 0 || dashTimer > 0 || isActionLocked() || !isAlive()) {
             return false;
         }
         if (this.blocking) {
@@ -292,7 +292,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public void triggerJump() {
-        if (dashTimer > 0 || !isAlive()) {
+        if (dashTimer > 0 || isActionLocked() || !isAlive()) {
             return;
         }
 
@@ -359,7 +359,7 @@ public class Player extends Entity implements Combatable {
      * - Khi ra bất kỳ đòn đánh nào sẽ tự động thoát trạng thái đỡ đòn (tránh kẹt khiên).
      */
     public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
-        if (dashTimer > 0 || !isAlive()) {
+        if (dashTimer > 0 || isActionLocked() || !isAlive()) {
             return null;
         }
 
@@ -476,6 +476,7 @@ public class Player extends Entity implements Combatable {
                 currentAttack.setHomingTarget(nearestTarget);
             }
         } else {
+            this.vx = 0.0; // Khóa đứng yên ngay lập tức khi tung chiêu U, I hoặc đánh thường J
             currentAttack = new AttackHitbox(chosenType, new Hitbox(attackX, attackY, attackW, attackH), atk, facingRight);
         }
         activeAttacks.add(currentAttack);
@@ -488,6 +489,26 @@ public class Player extends Entity implements Combatable {
 
     public boolean isCastingSkillU() {
         return activeAttacks.stream().anyMatch(a -> a.isActive() && a.getType() == AttackType.ULTIMATE_U);
+    }
+
+    public boolean isCastingSkillI() {
+        return activeAttacks.stream().anyMatch(a -> a.isActive() && a.getType() == AttackType.SUPER_ULTIMATE_I);
+    }
+
+    public boolean isNormalAttacking() {
+        return activeAttacks.stream().anyMatch(a -> a.isActive() && (
+                a.getType() == AttackType.NORMAL_J
+                || a.getType() == AttackType.NORMAL_J_2
+                || a.getType() == AttackType.NORMAL_J_3
+                || a.getType() == AttackType.AERIAL_SPIN_J
+        ));
+    }
+
+    /**
+     * Trả về true khi nhân vật đang bị khóa hoàn toàn thao tác (đang dùng U, I hoặc đánh thường J).
+     */
+    public boolean isActionLocked() {
+        return isCastingSkillU() || isCastingSkillI() || isNormalAttacking();
     }
 
     // --- Cài đặt Interface Combatable & Tích Lũy Năng Lượng ---
@@ -731,8 +752,8 @@ public class Player extends Entity implements Combatable {
 
     public boolean isBlocking() { return blocking; }
     public void setBlocking(boolean blocking) {
-        if (blocking && (!isAlive() || dashTimer > 0 || !onGround)) {
-            return; // Tuyệt đối không thể thủ S khi ở trên không!
+        if (blocking && (!isAlive() || dashTimer > 0 || !onGround || isActionLocked())) {
+            return; // Tuyệt đối không thể thủ S khi ở trên không hoặc đang tung chiêu U, I, đánh thường!
         }
         this.blocking = blocking;
     }

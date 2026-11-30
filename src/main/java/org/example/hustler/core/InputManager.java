@@ -76,6 +76,17 @@ public class InputManager {
             return;
         }
 
+        // Phím ESC luôn hoạt động để mở/đóng menu tạm dừng
+        if (code == KeyCode.ESCAPE) {
+            engine.handleEscapeKey();
+            return;
+        }
+
+        // Khóa toàn bộ thao tác (nhảy, thủ, lướt, đánh, dùng đồ, nhặt đồ...) khi đang tung chiêu U, I hoặc đánh thường J
+        if (player.isActionLocked()) {
+            return;
+        }
+
         // 1. Phím [E]: Tương tác NPC & Nhặt đồ rơi trên sàn
         if (code == KeyCode.E) {
             engine.handleInteractionAndPickup();

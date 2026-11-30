@@ -221,8 +221,8 @@ public class GameEngine {
             }
         }
 
-        // 5. Cập nhật nhặt đồ rơi trong phòng hiện tại
-        boolean pressingPickup = inputManager.isKeyDown(KeyCode.E);
+        // 5. Cập nhật nhặt đồ rơi trong phòng hiện tại (chặn khi nhân vật đang bị khóa thao tác)
+        boolean pressingPickup = !player.isActionLocked() && inputManager.isKeyDown(KeyCode.E);
         currentRoom.getDropManager().update(deltaTime, player, pressingPickup);
 
         // 6. Cập nhật chữ số sát thương bay
