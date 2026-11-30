@@ -158,77 +158,24 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Cơ chế bấm U trước rồi bấm W/S liền kề để biến chuyển (Morph) thành Combo U+W và U+S")
-    void testComboMorphingUThenWOrS() {
+    @DisplayName("Kiểm tra Đã bỏ toàn bộ tổ hợp J/U/I + S/W: chỉ kích hoạt chiêu đơn lẻ tương ứng")
+    void testNoCombosWithSOrW() {
         player.setOnGround(true, 560.0);
+        player.setEnergy(100.0);
 
-        // 1. Bấm U trước -> tạo đòn U diện rộng
-        AttackHitbox firstU = player.executeComboAttack(false, false, "U");
-        assertNotNull(firstU);
-        assertEquals(AttackType.ULTIMATE_U, firstU.getType());
-        assertTrue(player.isCastingSkillU());
+        AttackHitbox jWithS = player.executeComboAttack(false, true, "J");
+        assertNotNull(jWithS);
+        assertEquals(AttackType.NORMAL_J, jWithS.getType(), "J+S phải ra đánh thường J");
 
-        // 2. Ngay sau đó (trong cửa sổ đệm comboBranchTimer), bấm W liền kề -> chuyển đổi ngay thành U+W!
-        AttackHitbox morphUW = player.executeComboAttack(true, false, "U");
-        assertNotNull(morphUW, "Bấm U trước rồi W sau phải kích hoạt thành công combo U+W!");
-        assertEquals(AttackType.AIR_BARRAGE_W_U, morphUW.getType());
-        assertFalse(firstU.isActive(), "Đòn U trước đó phải được hủy và thay thế bởi U+W");
+        player.update(0.30);
+        AttackHitbox uWithW = player.executeComboAttack(true, false, "U");
+        assertNotNull(uWithW);
+        assertEquals(AttackType.ULTIMATE_U, uWithW.getType(), "U+W phải ra chiêu U đơn lẻ");
 
-        // 3. Chờ U+W kết thúc (1.5s) và hết hồi chiêu 0.65s (tổng cộng 2.2s), người chơi đáp đất và thử tiếp U trước rồi S sau
-        player.update(2.20);
-        assertTrue(player.isOnGround(), "Sau khi U+W kết thúc người chơi phải đáp đất");
-        AttackHitbox secondU = player.executeComboAttack(false, false, "U");
-        assertNotNull(secondU);
-        assertEquals(AttackType.ULTIMATE_U, secondU.getType());
-
-        // Bấm S liền kề sau đó -> biến chuyển thành U+S sóng hình sin!
-        AttackHitbox morphUS = player.executeComboAttack(false, true, "U");
-        assertNotNull(morphUS, "Bấm U trước rồi S sau phải kích hoạt thành công combo U+S!");
-        assertEquals(AttackType.SINE_WAVE_S_U, morphUS.getType());
-        assertFalse(secondU.isActive(), "Đòn U trước đó phải được hủy và thay thế bởi U+S");
-        assertEquals(0.75, morphUS.getRemainingDuration(), 0.001, "Sóng sin U+S có tầm bay 0.75s dài hơn K (0.55s) một chút");
-    }
-
-    @Test
-    @DisplayName("Kiểm tra Combo [U+S] Sóng hình sin và [U+W] Lơ lửng 1.5s bắn tia 45 độ, khóa vị trí và đáp đất ban đầu")
-    void testCombosUSAndUW() {
-        player.setOnGround(true, 560.0);
-        double startX = player.getX();
-
-        // 1. Combo [U+S]: Sóng hình sin tốc độ cao (760 px/s)
-        AttackHitbox sineWave = player.executeComboAttack(false, true, "U");
-        assertNotNull(sineWave);
-        assertEquals(AttackType.SINE_WAVE_S_U, sineWave.getType());
-        assertTrue(sineWave.isSineWave());
-        assertTrue(sineWave.isProjectile());
-        assertEquals(760.0, Math.abs(sineWave.getVx()), 0.001, "Tốc độ sóng hình sin phải đạt 760 px/s");
-
-        // Cập nhật vị trí dao động sóng sin
-        double initialY = sineWave.getBounds().y();
-        sineWave.update(0.08);
-        assertNotEquals(initialY, sineWave.getBounds().y(), "Tọa độ Y của sóng sin phải dao động");
-
-        // 2. Combo [U+W]: Lơ lửng trên không trong 1.5s, không thể di chuyển hay đổi hướng
-        player.update(0.70); // Chờ hết hồi chiêu 0.65s
-        AttackHitbox barrage = player.executeComboAttack(true, false, "U");
-        assertNotNull(barrage);
-        assertEquals(AttackType.AIR_BARRAGE_W_U, barrage.getType());
-        assertFalse(player.isOnGround(), "Khi kích hoạt U+W người chơi phải ở trên không");
-
-        // Trong thời gian lơ lửng, thử di chuyển ngang bằng phím A/D -> phải bị khóa không di chuyển
-        player.moveHorizontal(1.0);
-        player.update(0.20);
-        assertEquals(startX, player.getX(), 0.001, "Tọa độ X phải bị khóa cố định trong lúc thi triển U+W");
-
-        boolean hasDart = player.getActiveAttacks().stream()
-                .anyMatch(a -> a.getType() == AttackType.AIR_DART_45);
-        assertTrue(hasDart, "Phải định kỳ sản sinh tia đạn 45 độ bắn xuống mặt đất");
-
-        // Sau khi trôi qua hết 1.5s (0.2s + 1.35s = 1.55s > 1.5s) -> người chơi phải đáp đất chuẩn xác tại đúng vị trí ban đầu
-        player.update(1.35);
-        assertTrue(player.isOnGround(), "Sau 1.5s người chơi phải tự động đáp đất");
-        assertEquals(startX, player.getX(), 0.001, "Người chơi phải đáp đất chuẩn xác tại đúng tọa độ X ban đầu");
-        assertEquals(560.0 - player.getHeight(), player.getY(), 0.001, "Người chơi phải đáp đất tại mặt sàn");
+        player.update(0.70);
+        AttackHitbox iWithS = player.executeComboAttack(false, true, "I");
+        assertNotNull(iWithS);
+        assertEquals(AttackType.SUPER_ULTIMATE_I, iWithS.getType(), "I+S phải ra chiêu I đơn lẻ");
     }
 
     @Test
@@ -271,47 +218,6 @@ class Member2FeaturesTest {
         assertFalse(player.isCastingSkillU(), "Chiêu U đã hết hiệu lực");
         player.moveHorizontal(1.0);
         assertTrue(player.getVx() > 0, "Sau khi U biến mất người chơi di chuyển lại bình thường");
-    }
-
-    @Test
-    @DisplayName("Kiểm tra Combo [I+W] Thạch trụ tri thức và [I+S] Tích phân mặt hút địch (tiêu hao 50% MP)")
-    void testCombosIWAndIS() {
-        player.setOnGround(true, 560.0);
-        player.setEnergy(40.0);
-        assertNull(player.executeComboAttack(true, false, "I"), "Không được dùng [I+W] khi năng lượng < 50%");
-        assertNull(player.executeComboAttack(false, true, "I"), "Không được dùng [I+S] khi năng lượng < 50%");
-
-        player.setEnergy(100.0);
-        assertEquals(100.0, player.getEnergy());
-
-        // 1. Dùng combo [I+W]: Địa trụ tri thức trồi lên từ sàn cách 2.5 người (~160px)
-        AttackHitbox eruption = player.executeComboAttack(true, false, "I");
-        assertNotNull(eruption);
-        assertEquals(AttackType.GROUND_ERUPTION_W_I, eruption.getType());
-        assertEquals(50.0, player.getEnergy(), "Dùng [I+W] chỉ tiêu hao 50% MP, còn lại 50%");
-        assertTrue(eruption.getType().isGroundEruption());
-        assertEquals(560.0 - eruption.getBounds().height(), eruption.getBounds().y(), 0.001, "Địa trụ phải trồi từ mặt sàn phòng lên");
-
-        // 2. Dùng tiếp combo [I+S] với 50% MP còn lại: Tích phân mặt hút địch tồn tại 3s
-        player.update(0.70); // Chờ hết hồi chiêu ngắn 0.65s
-        AttackHitbox vortex = player.executeComboAttack(false, true, "I");
-        assertNotNull(vortex);
-        assertEquals(AttackType.SURFACE_INTEGRAL_S_I, vortex.getType());
-        assertEquals(0.0, player.getEnergy(), "Dùng [I+S] tiêu hao nốt 50% MP về 0%");
-        assertTrue(vortex.getType().isSurfaceIntegral());
-        assertEquals(3.0, vortex.getRemainingDuration(), 0.001, "Tích phân mặt phải tồn tại trong 3 giây");
-
-        // 3. Kiểm tra nhịp khựng lại 0.22s vận chiêu và sau đó người chơi hoạt động bình thường
-        assertTrue(player.getCastPauseTimer() > 0, "Khi vừa xuất chiêu I+S, người chơi có 1 nhịp khựng lại vận chiêu");
-        player.moveHorizontal(1.0);
-        assertEquals(0.0, player.getVx(), 0.001, "Trong nhịp khựng vận chiêu, không di chuyển ngang");
-
-        // Sau khi hết nhịp khựng vận chiêu (0.22s): người chơi di chuyển và hoạt động bình thường
-        player.update(0.25);
-        assertEquals(0.0, player.getCastPauseTimer(), 0.001, "Đã hết nhịp khựng vận chiêu");
-        player.moveHorizontal(1.0);
-        assertTrue(player.getVx() > 0, "Sau nhịp khựng vận chiêu, người chơi di chuyển hoàn toàn bình thường");
-        assertTrue(vortex.isActive(), "Tích phân mặt vẫn tiếp tục tồn tại độc lập hút quái");
     }
 
     @Test
