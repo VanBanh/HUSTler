@@ -35,6 +35,8 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
 
     private double diveTargetX;
     private double diveTargetY;
+    private double diveDirX = 0.0;
+    private double diveDirY = 1.0;
     private double diveTimer = 0.0;
     private static final double MAX_DIVE_DURATION = 1.4;
 
@@ -112,23 +114,30 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
         double dx = diveTargetX - enemy.getCenterX();
         double dy = diveTargetY - enemy.getCenterY();
         double len = Math.hypot(dx, dy);
-        double diveSpeed = enemy.getSpeed() * diveSpeedMultiplier;
 
         if (len > 1e-4) {
-            enemy.setVx((dx / len) * diveSpeed);
-            enemy.setVy((dy / len) * diveSpeed);
+            this.diveDirX = dx / len;
+            this.diveDirY = dy / len;
         } else {
-            enemy.setVx(0);
-            enemy.setVy(diveSpeed);
+            this.diveDirX = 0.0;
+            this.diveDirY = 1.0;
         }
+
+        double diveSpeed = enemy.getSpeed() * diveSpeedMultiplier;
+        enemy.setVx(diveDirX * diveSpeed);
+        enemy.setVy(diveDirY * diveSpeed);
     }
 
     private void executeDiveAttack(Enemy enemy, Player target, double deltaTime) {
         diveTimer += deltaTime;
+        double diveSpeed = enemy.getSpeed() * diveSpeedMultiplier;
+        enemy.setVx(diveDirX * diveSpeed);
+        enemy.setVy(diveDirY * diveSpeed);
         enemy.setX(enemy.getX() + enemy.getVx() * deltaTime);
         enemy.setY(enemy.getY() + enemy.getVy() * deltaTime);
 
         if (target != null && !target.isDead() && enemy.intersects(target)) {
+            enemy.triggerAttackAnimation();
             target.takeDamage(enemy.getDamage());
             transitionToAscend(enemy);
             return;
@@ -148,6 +157,9 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
     }
 
     private void executeAscendRecovery(Enemy enemy, double deltaTime) {
+        double currentSpeed = enemy.getSpeed();
+        enemy.setVx(horizontalDirection * currentSpeed * 0.5);
+        enemy.setVy(-currentSpeed * 2.0);
         enemy.setX(enemy.getX() + enemy.getVx() * deltaTime);
         enemy.setY(enemy.getY() + enemy.getVy() * deltaTime);
 

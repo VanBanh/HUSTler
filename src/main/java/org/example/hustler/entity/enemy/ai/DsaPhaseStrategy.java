@@ -13,28 +13,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chiến thuật hành động tốc độ cao theo phong cách <b>Bleach vs Naruto</b> cho Boss chính & Boss phụ (Phase 1 & Phase 2):
+ * Chiến thuật hành động tốc độ cao theo phong cách <b>Bleach vs Naruto</b> cho Boss chính &amp; Boss phụ (Phase 1 &amp; Phase 2):
  * <ul>
- *   <li><b>Ưu tiên di chuyển tốc độ cao & nhảy áp sát tấn công tầm gần</b>: Boss liên tục lao nhanh về phía người chơi,
+ *   <li><b>Ưu tiên di chuyển tốc độ cao &amp; nhảy áp sát tấn công tầm gần</b>: Boss liên tục lao nhanh về phía người chơi,
  *       tự động nhảy lên nếu người chơi đứng ở bục cao hơn hoặc nhảy áp sát trong lúc truy đuổi.</li>
- *   <li><b>Đánh tầm gần (Melee Smash) gây choáng nhẹ</b>: Khi khoảng cách {@code <= 145px}, Boss lập tức tung đòn cận chiến
- *       mạnh mẽ và gây choáng nhẹ ({@link CourseBoss#BOSS_HIT_STUN_DURATION}) cho người chơi.</li>
- *   <li><b>Chỉ tấn công tầm xa khi khoảng cách đủ lớn</b> ({@code distance >= RANGED_ATTACK_MIN_DISTANCE = 380px}):
- *       Khi người chơi giữ khoảng cách xa, Boss mới phóng đạn phân nhánh (cũng gây choáng nhẹ khi trúng) hoặc thả vùng khống chế tầm xa.</li>
- *   <li><b>Thời gian hồi chiêu</b> tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
+ *   <li><b>Đánh thường cận chiến (Melee Smash) KHÔNG gây choáng</b>: Khi khoảng cách {@code <= 145px}, Boss tung đòn cận chiến
+ *       gây sát thương trực tiếp nhưng không làm choáng người chơi.</li>
+ *   <li><b>Đòn đánh xa theo chu kỳ 3.0s &amp; gây choáng</b>: Khoảng cách kích hoạt đánh xa ngắn hơn (tầm ~1/5 màn hình,
+ *       {@link #RANGED_ATTACK_MIN_DISTANCE} = {@code 280px}). Boss vận hành đồng hồ chu kỳ đánh xa đều đặn ({@link #DEFAULT_RANGED_ATTACK_INTERVAL} = {@code 3.0s}):
+ *       cứ hết mỗi chu kỳ, nếu người chơi đang ở khoảng cách {@code >= RANGED_ATTACK_MIN_DISTANCE}, Boss phóng đạn phân nhánh mang hiệu ứng
+ *       <b>gây choáng ({@link #BOSS_PROJECTILE_STUN_DURATION})</b> khi trúng người chơi.</li>
+ *   <li><b>Thời gian hồi chiêu / chu kỳ</b> tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
  * </ul>
  */
 public class DsaPhaseStrategy implements EnemyAIStrategy {
 
     public static final double MELEE_ATTACK_RANGE = 145.0;
-    public static final double RANGED_ATTACK_MIN_DISTANCE = 380.0;
+    /** Khoảng cách kích hoạt đánh xa ngắn hơn: tầm ~1/5 màn hình hiển thị (~280px). */
+    public static final double RANGED_ATTACK_MIN_DISTANCE = 280.0;
+    public static final double DEFAULT_RANGED_ATTACK_INTERVAL = 3.0;
     public static final double JUMP_HEIGHT_DIFFERENCE_TRIGGER = 65.0;
-    public static final double BOSS_PROJECTILE_STUN_DURATION = 0.25;
+    public static final double BOSS_PROJECTILE_STUN_DURATION = CourseBoss.BOSS_RANGED_STUN_DURATION;
 
     private int phase;
     private double binaryTreeCooldownTimer = 0.0;
     private double infiniteLoopCooldownTimer = 0.0;
     private double meleeCooldownTimer = 0.0;
+    private double rangedCastPauseTimer = 0.0;
+    private int rangedCycleCount = 0;
 
     private double baseBinaryTreeInterval;
     private double baseInfiniteLoopInterval;
@@ -59,18 +65,18 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
     public void setPhase(int phase) {
         this.phase = Math.max(1, Math.min(2, phase));
         if (this.phase == 1) {
-            this.baseBinaryTreeInterval = 2.4;
-            this.baseInfiniteLoopInterval = 5.0;
+            this.baseBinaryTreeInterval = DEFAULT_RANGED_ATTACK_INTERVAL;
+            this.baseInfiniteLoopInterval = 4.50;
             this.baseMeleeInterval = 0.85;
             this.binaryTreeDepth = 1;
-            this.projectileSpeed = 320.0;
+            this.projectileSpeed = 330.0;
         } else {
-            // Phase 2 (30% - 65% máu): tốc độ áp sát và nhịp độ ra đòn nhanh hơn
-            this.baseBinaryTreeInterval = 1.85;
-            this.baseInfiniteLoopInterval = 3.9;
+            // Phase 2 (30% - 65% máu): tốc độ áp sát nhanh hơn, đạn phân nhánh sâu hơn; chu kỳ đánh xa giữ 3.0s
+            this.baseBinaryTreeInterval = DEFAULT_RANGED_ATTACK_INTERVAL;
+            this.baseInfiniteLoopInterval = 3.60;
             this.baseMeleeInterval = 0.68;
             this.binaryTreeDepth = 2;
-            this.projectileSpeed = 360.0;
+            this.projectileSpeed = 370.0;
         }
     }
 
@@ -86,32 +92,55 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             meleeCooldownTimer = Math.max(0.0, meleeCooldownTimer - deltaTime);
         }
 
+        double moveDelta = deltaTime;
+        if (rangedCastPauseTimer > 0) {
+            double consumed = Math.min(rangedCastPauseTimer, moveDelta);
+            rangedCastPauseTimer -= consumed;
+            moveDelta -= consumed;
+        }
+
         if (target == null || target.isDead()) {
             enemy.setVx(0);
             return;
         }
 
         double initialDist = enemy.distanceTo(target);
+        boolean firedRangedThisTick = false;
 
-        // 1. CHỈ tấn công tầm xa khi khoảng cách tới người chơi ĐỦ LỚN (>= RANGED_ATTACK_MIN_DISTANCE)
-        if (initialDist >= RANGED_ATTACK_MIN_DISTANCE) {
-            double effectiveBinaryInterval = getBinaryTreeInterval();
-            if (binaryTreeCooldownTimer >= effectiveBinaryInterval) {
-                binaryTreeCooldownTimer = 0.0;
+        // 1. Đòn đánh xa theo chu kỳ đều đặn (3.0s): cứ mỗi chu kỳ hoàn tất, nếu khoảng cách >= ~1/5 màn hình thì phóng đạn gây choáng
+        double effectiveBinaryInterval = Math.max(0.05, getBinaryTreeInterval());
+        while (binaryTreeCooldownTimer >= effectiveBinaryInterval) {
+            binaryTreeCooldownTimer -= effectiveBinaryInterval;
+            rangedCycleCount++;
+            if (initialDist >= RANGED_ATTACK_MIN_DISTANCE) {
                 castBinaryTreeBranching(enemy, target);
+                firedRangedThisTick = true;
             }
+        }
 
-            double effectiveLoopInterval = getInfiniteLoopInterval();
-            if (infiniteLoopCooldownTimer >= effectiveLoopInterval) {
-                infiniteLoopCooldownTimer = 0.0;
+        double effectiveLoopInterval = Math.max(0.05, getInfiniteLoopInterval());
+        while (infiniteLoopCooldownTimer >= effectiveLoopInterval) {
+            infiniteLoopCooldownTimer -= effectiveLoopInterval;
+            if (initialDist >= RANGED_ATTACK_MIN_DISTANCE) {
                 castInfiniteLoop(enemy, target);
             }
         }
 
-        // 2. Luôn ưu tiên di chuyển tốc độ cao và nhảy áp sát Player để đánh tầm gần (không đi vượt quá vị trí Player)
-        rushAndJumpTowardsPlayer(enemy, target, deltaTime);
+        if (firedRangedThisTick) {
+            rangedCastPauseTimer = 0.16;
+            double consumed = Math.min(rangedCastPauseTimer, moveDelta);
+            rangedCastPauseTimer -= consumed;
+            moveDelta -= consumed;
+        }
 
-        // 3. Nếu khoảng cách ban đầu nằm trong vùng truy đuổi cận chiến (< RANGED_ATTACK_MIN_DISTANCE) và đã áp sát, tung đòn cận chiến gây choáng nhẹ
+        // 2. Di chuyển tốc độ cao và nhảy áp sát Player để đánh tầm gần (tạm dừng nhịp ngắn khi vừa tung đòn xa theo chu kỳ)
+        if (moveDelta > 0) {
+            rushAndJumpTowardsPlayer(enemy, target, moveDelta);
+        } else {
+            enemy.setVx(0);
+        }
+
+        // 3. Đánh thường cận chiến (KHÔNG gây choáng) khi đang trong vùng cận chiến
         double distAfterMove = enemy.distanceTo(target);
         if (initialDist < RANGED_ATTACK_MIN_DISTANCE
                 && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)) {
@@ -155,6 +184,9 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         }
     }
 
+    /**
+     * Đòn đánh thường (cận chiến) của Boss: chỉ gây sát thương cận chiến, KHÔNG gây choáng lên người chơi.
+     */
     public boolean performMeleeAttack(Enemy enemy, Player target) {
         if (enemy == null || target == null || target.isDead()) {
             return false;
@@ -167,11 +199,12 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             enemy.triggerAttackAnimation();
         }
         target.takeDamage(enemy.getDamage() * 1.2);
-        // Gây choáng nhẹ cho người chơi khi bị Boss đánh trúng
-        target.applyStun(CourseBoss.BOSS_HIT_STUN_DURATION);
         return true;
     }
 
+    /**
+     * Đòn đánh xa theo chu kỳ của Boss: phóng đạn phân nhánh mang hiệu ứng GÂY CHOÁNG khi trúng người chơi.
+     */
     public List<Projectile> castBinaryTreeBranching(Enemy enemy, Player target) {
         List<Projectile> created = new ArrayList<>();
         double baseAngle = Math.PI;
@@ -230,6 +263,10 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
 
     public int getBinaryTreeDepth() {
         return binaryTreeDepth;
+    }
+
+    public int getRangedCycleCount() {
+        return rangedCycleCount;
     }
 
     public double getBinaryTreeInterval() {

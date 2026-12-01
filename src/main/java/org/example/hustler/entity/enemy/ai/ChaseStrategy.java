@@ -33,6 +33,9 @@ public class ChaseStrategy implements EnemyAIStrategy {
                 enemy.setVy(vy);
                 enemy.setX(enemy.getX() + vx * deltaTime);
                 enemy.setY(enemy.getY() + vy * deltaTime);
+            } else {
+                enemy.setVx(0);
+                enemy.setVy(0);
             }
 
             if (enemy.intersects(target) && attackCooldown <= 0) {
@@ -40,6 +43,9 @@ public class ChaseStrategy implements EnemyAIStrategy {
                 target.takeDamage(enemy.getDamage());
                 attackCooldown = COOLDOWN_SECONDS;
             }
+        } else {
+            enemy.setVx(0);
+            enemy.setVy(0);
         }
     }
 }

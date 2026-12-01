@@ -60,6 +60,9 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
                 enemy.setVy(vy);
                 enemy.setX(enemy.getX() + vx * deltaTime);
                 enemy.setY(enemy.getY() + vy * deltaTime);
+            } else {
+                enemy.setVx(0);
+                enemy.setVy(0);
             }
 
             if (enemy.intersects(target) && attackCooldown <= 0) {
@@ -67,6 +70,9 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
                 target.takeDamage(enemy.getDamage());
                 attackCooldown = MELEE_COOLDOWN_SECONDS;
             }
+        } else {
+            enemy.setVx(0);
+            enemy.setVy(0);
         }
     }
 
@@ -77,11 +83,13 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
 
         if (enemy.getHealthPercentage() <= SPLIT_HEALTH_THRESHOLD) {
             if (enemy instanceof FailedCourseEnemy failedCourseEnemy) {
-                if (failedCourseEnemy.canSplit()) {
-                    List<FailedCourseEnemy> clones = failedCourseEnemy.createSplitClones();
-                    for (FailedCourseEnemy clone : clones) {
-                        enemy.spawnMinion(clone);
-                    }
+                if (!failedCourseEnemy.canSplit()) {
+                    this.canSplit = false;
+                    return false;
+                }
+                List<FailedCourseEnemy> clones = failedCourseEnemy.createSplitClones();
+                for (FailedCourseEnemy clone : clones) {
+                    enemy.spawnMinion(clone);
                 }
             } else {
                 FailedCourseEnemy leftClone = FailedCourseEnemy.createMiniClone(

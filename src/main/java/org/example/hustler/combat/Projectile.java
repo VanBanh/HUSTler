@@ -10,8 +10,12 @@ import java.util.List;
 
 /**
  * Đạn bắn ra trong hệ thống chiến đấu.
- * Hỗ trợ cả đạn thông thường, đạn gây choáng nhẹ của Boss ({@code stunDuration})
- * lẫn đạn phân nhánh đệ quy ("Cây nhị phân phân nhánh" của các Boss môn học).
+ * <ul>
+ *   <li>Đạn tầm xa của Boss ({@code fromEnemy == true}): hỗ trợ hiệu ứng gây choáng ({@code stunDuration}) lên người chơi
+ *       và cơ chế tách nhánh đệ quy ("Cây nhị phân phân nhánh").</li>
+ *   <li>Đạn tầm xa của người chơi ({@code fromEnemy == false}): hỗ trợ hiệu ứng làm chậm ({@code slowFactor}, {@code slowDuration})
+ *       lên Boss và quái vật.</li>
+ * </ul>
  */
 public class Projectile extends Entity {
 
@@ -21,6 +25,8 @@ public class Projectile extends Entity {
     private double maxLifeTime;
     private Color color;
     private double stunDuration = 0.0;
+    private double slowFactor = 1.0;
+    private double slowDuration = 0.0;
 
     // Cấu hình cho chiêu "Cây nhị phân phân nhánh" (Binary Tree Branching)
     private boolean branchingEnabled = false;
@@ -49,7 +55,7 @@ public class Projectile extends Entity {
     }
 
     /**
-     * Cấu hình thời gian gây choáng nhẹ (giây) khi đạn của Boss trúng người chơi.
+     * Cấu hình thời gian gây choáng (giây) khi đạn đánh xa trúng mục tiêu.
      */
     public Projectile withStunDuration(double stunDuration) {
         this.stunDuration = Math.max(0.0, stunDuration);
@@ -58,6 +64,25 @@ public class Projectile extends Entity {
 
     public double getStunDuration() {
         return stunDuration;
+    }
+
+    /**
+     * Cấu hình hiệu ứng làm chậm tốc độ di chuyển (ví dụ đạn tầm xa của người chơi làm chậm Boss).
+     */
+    public Projectile withSlowEffect(double slowFactor, double slowDuration) {
+        if (slowDuration > 0) {
+            this.slowFactor = Math.max(0.1, Math.min(1.0, slowFactor));
+            this.slowDuration = slowDuration;
+        }
+        return this;
+    }
+
+    public double getSlowFactor() {
+        return slowFactor;
+    }
+
+    public double getSlowDuration() {
+        return slowDuration;
     }
 
     /**
@@ -109,7 +134,7 @@ public class Projectile extends Entity {
                 damage, fromEnemy,
                 Math.max(0.5, maxLifeTime - lifeTime),
                 color
-        ).withStunDuration(this.stunDuration);
+        ).withStunDuration(this.stunDuration).withSlowEffect(this.slowFactor, this.slowDuration);
         leftChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         Projectile rightChild = new Projectile(
@@ -119,7 +144,7 @@ public class Projectile extends Entity {
                 damage, fromEnemy,
                 Math.max(0.5, maxLifeTime - lifeTime),
                 color
-        ).withStunDuration(this.stunDuration);
+        ).withStunDuration(this.stunDuration).withSlowEffect(this.slowFactor, this.slowDuration);
         rightChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         childProjectiles.add(leftChild);

@@ -15,13 +15,16 @@ import java.util.List;
  * Chiến thuật Phase 3 ({@code DesperateAttackStrategy}) theo phong cách Bleach vs Naruto khi máu Boss xuống dưới 30%:
  * <ul>
  *   <li>Tự động được kích hoạt thông qua {@code setStrategy(new DesperateAttackStrategy())} khi máu {@code < 30%}.</li>
- *   <li>Tốc độ di chuyển bùng nổ, nhảy truy đuổi người chơi liên tục và ưu tiên áp sát chém cận chiến gây choáng nhẹ.</li>
- *   <li>Chỉ xả đạn tầm xa tỏa tròn 360 độ (cũng gây choáng nhẹ khi trúng) khi khoảng cách tới người chơi đủ lớn
- *       ({@code >= DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE}) hoặc khi không có mục tiêu ở gần.</li>
- *   <li>Thời gian hồi chiêu tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
+ *   <li>Tốc độ di chuyển bùng nổ, nhảy truy đuổi người chơi liên tục; đòn chém thường cận chiến gây sát thương lớn
+ *       nhưng <b>không gây choáng</b>.</li>
+ *   <li>Đòn đánh xa tỏa tròn 360 độ hoạt động <b>theo chu kỳ đều đặn 3.0s</b> ({@link #DEFAULT_FIRE_INTERVAL}) và mang hiệu ứng
+ *       <b>gây choáng</b> lên người chơi, kích hoạt khi khoảng cách đạt từ tầm ~1/5 màn hình ({@link DsaPhaseStrategy#RANGED_ATTACK_MIN_DISTANCE} = {@code 280px}).</li>
+ *   <li>Thời gian chu kỳ tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
  * </ul>
  */
 public class DesperateAttackStrategy implements EnemyAIStrategy {
+
+    public static final double DEFAULT_FIRE_INTERVAL = 3.0;
 
     private final int bulletsPerWave;
     private final double baseFireInterval;
@@ -34,7 +37,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
     private int waveCount = 0;
 
     public DesperateAttackStrategy() {
-        this(6, 0.65, 310.0, Math.toRadians(18.0));
+        this(6, DEFAULT_FIRE_INTERVAL, 310.0, Math.toRadians(18.0));
     }
 
     public DesperateAttackStrategy(int bulletsPerWave, double baseFireInterval,
@@ -55,12 +58,28 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
             meleeCooldownTimer = Math.max(0.0, meleeCooldownTimer - deltaTime);
         }
 
-        double initialDist = Double.MAX_VALUE;
-        double distAfterMove = Double.MAX_VALUE;
+        if (target != null && target.isDead()) {
+            enemy.setVx(0);
+            return;
+        }
 
-        // Di chuyển tốc độ cao, nhảy truy đuổi và ưu tiên đánh tầm gần gây choáng nhẹ (không đi lố qua vị trí Player)
-        if (target != null && !target.isDead()) {
+        double initialDist = Double.MAX_VALUE;
+        if (target != null) {
             initialDist = enemy.distanceTo(target);
+        }
+
+        // 1. Đòn đánh xa theo chu kỳ cố định (3.0s): cứ mỗi chu kỳ hoàn tất, nếu khoảng cách >= ~1/5 màn hình thì bắn loạt đạn gây choáng
+        fireTimer += deltaTime;
+        double effectiveInterval = Math.max(0.05, getFireInterval());
+        while (fireTimer >= effectiveInterval) {
+            fireTimer -= effectiveInterval;
+            if (target == null || initialDist >= DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE) {
+                fire360RadialBurst(enemy);
+            }
+        }
+
+        // 2. Di chuyển tốc độ cao, nhảy truy đuổi và đánh thường cận chiến (KHÔNG gây choáng)
+        if (target != null) {
             double dx = target.getCenterX() - enemy.getCenterX();
             double dy = target.getCenterY() - enemy.getCenterY();
             double absDx = Math.abs(dx);
@@ -76,7 +95,9 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                 enemy.setVx(0);
             }
 
-            if (dy < -DsaPhaseStrategy.JUMP_HEIGHT_DIFFERENCE_TRIGGER) {
+            boolean targetIsHigher = dy < -DsaPhaseStrategy.JUMP_HEIGHT_DIFFERENCE_TRIGGER;
+            boolean gapJumpChase = absDx > 160.0 && absDx < 340.0 && dy < -20.0;
+            if (targetIsHigher || gapJumpChase) {
                 if (enemy instanceof CourseBoss courseBoss) {
                     courseBoss.jump();
                 } else if (enemy instanceof MidtermSubBoss subBoss) {
@@ -84,8 +105,9 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                 }
             }
 
-            distAfterMove = enemy.distanceTo(target);
-            if ((distAfterMove <= DsaPhaseStrategy.MELEE_ATTACK_RANGE || initialDist <= DsaPhaseStrategy.MELEE_ATTACK_RANGE)
+            double distAfterMove = enemy.distanceTo(target);
+            if (initialDist < DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE
+                    && (distAfterMove <= DsaPhaseStrategy.MELEE_ATTACK_RANGE || initialDist <= DsaPhaseStrategy.MELEE_ATTACK_RANGE)
                     && meleeCooldownTimer <= 0) {
                 if (enemy instanceof CourseBoss courseBoss) {
                     courseBoss.triggerMeleeSmashAnimation();
@@ -95,19 +117,10 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                     enemy.triggerAttackAnimation();
                 }
                 target.takeDamage(enemy.getDamage() * 1.30);
-                target.applyStun(CourseBoss.BOSS_HIT_STUN_DURATION);
                 meleeCooldownTimer = 0.65 * GameSettings.getBossCooldownMultiplier();
             }
-        }
-
-        // Chỉ bắn đạn tầm xa khi khoảng cách đủ lớn (hoặc khi người chơi không ở tầm áp sát cận chiến)
-        if (target == null || target.isDead() || initialDist >= DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE) {
-            fireTimer += deltaTime;
-            double effectiveInterval = getFireInterval();
-            while (fireTimer >= effectiveInterval) {
-                fireTimer -= effectiveInterval;
-                fire360RadialBurst(enemy);
-            }
+        } else {
+            enemy.setVx(0);
         }
     }
 
