@@ -17,18 +17,31 @@ import java.util.List;
  *   <li>Khi lượng máu giảm xuống {@code <= 50%} và chưa từng phân thân, tự động sinh ra 2 bản thể nhỏ hơn
  *       ({@link MiniFailedCourseEnemy} với scale nhỏ hơn, máu và sát thương bằng một nửa
  *       và không phân thân tiếp).</li>
- *   <li>Có hình dạng quái Golem Học Lại đi bộ trên mặt đất (hai chân bước đi và hai tay vung đòn đánh).</li>
+ *   <li>Có hình dạng quái Golem Học Lại đi bộ trên mặt đất / bục địa hình (có trọng lực và nhảy lên bục thấp).</li>
  * </ul>
  */
-public class FailedCourseEnemy extends Enemy {
+public class FailedCourseEnemy extends PlatformEnemy {
 
     public static final double DEFAULT_WIDTH = 54.0;
     public static final double DEFAULT_HEIGHT = 60.0;
     public static final double DEFAULT_MAX_HEALTH = 120.0;
     public static final double DEFAULT_DAMAGE = 20.0;
     public static final double DEFAULT_SPEED = 135.0;
+    public static final double GRAVITY = 1050.0;
+    public static final double JUMP_VELOCITY = -640.0;
+    public static final double MAX_LOW_PLATFORM_STEP_HEIGHT = 205.0;
+    public static final double MAX_LOW_PLATFORM_HORIZONTAL_GAP = 85.0;
+
+    private static final Color HP_BAR_COLOR = Color.web("#FF9100");
+    private static final Color LEG_COLOR = Color.web("#4E342E");
+    private static final Color BODY_SPLIT = Color.web("#8E24AA");
+    private static final Color BODY_NORMAL = Color.web("#E65100");
+    private static final Color BODY_BORDER = Color.web("#FFD180");
+    private static final Color CRACK_COLOR = Color.web("#FFF59D");
+    private static final Color EYE_COLOR = Color.web("#FFEA00");
 
     private final double scale;
+    private final Font labelFont;
     private boolean canSplit;
     private boolean hasSplit = false;
     private Image sprite;
@@ -44,9 +57,17 @@ public class FailedCourseEnemy extends Enemy {
                 DEFAULT_WIDTH * scale,
                 DEFAULT_HEIGHT * scale,
                 maxHealth, damage, speed,
-                new SplitBehaviorStrategy(canSplit));
+                new SplitBehaviorStrategy(canSplit),
+                GRAVITY, JUMP_VELOCITY, 1.85,
+                MAX_LOW_PLATFORM_STEP_HEIGHT, MAX_LOW_PLATFORM_HORIZONTAL_GAP,
+                45.0, 140.0,
+                5.0, 16.0,
+                0.28, 0.55, 80.0,
+                false);
         this.scale = scale;
         this.canSplit = canSplit;
+        int fontSize = Math.max(9, (int) Math.round(11 * scale));
+        this.labelFont = Font.font("SansSerif", FontWeight.BOLD, fontSize);
         loadSpriteIfPresent();
     }
 
@@ -94,8 +115,14 @@ public class FailedCourseEnemy extends Enemy {
         MiniFailedCourseEnemy cloneRight = createMiniClone(
                 this.x + offset, cloneY, cloneBaseMaxHealth, cloneBaseDamage, cloneSpeed);
 
+        cloneLeft.setRoomWidth(this.roomWidth);
+        cloneRight.setRoomWidth(this.roomWidth);
         cloneLeft.setTarget(this.target);
         cloneRight.setTarget(this.target);
+        if (this.knownPlatforms != null) {
+            cloneLeft.setKnownPlatforms(this.knownPlatforms);
+            cloneRight.setKnownPlatforms(this.knownPlatforms);
+        }
 
         return List.of(cloneLeft, cloneRight);
     }
@@ -121,7 +148,7 @@ public class FailedCourseEnemy extends Enemy {
             return;
         }
 
-        renderHealthBar(gc, Color.web("#FF9100"));
+        renderHealthBar(gc, HP_BAR_COLOR);
 
         if (sprite != null && !sprite.isError()) {
             gc.drawImage(sprite, x, y, width, height);
@@ -129,44 +156,43 @@ public class FailedCourseEnemy extends Enemy {
         }
 
         double cx = getCenterX();
-        double stride = Math.sin(animTimer) * 8.0 * scale;
+        double stride = isStunned() ? 0.0 : Math.sin(animTimer) * 8.0 * scale;
         double punchReach = isAttackAnimating() ? 16.0 * scale : 0.0;
 
         // Hai chân Golem bước đi trên mặt đất
-        gc.setStroke(Color.web("#4E342E"));
+        gc.setStroke(LEG_COLOR);
         gc.setLineWidth(6.0 * scale);
         gc.strokeLine(cx - 8 * scale, y + height * 0.68, cx - 10 * scale + stride, y + height);
         gc.strokeLine(cx + 8 * scale, y + height * 0.68, cx + 10 * scale - stride, y + height);
 
         // Thân Golem Trượt Môn (có vết nứt ở giữa báo hiệu có thể tách đôi)
-        gc.setFill(hasSplit ? Color.web("#8E24AA") : Color.web("#E65100"));
+        gc.setFill(hasSplit ? BODY_SPLIT : BODY_NORMAL);
         gc.fillRoundRect(x + 4 * scale, y + 8 * scale, width - 8 * scale, height * 0.66, 12 * scale, 12 * scale);
-        gc.setStroke(Color.web("#FFD180"));
+        gc.setStroke(BODY_BORDER);
         gc.setLineWidth(2.0 * scale);
         gc.strokeRoundRect(x + 4 * scale, y + 8 * scale, width - 8 * scale, height * 0.66, 12 * scale, 12 * scale);
 
         // Đường nứt phân thân ở chính giữa
         if (canSplit && !hasSplit) {
-            gc.setStroke(Color.web("#FFF59D"));
+            gc.setStroke(CRACK_COLOR);
             gc.setLineWidth(1.5);
             gc.strokeLine(cx, y + 10 * scale, cx - 4 * scale, y + height * 0.4);
             gc.strokeLine(cx - 4 * scale, y + height * 0.4, cx + 3 * scale, y + height * 0.72);
         }
 
         // Hai mắt giận dữ
-        gc.setFill(Color.web("#FFEA00"));
+        gc.setFill(EYE_COLOR);
         gc.fillOval(cx - 10 * scale, y + 16 * scale, 6 * scale, 6 * scale);
         gc.fillOval(cx + 4 * scale, y + 16 * scale, 6 * scale, 6 * scale);
 
         // Cánh tay vung đòn đánh cận chiến
-        gc.setStroke(Color.web("#FF9100"));
+        gc.setStroke(HP_BAR_COLOR);
         gc.setLineWidth(5.0 * scale);
         double armEndX = cx + facingDirection * (width * 0.55 + punchReach);
         gc.strokeLine(cx, y + height * 0.42, armEndX, y + height * 0.42 - stride * 0.4);
 
         gc.setFill(Color.WHITE);
-        int fontSize = Math.max(9, (int) Math.round(11 * scale));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, fontSize));
+        gc.setFont(labelFont);
         String label = scale < 1.0 ? "1/2" : "TRƯỢT";
         gc.fillText(label, x + width * 0.16, y + height * 0.56);
     }

@@ -89,22 +89,27 @@ public class WorldGraph {
     private void repositionPlayerAtOppositeEdge(Player player, EdgeDirection enteredFromDirection, Room room) {
         double offset = 72.0;
         double groundStandingY = room.getGroundY() - player.getHeight();
+        player.setVy(0.0);
         switch (enteredFromDirection) {
             case RIGHT -> {
                 player.setX(offset);
                 player.setY(groundStandingY);
+                player.setOnGround(true);
             }
             case LEFT -> {
                 player.setX(room.getWidth() - player.getWidth() - offset);
                 player.setY(groundStandingY);
+                player.setOnGround(true);
             }
             case UP -> {
                 player.setX((room.getWidth() - player.getWidth()) / 2.0);
                 player.setY(groundStandingY);
+                player.setOnGround(true);
             }
             case DOWN -> {
                 player.setX((room.getWidth() - player.getWidth()) / 2.0);
                 player.setY(offset);
+                player.setOnGround(false);
             }
         }
     }

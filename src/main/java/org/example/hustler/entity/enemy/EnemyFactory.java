@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật, Boss phụ và Boss chính
+ * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật, Lính Gác, Boss phụ và Boss chính
  * xuyên suốt 4 năm học tại Đại Học Bách Khoa Hà Nội (HUST).
  */
 public final class EnemyFactory {
@@ -22,6 +22,11 @@ public final class EnemyFactory {
     }
 
     private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+    private static final Pattern WHITESPACE_DASH_PATTERN = Pattern.compile("[\\s\\-]+");
+    private static final Pattern MULTI_UNDERSCORE_PATTERN = Pattern.compile("_+");
+    private static final Color BASIC_ENEMY_COLOR = Color.web("#7C4DFF");
+    private static final Color DEADLINE_ENEMY_COLOR = Color.web("#FF4081");
+
     private static final Map<String, EnemyCreator> REGISTRY = new ConcurrentHashMap<>();
 
     static {
@@ -59,7 +64,16 @@ public final class EnemyFactory {
                 "MINI_FAILED_COURSE_ENEMY"
         );
 
-        // 2c. Boss phụ "Kỳ Thi Giữa Kỳ" (MidtermSubBoss - Bleach vs Naruto Assist Sub-Boss)
+        // 2c. Đơn vị nhỏ "Lính Gác" (GuardMinionEnemy - GuardPatrolStrategy)
+        registerAliases(GuardMinionEnemy::new,
+                "LINH_GAC",
+                "GUARD",
+                "GUARD_MINION",
+                "GUARD_ENEMY",
+                "GIAM_THI"
+        );
+
+        // 2d. Boss phụ "Kỳ Thi Giữa Kỳ" (MidtermSubBoss)
         registerAliases(MidtermSubBoss::new,
                 "BOSS_GIUA_KY",
                 "KI_THI_GIUA_KI",
@@ -108,9 +122,9 @@ public final class EnemyFactory {
                 "IT3011"
         );
 
-        // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070) - Tăng máu (1100), giảm nhẹ tốc độ (242)
+        // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070) - Tốc độ đã giảm cân bằng (168)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 1100.0, 28.0, 242.0),
+                        "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 1100.0, 28.0, 168.0),
                 "BOSS_HE_DIEU_HANH",
                 "HE_DIEU_HANH",
                 "BOSS_OS",
@@ -118,9 +132,9 @@ public final class EnemyFactory {
                 "IT3070"
         );
 
-        // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995) - Tăng máu (1350), giảm nhẹ tốc độ (250)
+        // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995) - Tốc độ đã giảm cân bằng (175)
         registerAliases((x, y) -> new CourseBoss(
-                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 1350.0, 32.0, 250.0),
+                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 1350.0, 32.0, 175.0),
                 "BOSS_DO_AN",
                 "DO_AN_TOT_NGHIEP",
                 "BOSS_THESIS",
@@ -131,7 +145,7 @@ public final class EnemyFactory {
 
         // 7. Quái thường trong các tòa giảng đường (Deadline, Bug, Quái Thường)
         registerAliases((x, y) -> new BasicEnemy(
-                        "Quái Thường", x, y, 42, 42, 65.0, 12.0, 130.0, Color.web("#7C4DFF"), "E"),
+                        "Quái Thường", x, y, 42, 42, 65.0, 12.0, 130.0, BASIC_ENEMY_COLOR, "E"),
                 "BASIC",
                 "BASIC_ENEMY",
                 "NORMAL",
@@ -141,7 +155,7 @@ public final class EnemyFactory {
         );
 
         registerAliases((x, y) -> new BasicEnemy(
-                        "Deadline", x, y, 40, 40, 60.0, 14.0, 160.0, Color.web("#FF4081"), "DL"),
+                        "Deadline", x, y, 40, 40, 60.0, 14.0, 160.0, DEADLINE_ENEMY_COLOR, "DL"),
                 "DEADLINE",
                 "DEADLINE_ENEMY",
                 "QUAI_DEADLINE",
@@ -204,9 +218,8 @@ public final class EnemyFactory {
         String withoutDiacritics = DIACRITICS_PATTERN.matcher(decomposed).replaceAll("")
                 .replace('đ', 'd')
                 .replace('Đ', 'D');
-        return withoutDiacritics
-                .toUpperCase(Locale.ROOT)
-                .replaceAll("[\\s\\-]+", "_")
-                .replaceAll("_+", "_");
+        String upper = withoutDiacritics.toUpperCase(Locale.ROOT);
+        String dashedReplaced = WHITESPACE_DASH_PATTERN.matcher(upper).replaceAll("_");
+        return MULTI_UNDERSCORE_PATTERN.matcher(dashedReplaced).replaceAll("_");
     }
 }

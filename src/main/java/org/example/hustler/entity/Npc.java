@@ -11,13 +11,26 @@ import javafx.scene.text.FontWeight;
  */
 public class Npc extends Entity {
 
+    private static final Color LEG_COLOR = Color.web("#263238");
+    private static final Color COAT_COLOR = Color.web("#00897B");
+    private static final Color COAT_TRIM_COLOR = Color.web("#FFD740");
+    private static final Color SKIN_COLOR = Color.web("#FFE0B2");
+    private static final Color CAP_COLOR = Color.web("#1A237E");
+    private static final Color BOOK_COLOR = Color.web("#FFD54F");
+    private static final Color ICON_IN_PROGRESS = Color.web("#40C4FF");
+    private static final Color ICON_COMPLETED = Color.web("#69F0AE");
+    private static final Color NAME_COLOR = Color.web("#FFF59D");
+
+    private static final Font QUEST_ICON_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 20);
+    private static final Font NAME_FONT = Font.font("SansSerif", FontWeight.BOLD, 12);
+
     private final String id;
     private final String name;
     private final String title;
-    private String questTitle;
-    private String dialogueIdle;
-    private String dialogueInProgress;
-    private String dialogueCompleted;
+    private final String questTitle;
+    private final String dialogueIdle;
+    private final String dialogueInProgress;
+    private final String dialogueCompleted;
     private boolean questAccepted = false;
     private boolean questCompleted = false;
     private double idleTimer = 0.0;
@@ -106,47 +119,47 @@ public class Npc extends Entity {
         double bob = Math.sin(idleTimer) * 2.0;
 
         // Hai chân đứng trên mặt đất
-        gc.setStroke(Color.web("#263238"));
+        gc.setStroke(LEG_COLOR);
         gc.setLineWidth(6.0);
         gc.strokeLine(cx - 6, y + 46, cx - 7, y + height);
         gc.strokeLine(cx + 6, y + 46, cx + 7, y + height);
 
         // Thân áo giảng viên / cố vấn
-        gc.setFill(Color.web("#00897B"));
+        gc.setFill(COAT_COLOR);
         gc.fillRoundRect(cx - 13, y + 20 + bob, 26, 28, 6, 6);
-        gc.setStroke(Color.web("#FFD740"));
+        gc.setStroke(COAT_TRIM_COLOR);
         gc.setLineWidth(1.5);
         gc.strokeRoundRect(cx - 13, y + 20 + bob, 26, 28, 6, 6);
 
         // Đầu + Mũ học thuật
-        gc.setFill(Color.web("#FFE0B2"));
+        gc.setFill(SKIN_COLOR);
         gc.fillOval(cx - 10, y + 2 + bob, 20, 20);
-        gc.setFill(Color.web("#1A237E"));
+        gc.setFill(CAP_COLOR);
         gc.fillRect(cx - 14, y + bob, 28, 5);
 
         // Cánh tay cầm sách
-        gc.setStroke(Color.web("#FFE0B2"));
+        gc.setStroke(SKIN_COLOR);
         gc.setLineWidth(4.5);
         gc.strokeLine(cx + 8, y + 26 + bob, cx + 18, y + 34 + bob);
-        gc.setFill(Color.web("#FFD54F"));
+        gc.setFill(BOOK_COLOR);
         gc.fillRect(cx + 15, y + 28 + bob, 9, 12);
 
         // Dấu chấm than (!) hoặc chấm hỏi (?) nhiệm vụ
-        gc.setFont(Font.font("SansSerif", FontWeight.EXTRA_BOLD, 20));
+        gc.setFont(QUEST_ICON_FONT);
         if (!questAccepted) {
-            gc.setFill(Color.web("#FFD740"));
+            gc.setFill(COAT_TRIM_COLOR);
             gc.fillText("!", cx - 4, y - 24 + bob);
         } else if (!questCompleted) {
-            gc.setFill(Color.web("#40C4FF"));
+            gc.setFill(ICON_IN_PROGRESS);
             gc.fillText("?", cx - 6, y - 24 + bob);
         } else {
-            gc.setFill(Color.web("#69F0AE"));
+            gc.setFill(ICON_COMPLETED);
             gc.fillText("✔", cx - 7, y - 24 + bob);
         }
 
         // Tên NPC
-        gc.setFill(Color.web("#FFF59D"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 12));
+        gc.setFill(NAME_COLOR);
+        gc.setFont(NAME_FONT);
         gc.fillText(name, x - 24, y - 8);
     }
 }

@@ -4,27 +4,26 @@ import javafx.scene.paint.Color;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
-import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
-import org.example.hustler.entity.enemy.MidtermSubBoss;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chiến thuật Phase 3 ({@code DesperateAttackStrategy}) theo phong cách Bleach vs Naruto khi máu Boss xuống dưới 30%:
+ * Chiến thuật Phase 3 ({@code DesperateAttackStrategy}) khi máu Boss xuống dưới 30%:
  * <ul>
  *   <li>Tự động được kích hoạt thông qua {@code setStrategy(new DesperateAttackStrategy())} khi máu {@code < 30%}.</li>
- *   <li>Tốc độ di chuyển bùng nổ, nhảy truy đuổi người chơi liên tục; đòn chém thường cận chiến gây sát thương lớn
- *       nhưng <b>không gây choáng</b>.</li>
+ *   <li>Liên tục di chuyển qua lại quanh người chơi không ngừng nghỉ, chỉ tự động nhảy lên các <b>bục thấp gần nó</b>
+ *       (không nhảy trực tiếp từ mặt đất lên bục cao nhất) hoặc tụt xuống khỏi bục ({@code dropDownFromPlatform()}).</li>
+ *   <li>Đòn chém thường cận chiến gây sát thương lớn nhưng <b>không gây choáng</b>.</li>
  *   <li>Đòn đánh xa tỏa tròn 360 độ hoạt động <b>theo chu kỳ đều đặn 3.0s</b> ({@link #DEFAULT_FIRE_INTERVAL}) và mang hiệu ứng
- *       <b>gây choáng</b> lên người chơi, kích hoạt khi khoảng cách đạt từ tầm ~1/5 màn hình ({@link DsaPhaseStrategy#RANGED_ATTACK_MIN_DISTANCE} = {@code 280px}).</li>
- *   <li>Thời gian chu kỳ tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
+ *       <b>gây choáng</b> lên người chơi khi khoảng cách {@code >= 280px}.</li>
  * </ul>
  */
 public class DesperateAttackStrategy implements EnemyAIStrategy {
 
     public static final double DEFAULT_FIRE_INTERVAL = 3.0;
+    private static final Color RADIAL_BULLET_COLOR = Color.web("#FF1744");
 
     private final int bulletsPerWave;
     private final double baseFireInterval;
@@ -35,6 +34,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
     private double meleeCooldownTimer = 0.0;
     private double spiralOffsetAngle = 0.0;
     private int waveCount = 0;
+    private double weaveSide = -1.0;
 
     public DesperateAttackStrategy() {
         this(6, DEFAULT_FIRE_INTERVAL, 310.0, Math.toRadians(18.0));
@@ -63,10 +63,8 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
             return;
         }
 
-        double initialDist = Double.MAX_VALUE;
-        if (target != null) {
-            initialDist = enemy.distanceTo(target);
-        }
+        double initialDist = (target != null) ? enemy.distanceTo(target) : Double.MAX_VALUE;
+        boolean firedRangedThisTick = false;
 
         // 1. Đòn đánh xa theo chu kỳ cố định (3.0s): cứ mỗi chu kỳ hoàn tất, nếu khoảng cách >= ~1/5 màn hình thì bắn loạt đạn gây choáng
         fireTimer += deltaTime;
@@ -75,52 +73,38 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
             fireTimer -= effectiveInterval;
             if (target == null || initialDist >= DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE) {
                 fire360RadialBurst(enemy);
+                firedRangedThisTick = true;
             }
         }
 
-        // 2. Di chuyển tốc độ cao, nhảy truy đuổi và đánh thường cận chiến (KHÔNG gây choáng)
+        // 2. Liên tục di chuyển, lên/xuống bục thấp linh hoạt và đánh thường cận chiến (KHÔNG gây choáng)
         if (target != null) {
-            double dx = target.getCenterX() - enemy.getCenterX();
-            double dy = target.getCenterY() - enemy.getCenterY();
-            double absDx = Math.abs(dx);
+            double moveSpeed = enemy.getSpeed() * 1.15;
+            DsaPhaseStrategy.navigatePlatformsTowardTarget(enemy, target);
 
-            if (absDx > 48.0) {
-                double moveSpeed = enemy.getSpeed() * 1.20;
-                double dirX = Math.signum(dx);
-                double maxStep = Math.max(0.0, absDx - 48.0);
-                double actualStep = Math.min(moveSpeed * deltaTime, maxStep);
-                enemy.setVx(dirX * moveSpeed);
-                enemy.setX(enemy.getX() + dirX * actualStep);
+            if (moveSpeed > 0) {
+                this.weaveSide = DsaPhaseStrategy.moveHorizontallyAroundTarget(
+                        enemy, target.getCenterX(), moveSpeed, deltaTime, this.weaveSide);
             } else {
                 enemy.setVx(0);
             }
 
-            boolean targetIsHigher = dy < -DsaPhaseStrategy.JUMP_HEIGHT_DIFFERENCE_TRIGGER;
-            boolean gapJumpChase = absDx > 160.0 && absDx < 340.0 && dy < -20.0;
-            if (targetIsHigher || gapJumpChase) {
-                if (enemy instanceof CourseBoss courseBoss) {
-                    courseBoss.jump();
-                } else if (enemy instanceof MidtermSubBoss subBoss) {
-                    subBoss.jump();
-                }
-            }
-
             double distAfterMove = enemy.distanceTo(target);
-            if (initialDist < DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE
+            if (!firedRangedThisTick
                     && (distAfterMove <= DsaPhaseStrategy.MELEE_ATTACK_RANGE || initialDist <= DsaPhaseStrategy.MELEE_ATTACK_RANGE)
                     && meleeCooldownTimer <= 0) {
-                if (enemy instanceof CourseBoss courseBoss) {
-                    courseBoss.triggerMeleeSmashAnimation();
-                } else if (enemy instanceof MidtermSubBoss subBoss) {
-                    subBoss.triggerMeleeSmashAnimation();
-                } else {
-                    enemy.triggerAttackAnimation();
-                }
+                DsaPhaseStrategy.triggerMeleeAnimationOnEnemy(enemy);
                 target.takeDamage(enemy.getDamage() * 1.30);
                 meleeCooldownTimer = 0.65 * GameSettings.getBossCooldownMultiplier();
             }
         } else {
-            enemy.setVx(0);
+            double moveSpeed = enemy.getSpeed();
+            if (moveSpeed > 0) {
+                this.weaveSide = DsaPhaseStrategy.moveHorizontallyAroundTarget(
+                        enemy, enemy.getRoomWidth() * 0.5, moveSpeed, deltaTime, this.weaveSide);
+            } else {
+                enemy.setVx(0);
+            }
         }
     }
 
@@ -141,7 +125,7 @@ public class DesperateAttackStrategy implements EnemyAIStrategy {
                     enemy.getDamage() * 0.85,
                     true,
                     4.0,
-                    Color.web("#FF1744")
+                    RADIAL_BULLET_COLOR
             ).withStunDuration(DsaPhaseStrategy.BOSS_PROJECTILE_STUN_DURATION);
             enemy.spawnProjectile(bullet);
             wave.add(bullet);

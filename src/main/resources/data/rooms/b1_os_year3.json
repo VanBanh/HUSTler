@@ -21,8 +21,8 @@
       "x": 220,
       "y": 852,
       "questTitle": "Xử lý Deadlock và vượt qua Boss Hệ Điều Hành (IT3070)",
-      "dialogueIdle": "Boss Hệ Điều Hành tự fork() ra các tiến trình quái con! Đợi nó sinh trên 5 quái con để phá khiên rồi tiêu diệt!",
-      "dialogueInProgress": "Cẩn thận vùng khóa DEADLOCK! và đòn cận chiến của Boss Hệ Điều Hành!",
+      "dialogueIdle": "Boss Hệ Điều Hành có Khiên Bất Tử bảo vệ! Hãy hạ Boss phụ Kỳ Thi Giữa Kỳ để mở khóa giao tranh, và cảnh giác tuyệt kỹ dịch chuyển bắn diện rộng ở mức Khó/Ác Mộng!",
+      "dialogueInProgress": "Cẩn thận vùng làm chậm DEADLOCK!, đội Lính Gác tuần tra và loạt đạn diện rộng khi Boss xuống máu thấp!",
       "dialogueCompleted": "Chúc mừng hoàn thành Năm 3! Tiến qua cổng PHẢI về Tòa C1 bảo vệ Đồ Án Tốt Nghiệp!"
     }
   ],

@@ -13,11 +13,18 @@ import org.example.hustler.core.Renderable;
  */
 public class Platform implements Renderable {
 
+    private static final Color BODY_FILL = Color.web("#2B2D42");
+    private static final Color TOP_FILL = Color.web("#5C677D");
+    private static final Color BORDER_STROKE = Color.web("#8D99AE");
+    private static final Color LABEL_FILL = Color.web("#A8DADC");
+    private static final Font LABEL_FONT = Font.font("Monospaced", FontWeight.BOLD, 12);
+
     private final double x;
     private final double y;
     private final double width;
     private final double height;
     private final String label;
+    private final Rectangle2D bounds;
 
     public Platform(double x, double y, double width, double height) {
         this(x, y, width, height, null);
@@ -29,10 +36,11 @@ public class Platform implements Renderable {
         this.width = width;
         this.height = height;
         this.label = label;
+        this.bounds = new Rectangle2D(x, y, width, height);
     }
 
     public Rectangle2D getBounds() {
-        return new Rectangle2D(x, y, width, height);
+        return bounds;
     }
 
     @Override
@@ -41,20 +49,20 @@ public class Platform implements Renderable {
             return;
         }
         // Vẽ thân bục tối giản
-        gc.setFill(Color.web("#2B2D42"));
+        gc.setFill(BODY_FILL);
         gc.fillRoundRect(x, y, width, height, 6, 6);
 
         // Lớp mặt sàn sáng phía trên để dễ nhìn khi nhảy
-        gc.setFill(Color.web("#5C677D"));
+        gc.setFill(TOP_FILL);
         gc.fillRect(x + 2, y, width - 4, 6);
 
-        gc.setStroke(Color.web("#8D99AE"));
+        gc.setStroke(BORDER_STROKE);
         gc.setLineWidth(1.5);
         gc.strokeRoundRect(x, y, width, height, 6, 6);
 
         if (label != null && !label.isBlank()) {
-            gc.setFill(Color.web("#A8DADC"));
-            gc.setFont(Font.font("Monospaced", FontWeight.BOLD, 12));
+            gc.setFill(LABEL_FILL);
+            gc.setFont(LABEL_FONT);
             gc.fillText(label, x + 12, y + height - 6);
         }
     }

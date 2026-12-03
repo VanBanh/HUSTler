@@ -1,6 +1,7 @@
 package org.example.hustler.core;
 
 import javafx.animation.AnimationTimer;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
@@ -17,12 +18,14 @@ import org.example.hustler.entity.Npc;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.EnemyFactory;
+import org.example.hustler.world.EdgeDirection;
 import org.example.hustler.world.Room;
 import org.example.hustler.world.WorldGraph;
 
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -36,8 +39,8 @@ import java.util.Set;
  *           kèm hiệu ứng <b>làm chậm Boss/Quái</b> ({@link #PLAYER_BULLET_SLOW_FACTOR}).</li>
  *     </ul>
  *   </li>
- *   <li>Bảng Cài Đặt Độ Khó trực tiếp trong game ({@code [P]} hoặc {@code [TAB]}): chỉ bao gồm <b>1 thanh điều chỉnh duy nhất</b>
- *       với 4 mức độ từ <b>Dễ — Bình Thường — Khó — Ác Mộng</b> (ở mức Ác Mộng, Boss định kỳ sinh thêm quái nhỏ như ở nhánh cũ).</li>
+ *   <li>Bảng Cài Đặt Độ Khó trực tiếp trong game ({@code [P]} hoặc {@code [TAB]}): bao gồm <b>1 thanh điều chỉnh duy nhất</b>
+ *       với 4 mức độ từ <b>Dễ — Bình Thường — Khó — Ác Mộng</b>.</li>
  * </ul>
  */
 public class GameLoop extends AnimationTimer {
@@ -54,6 +57,50 @@ public class GameLoop extends AnimationTimer {
     public static final double PLAYER_MELEE_BOSS_STUN_DURATION = 0.42;
     public static final double PLAYER_BULLET_SLOW_FACTOR = 0.55;
     public static final double PLAYER_BULLET_SLOW_DURATION = 1.50;
+
+    private static final String DEFAULT_DIALOGUE_BANNER =
+            "Nhấn [P] Cài đặt Độ khó | [Chuột trái/J] Cận chiến (56 ST + Choáng Boss) | [Chuột phải/K] Tầm xa (16 ST + Làm chậm Boss)!";
+
+    private static final Color VIEWPORT_BG = Color.web("#141622");
+    private static final Color PLAYER_BULLET_COLOR = Color.web("#50E3C2");
+    private static final Color HUD_PANEL_BG = Color.rgb(20, 20, 32, 0.88);
+    private static final Color BOTTOM_PANEL_BG = Color.rgb(16, 18, 28, 0.92);
+    private static final Color NPC_PROMPT_BG = Color.rgb(16, 28, 36, 0.92);
+    private static final Color CENTER_BANNER_BG = Color.rgb(15, 15, 25, 0.90);
+    private static final Color MODAL_BACKDROP_BG = Color.rgb(8, 10, 18, 0.80);
+    private static final Color MODAL_BOX_BG = Color.web("#1C2033");
+    private static final Color MODAL_BORDER_COLOR = Color.web("#50E3C2");
+    private static final Color BAR_TRACK_BG = Color.web("#121522");
+    private static final Color BAR_INACTIVE_BG = Color.web("#262B40");
+    private static final Color BAR_INACTIVE_STROKE = Color.web("#455A64");
+    private static final Color HP_BAR_BG = Color.web("#262638");
+    private static final Color HP_BAR_FILL = Color.web("#4E95FF");
+    private static final Color COLOR_RED_ALERT = Color.web("#FF5252");
+    private static final Color COLOR_LIGHT_BLUE = Color.web("#90CAF9");
+    private static final Color COLOR_GOLD = Color.web("#FFD740");
+    private static final Color COLOR_SOFT_GOLD = Color.web("#FFD54F");
+    private static final Color COLOR_MINT = Color.web("#69F0AE");
+    private static final Color COLOR_LIGHT_TEXT = Color.web("#CFD8DC");
+    private static final Color COLOR_SUB_TEXT = Color.web("#90A4AE");
+    private static final Color COLOR_MODAL_SUBTITLE = Color.web("#B0BEC5");
+    private static final Color[] DIFFICULTY_LEVEL_COLORS = {
+            Color.web("#4CAF50"), // Dễ
+            Color.web("#29B6F6"), // Bình Thường
+            Color.web("#FF9800"), // Khó
+            Color.web("#FF1744")  // Ác Mộng
+    };
+
+    private static final Font FONT_HUD_TITLE = Font.font("SansSerif", FontWeight.BOLD, 15);
+    private static final Font FONT_HUD_SUB = Font.font("SansSerif", FontWeight.BOLD, 13);
+    private static final Font FONT_HUD_SMALL = Font.font("SansSerif", FontWeight.BOLD, 12);
+    private static final Font FONT_HUD_HP = Font.font("Monospaced", FontWeight.BOLD, 12);
+    private static final Font FONT_HUD_CONTROLS = Font.font("SansSerif", FontWeight.BOLD, 14);
+    private static final Font FONT_HUD_TEST_HINT = Font.font("SansSerif", FontWeight.NORMAL, 13);
+    private static final Font FONT_CENTER_BANNER = Font.font("SansSerif", FontWeight.BOLD, 17);
+    private static final Font FONT_MODAL_TITLE = Font.font("SansSerif", FontWeight.BOLD, 24);
+    private static final Font FONT_MODAL_SUBTITLE = Font.font("SansSerif", FontWeight.NORMAL, 15);
+    private static final Font FONT_MODAL_SEG_SELECTED = Font.font("SansSerif", FontWeight.BOLD, 18);
+    private static final Font FONT_MODAL_SEG_NORMAL = Font.font("SansSerif", FontWeight.BOLD, 16);
 
     private final GraphicsContext gc;
     private final RoomLoader roomLoader = new RoomLoader();
@@ -73,7 +120,7 @@ public class GameLoop extends AnimationTimer {
     // Trạng thái Menu Cài Đặt Độ Khó (chỉ gồm 1 thanh 4 mức độ: Dễ - Bình Thường - Khó - Ác Mộng)
     private boolean settingsOpen = false;
 
-    private String dialogueBanner = "Nhấn [P] Cài đặt Độ khó | [Chuột trái/J] Cận chiến (56 ST + Choáng Boss) | [Chuột phải/K] Tầm xa (16 ST + Làm chậm Boss)!";
+    private String dialogueBanner = DEFAULT_DIALOGUE_BANNER;
     private double fadeAlpha = 0.0;
 
     public GameLoop(GraphicsContext gc, Scene scene) {
@@ -83,7 +130,7 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void bindInputs(Scene scene) {
-        Canvas canvas = gc.getCanvas();
+        Canvas canvas = gc != null ? gc.getCanvas() : null;
         if (canvas != null) {
             canvas.setFocusTraversable(true);
         }
@@ -108,22 +155,15 @@ public class GameLoop extends AnimationTimer {
             }
         });
 
-        scene.setOnMouseMoved(e -> {
-            mouseX = e.getX();
-            mouseY = e.getY();
-        });
+        scene.setOnMouseMoved(e -> updateMouseCoordinates(canvas, e.getSceneX(), e.getSceneY()));
 
-        scene.setOnMouseDragged(e -> {
-            mouseX = e.getX();
-            mouseY = e.getY();
-        });
+        scene.setOnMouseDragged(e -> updateMouseCoordinates(canvas, e.getSceneX(), e.getSceneY()));
 
         scene.setOnMousePressed(e -> {
             if (canvas != null) {
                 canvas.requestFocus();
             }
-            mouseX = e.getX();
-            mouseY = e.getY();
+            updateMouseCoordinates(canvas, e.getSceneX(), e.getSceneY());
             if (settingsOpen) {
                 handleSettingsMouseClick(mouseX, mouseY);
                 return;
@@ -146,6 +186,19 @@ public class GameLoop extends AnimationTimer {
                 mouseRightDown = false;
             }
         });
+    }
+
+    private void updateMouseCoordinates(Canvas canvas, double sceneX, double sceneY) {
+        if (canvas != null) {
+            Point2D local = canvas.sceneToLocal(sceneX, sceneY);
+            if (local != null) {
+                mouseX = local.getX();
+                mouseY = local.getY();
+                return;
+            }
+        }
+        mouseX = sceneX;
+        mouseY = sceneY;
     }
 
     private KeyCode resolveKeyCode(KeyEvent e) {
@@ -182,6 +235,8 @@ public class GameLoop extends AnimationTimer {
         // Bật/Tắt bảng Cài đặt Độ khó bằng phím P hoặc TAB
         if (code == KeyCode.P || code == KeyCode.TAB) {
             settingsOpen = !settingsOpen;
+            mouseLeftDown = false;
+            mouseRightDown = false;
             return;
         }
 
@@ -238,6 +293,8 @@ public class GameLoop extends AnimationTimer {
             applyDifficultyAndRefresh(GameSettings.Difficulty.NIGHTMARE);
         } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             settingsOpen = false;
+            mouseLeftDown = false;
+            mouseRightDown = false;
         }
     }
 
@@ -253,7 +310,7 @@ public class GameLoop extends AnimationTimer {
 
         if (clickX >= barX && clickX <= barX + barW && clickY >= barY - 20 && clickY <= barY + barH + 20) {
             GameSettings.Difficulty[] levels = GameSettings.Difficulty.getBarLevels();
-            int idx = (int) Math.min(levels.length - 1, Math.max(0, Math.floor(((clickX - barX) / barW) * levels.length)));
+            int idx = Math.clamp((int) Math.floor(((clickX - barX) / barW) * levels.length), 0, levels.length - 1);
             applyDifficultyAndRefresh(levels[idx]);
         }
     }
@@ -274,15 +331,18 @@ public class GameLoop extends AnimationTimer {
                 room.refreshDifficultyForAllEnemies();
             }
         }
-        String nightmareExtra = GameSettings.isNightmareMinionSpawnEnabled()
-                ? " | [ÁC MỘNG: Boss tự động triệu hồi thêm quái nhỏ!]"
-                : "";
+        GameSettings.Difficulty diff = GameSettings.getCurrentDifficulty();
+        String extraNote = switch (diff) {
+            case HARD -> " | [KHÓ: Ải Năm 3 & 4 Boss dịch chuyển xa + bắn diện rộng khi <50% HP!]";
+            case NIGHTMARE -> " | [ÁC MỘNG: Ải Năm 3 & 4 Boss dịch chuyển xa + bắn diện rộng 2 lần mỗi mốc 1/3 HP!]";
+            default -> "";
+        };
         dialogueBanner = String.format("Đã chọn mức Độ khó [%s]: Hồi chiêu Boss x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%%s",
-                GameSettings.getCurrentDifficulty().getDisplayName(),
+                diff.getDisplayName(),
                 GameSettings.getBossCooldownMultiplier(),
                 GameSettings.getEnemyDamageMultiplier() * 100.0,
                 GameSettings.getEnemyHealthMultiplier() * 100.0,
-                nightmareExtra);
+                extraNote);
     }
 
     private void interactWithNearestNpc(Room room) {
@@ -318,13 +378,18 @@ public class GameLoop extends AnimationTimer {
             Room fallback = new Room("d3_algebra_year1", "Giảng Đường D3 — Đại Số & Giải Tích 1", 1, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
             fallback.initDefaultPlatforms();
             fallback.addEnemy(EnemyFactory.createEnemy("DIEM_F", 700, 260));
-            fallback.addEnemy(EnemyFactory.createEnemy("TRUOT_MON", 950, fallback.getGroundY() - 60));
+            fallback.addEnemy(EnemyFactory.createEnemy("LINH_GAC", 950, fallback.getGroundY() - 42));
             fallback.addEnemy(EnemyFactory.createEnemy("BOSS_DAI_SO", 1360, fallback.getGroundY() - 112));
             worldGraph.addRoom(fallback);
             worldGraph.setCurrentRoom(fallback.getId(), player);
         }
         lastFrameNanos = 0L;
+        meleeCooldown = 0.0;
+        rangedCooldown = 0.0;
+        mouseLeftDown = false;
+        mouseRightDown = false;
         fadeAlpha = 0.0;
+        dialogueBanner = DEFAULT_DIALOGUE_BANNER;
     }
 
     @Override
@@ -468,7 +533,7 @@ public class GameLoop extends AnimationTimer {
                 PLAYER_BULLET_DAMAGE,
                 false,
                 2.6,
-                Color.web("#50E3C2")
+                PLAYER_BULLET_COLOR
         ).withSlowEffect(PLAYER_BULLET_SLOW_FACTOR, PLAYER_BULLET_SLOW_DURATION);
         room.addProjectile(bullet);
         return bullet;
@@ -496,7 +561,7 @@ public class GameLoop extends AnimationTimer {
             return;
         }
 
-        gc.setFill(Color.web("#141622"));
+        gc.setFill(VIEWPORT_BG);
         gc.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
         currentRoom.render(gc);
@@ -513,11 +578,11 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void renderHud(Room room) {
-        gc.setFill(Color.rgb(20, 20, 32, 0.88));
+        gc.setFill(HUD_PANEL_BG);
         gc.fillRoundRect(24, 20, 480, 106, 10, 10);
 
-        gc.setFill(Color.web("#FF5252"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
+        gc.setFill(COLOR_RED_ALERT);
+        gc.setFont(FONT_HUD_TITLE);
         String ccStatus = "";
         if (player.isStunned()) {
             ccStatus = " [BỊ CHOÁNG!]";
@@ -529,66 +594,66 @@ public class GameLoop extends AnimationTimer {
         gc.fillText(String.format("SINH VIÊN HUST — NĂM %d (%d TC)%s",
                 player.getStudentYear(), player.getCreditsEarned(), ccStatus), 38, 42);
 
-        gc.setFill(Color.web("#90CAF9"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
+        gc.setFill(COLOR_LIGHT_BLUE);
+        gc.setFont(FONT_HUD_SUB);
         gc.fillText("Map: " + room.getName(), 38, 62);
 
-        gc.setFill(Color.web("#FFD740"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 12));
+        gc.setFill(COLOR_GOLD);
+        gc.setFont(FONT_HUD_SMALL);
         gc.fillText(String.format("Độ khó: %s (Hồi chiêu Boss x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%)",
                 GameSettings.getCurrentDifficulty().getDisplayName(),
                 GameSettings.getBossCooldownMultiplier(),
                 GameSettings.getEnemyDamageMultiplier() * 100.0,
                 GameSettings.getEnemyHealthMultiplier() * 100.0), 38, 82);
 
-        double hpRatio = player.getMaxHealth() > 0 ? player.getHealth() / player.getMaxHealth() : 0;
-        gc.setFill(Color.web("#262638"));
+        double hpRatio = player.getMaxHealth() > 0 ? Math.clamp(player.getHealth() / player.getMaxHealth(), 0.0, 1.0) : 0.0;
+        gc.setFill(HP_BAR_BG);
         gc.fillRoundRect(38, 92, 380, 16, 6, 6);
-        gc.setFill(Color.web("#4E95FF"));
-        gc.fillRoundRect(38, 92, Math.max(0, 380 * hpRatio), 16, 6, 6);
+        gc.setFill(HP_BAR_FILL);
+        gc.fillRoundRect(38, 92, 380 * hpRatio, 16, 6, 6);
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(1.0);
         gc.strokeRoundRect(38, 92, 380, 16, 6, 6);
 
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Monospaced", FontWeight.BOLD, 12));
+        gc.setFont(FONT_HUD_HP);
         gc.fillText(String.format("%.0f / %.0f HP", player.getHealth(), player.getMaxHealth()), 185, 104);
 
         for (Npc npc : room.getNpcs()) {
             if (player.distanceTo(npc) <= 220.0) {
-                gc.setFill(Color.rgb(16, 28, 36, 0.92));
+                gc.setFill(NPC_PROMPT_BG);
                 gc.fillRoundRect(npc.getX() - 60, npc.getY() - 56, 360, 26, 6, 6);
-                gc.setFill(Color.web("#69F0AE"));
-                gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 12));
+                gc.setFill(COLOR_MINT);
+                gc.setFont(FONT_HUD_SMALL);
                 gc.fillText(npc.getCurrentPrompt(room.isCleared()), npc.getX() - 48, npc.getY() - 38);
             }
         }
 
-        gc.setFill(Color.rgb(16, 18, 28, 0.92));
+        gc.setFill(BOTTOM_PANEL_BG);
         gc.fillRoundRect(24, 940, VIEWPORT_WIDTH - 48, 110, 10, 10);
 
-        gc.setFill(Color.web("#FFD740"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 15));
+        gc.setFill(COLOR_GOLD);
+        gc.setFont(FONT_HUD_TITLE);
         gc.fillText("💬 " + dialogueBanner, 44, 972);
 
-        gc.setFill(Color.web("#CFD8DC"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
+        gc.setFill(COLOR_LIGHT_TEXT);
+        gc.setFont(FONT_HUD_CONTROLS);
         gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy bục | [S] Tụt bục | [Chuột trái/J] CẬN CHIẾN (56 ST + Choáng) | [Chuột phải/K] TẦM XA (16 ST + Chậm) | [E] NPC | [P/TAB] ĐỘ KHÓ",
                 44, 1002);
 
-        gc.setFill(Color.web("#90A4AE"));
-        gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 13));
+        gc.setFill(COLOR_SUB_TEXT);
+        gc.setFont(FONT_HUD_TEST_HINT);
         gc.fillText("TEST NHANH AI & BOSS: Phím [1] +Điểm F | [2] +Trượt Môn | [3] +Boss Đại Số | [4] +Boss Giải Tích 1 | [5] +Boss CTDL&GT | [R] Reset | [ESC] Thoát",
                 44, 1030);
 
         if (player.isDead()) {
-            renderCenterBanner("BẠN ĐÃ HỌC LẠI! Nhấn phím [R] để bắt đầu lại hoặc [P] để giảm độ khó.", Color.web("#FF5252"));
+            renderCenterBanner("BẠN ĐÃ HỌC LẠI! Nhấn phím [R] để bắt đầu lại hoặc [P] để giảm độ khó.", COLOR_RED_ALERT);
         } else if (room.isCleared()) {
-            String nextRoomId = room.getNeighbor(org.example.hustler.world.EdgeDirection.RIGHT);
+            String nextRoomId = room.getNeighbor(EdgeDirection.RIGHT);
             if (nextRoomId != null) {
-                renderCenterBanner("QUA MÔN! Hãy nhấn [E] báo cáo NPC rồi chạy chạm CỔNG MỞ bên PHẢI -> " + nextRoomId, Color.web("#50E3C2"));
+                renderCenterBanner("QUA MÔN! Hãy nhấn [E] báo cáo NPC rồi chạy chạm CỔNG MỞ bên PHẢI -> " + nextRoomId, MODAL_BORDER_COLOR);
             } else {
-                renderCenterBanner("🎓 CHÚC MỪNG TÂN KỸ SƯ BÁCH KHOA! Bạn đã hoàn thành cả 4 năm học!", Color.web("#FFD740"));
+                renderCenterBanner("🎓 CHÚC MỪNG TÂN KỸ SƯ BÁCH KHOA! Bạn đã hoàn thành cả 4 năm học!", COLOR_GOLD);
             }
         }
     }
@@ -597,7 +662,7 @@ public class GameLoop extends AnimationTimer {
      * Hiển thị bảng Cài Đặt Độ Khó chỉ bao gồm 1 thanh gồm 4 mức độ: Dễ — Bình Thường — Khó — Ác Mộng.
      */
     private void renderSettingsModal() {
-        gc.setFill(Color.rgb(8, 10, 18, 0.80));
+        gc.setFill(MODAL_BACKDROP_BG);
         gc.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
         double boxW = 860;
@@ -605,18 +670,18 @@ public class GameLoop extends AnimationTimer {
         double boxX = (VIEWPORT_WIDTH - boxW) / 2.0;
         double boxY = (VIEWPORT_HEIGHT - boxH) / 2.0;
 
-        gc.setFill(Color.web("#1C2033"));
+        gc.setFill(MODAL_BOX_BG);
         gc.fillRoundRect(boxX, boxY, boxW, boxH, 16, 16);
-        gc.setStroke(Color.web("#50E3C2"));
+        gc.setStroke(MODAL_BORDER_COLOR);
         gc.setLineWidth(3.0);
         gc.strokeRoundRect(boxX, boxY, boxW, boxH, 16, 16);
 
-        gc.setFill(Color.web("#50E3C2"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 24));
+        gc.setFill(MODAL_BORDER_COLOR);
+        gc.setFont(FONT_MODAL_TITLE);
         gc.fillText("⚙ CÀI ĐẶT ĐỘ KHÓ (DIFFICULTY BAR)", boxX + 44, boxY + 52);
 
-        gc.setFill(Color.web("#B0BEC5"));
-        gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 15));
+        gc.setFill(COLOR_MODAL_SUBTITLE);
+        gc.setFont(FONT_MODAL_SUBTITLE);
         gc.fillText("Dùng phím [A / D], [Trái / Phải], phím số [1 - 4] hoặc click chuột lên thanh để chọn mức độ khó. Nhấn [P / ENTER] để đóng.",
                 boxX + 44, boxY + 86);
 
@@ -630,15 +695,8 @@ public class GameLoop extends AnimationTimer {
         double barH = 54;
         double segmentW = barW / levels.length;
 
-        Color[] levelColors = {
-                Color.web("#4CAF50"), // Dễ
-                Color.web("#29B6F6"), // Bình Thường
-                Color.web("#FF9800"), // Khó
-                Color.web("#FF1744")  // Ác Mộng
-        };
-
         // Khung nền thanh độ khó
-        gc.setFill(Color.web("#121522"));
+        gc.setFill(BAR_TRACK_BG);
         gc.fillRoundRect(barX - 4, barY - 4, barW + 8, barH + 8, 12, 12);
 
         for (int i = 0; i < levels.length; i++) {
@@ -647,24 +705,24 @@ public class GameLoop extends AnimationTimer {
             boolean isFilled = (i <= activeIdx);
 
             gc.setFill(isFilled
-                    ? levelColors[i].deriveColor(0, 1.0, isSelected ? 1.05 : 0.72, isSelected ? 0.95 : 0.55)
-                    : Color.web("#262B40"));
+                    ? DIFFICULTY_LEVEL_COLORS[i].deriveColor(0, 1.0, isSelected ? 1.05 : 0.72, isSelected ? 0.95 : 0.55)
+                    : BAR_INACTIVE_BG);
             gc.fillRoundRect(segX + 3, barY, segmentW - 6, barH, 8, 8);
 
-            gc.setStroke(isSelected ? Color.WHITE : Color.web("#455A64"));
+            gc.setStroke(isSelected ? Color.WHITE : BAR_INACTIVE_STROKE);
             gc.setLineWidth(isSelected ? 3.0 : 1.5);
             gc.strokeRoundRect(segX + 3, barY, segmentW - 6, barH, 8, 8);
 
-            gc.setFill(isSelected ? Color.WHITE : Color.web("#CFD8DC"));
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, isSelected ? 18 : 16));
-            String label = (i + 1) + ". " + levels[i].getDisplayName().toUpperCase();
+            gc.setFill(isSelected ? Color.WHITE : COLOR_LIGHT_TEXT);
+            gc.setFont(isSelected ? FONT_MODAL_SEG_SELECTED : FONT_MODAL_SEG_NORMAL);
+            String label = (i + 1) + ". " + levels[i].getDisplayName().toUpperCase(Locale.ROOT);
             gc.fillText(label, segX + 26, barY + 33);
         }
 
         // Mô tả chi tiết của mức độ đang chọn trên thanh
         GameSettings.Difficulty current = levels[activeIdx];
-        gc.setFill(levelColors[activeIdx]);
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 16));
+        gc.setFill(DIFFICULTY_LEVEL_COLORS[activeIdx]);
+        gc.setFont(FONT_MODAL_SEG_NORMAL);
         String detailText = String.format("Mức hiện tại: %s — Hồi chiêu Boss x%.2f | Sát thương Quái %.0f%% | Máu Quái %.0f%%",
                 current.getDisplayName(),
                 current.getDefaultBossCooldownMultiplier(),
@@ -672,23 +730,28 @@ public class GameLoop extends AnimationTimer {
                 current.getDefaultEnemyHealthMultiplier() * 100.0);
         gc.fillText(detailText, boxX + 44, boxY + 252);
 
-        gc.setFill(Color.web("#FFD54F"));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 14));
-        String modeNote = (current == GameSettings.Difficulty.NIGHTMARE)
-                ? "🔥 CHẾ ĐỘ ÁC MỘNG: Boss ngoài việc gọi Boss phụ Giữa Kỳ còn định kỳ triệu hồi thêm đàn quái nhỏ (Điểm F, Trượt Môn, Deadline)!"
-                : "💡 Mẹo: Chuyển sang mức 'Ác Mộng' ở cuối thanh nếu muốn Boss vừa gọi Boss phụ vừa sinh thêm đàn quái nhỏ như nhánh cũ.";
+        gc.setFill(COLOR_SOFT_GOLD);
+        gc.setFont(FONT_HUD_CONTROLS);
+        String modeNote = switch (current) {
+            case HARD ->
+                    "⚡ CHẾ ĐỘ KHÓ: Ở ải Năm 3 & 4, khi máu < 50%, Boss ngừng gọi Lính Gác, dịch chuyển xa + bắn đạn diện rộng!";
+            case NIGHTMARE ->
+                    "🔥 CHẾ ĐỘ ÁC MỘNG: Ở ải Năm 3 & 4, Boss ngừng gọi Lính Gác khi < 50% HP và dịch chuyển + bắn diện rộng 2 lần (mỗi 1/3 HP)!";
+            default ->
+                    "💡 Mẹo: Chọn 'Khó' hoặc 'Ác Mộng' để thử thách tuyệt kỹ Dịch Chuyển & Đánh Xa Diện Rộng của Boss Năm 3 & 4!";
+        };
         gc.fillText(modeNote, boxX + 44, boxY + 292);
     }
 
     private void renderCenterBanner(String message, Color color) {
-        gc.setFill(Color.rgb(15, 15, 25, 0.90));
+        gc.setFill(CENTER_BANNER_BG);
         gc.fillRoundRect(360, 130, 1200, 50, 10, 10);
         gc.setStroke(color);
         gc.setLineWidth(2.0);
         gc.strokeRoundRect(360, 130, 1200, 50, 10, 10);
 
         gc.setFill(color);
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 17));
+        gc.setFont(FONT_CENTER_BANNER);
         gc.fillText(message, 390, 161);
     }
 }

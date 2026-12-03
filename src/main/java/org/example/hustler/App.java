@@ -1,11 +1,16 @@
 package org.example.hustler;
 
 import javafx.application.Application;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.NumberBinding;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import org.example.hustler.core.GameLoop;
 
@@ -27,7 +32,27 @@ public class App extends Application {
         canvas.setFocusTraversable(true);
 
         StackPane root = new StackPane(canvas);
-        Scene scene = new Scene(root, LOGIC_WIDTH, LOGIC_HEIGHT);
+        root.setMinSize(0, 0);
+        root.setStyle("-fx-background-color: #0E101A;");
+
+        Rectangle2D visualBounds = Screen.getPrimary().getVisualBounds();
+        double initialW = Math.min(LOGIC_WIDTH, Math.max(960.0, visualBounds.getWidth() * 0.94));
+        double initialH = Math.min(LOGIC_HEIGHT, Math.max(540.0, visualBounds.getHeight() * 0.90));
+        if (initialW < LOGIC_WIDTH || initialH < LOGIC_HEIGHT) {
+            double fitScale = Math.min(initialW / LOGIC_WIDTH, initialH / LOGIC_HEIGHT);
+            initialW = Math.floor(LOGIC_WIDTH * fitScale);
+            initialH = Math.floor(LOGIC_HEIGHT * fitScale);
+        }
+
+        Scene scene = new Scene(root, initialW, initialH, Color.web("#0E101A"));
+
+        // Tự động co giãn khung vẽ 16:9 (1920x1080) theo kích thước cửa sổ và màn hình DPI scaling
+        NumberBinding viewportScale = Bindings.min(
+                scene.widthProperty().divide(LOGIC_WIDTH),
+                scene.heightProperty().divide(LOGIC_HEIGHT)
+        );
+        canvas.scaleXProperty().bind(viewportScale);
+        canvas.scaleYProperty().bind(viewportScale);
 
         gameLoop = new GameLoop(canvas.getGraphicsContext2D(), scene);
 

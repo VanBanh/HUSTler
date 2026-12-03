@@ -7,35 +7,61 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
-import org.example.hustler.world.Platform;
 
 import java.util.List;
 
 /**
- * Boss phụ (Assist Sub-Boss): "Kỳ Thi Giữa Kỳ" ({@code MidtermSubBoss}) theo phong cách Bleach vs Naruto.
+ * Boss phụ (Assist Sub-Boss): "Kỳ Thi Giữa Kỳ" ({@code MidtermSubBoss}):
  * <ul>
  *   <li>Được Boss chính ({@link CourseBoss}) triệu hồi khi bắt đầu trận đấu để giao chiến trực tiếp với người chơi.</li>
- *   <li>Máu được tăng thêm nhưng vẫn yếu hơn Boss chính (khoảng 45% máu, 65% sát thương của Boss chính).</li>
- *   <li>Tốc độ di chuyển nhanh vừa phải, có khả năng nhảy cao lên các bục địa hình (Platform) để áp sát người chơi.</li>
- *   <li>Đòn đánh thường (cận chiến) không gây choáng; bắn đạn tầm xa theo chu kỳ gây choáng khi khoảng cách đạt tầm ~1/5 màn hình.</li>
- *   <li>Có thể bị người chơi làm choáng (bằng đòn cận chiến) và làm chậm (bằng đòn tầm xa).</li>
+ *   <li>Liên tục di chuyển linh hoạt, chỉ nhảy lên các <b>bục thấp lân cận</b> ({@link #MAX_LOW_PLATFORM_STEP_HEIGHT}),
+ *       không nhảy trực tiếp từ mặt đất lên bục cao nhất, và tự động tụt xuống khỏi bục ({@link #dropDownFromPlatform()}).</li>
+ *   <li>Kích hoạt chiêu triệu hồi đội {@code 3} đơn vị nhỏ {@link GuardMinionEnemy} ngay khi vào trận
+ *       (giãn cách {@code 1.0s} giữa các con, hồi chiêu {@code 18.0s}), <b>giới hạn tối đa {@link #MAX_ACTIVE_GUARDS} = 3 Lính Gác
+ *       đang sống cùng lúc</b> (chỉ triệu hồi bù khi có Lính Gác bị tiêu diệt, không sinh vô hạn).</li>
  * </ul>
  */
-public class MidtermSubBoss extends Enemy {
+public class MidtermSubBoss extends PlatformEnemy {
 
     public static final double DEFAULT_WIDTH = 64.0;
     public static final double DEFAULT_HEIGHT = 82.0;
     public static final double DEFAULT_MAX_HEALTH = 360.0;
     public static final double DEFAULT_DAMAGE = 16.0;
-    public static final double DEFAULT_SPEED = 235.0;
+    public static final double DEFAULT_SPEED = 160.0;
 
-    public static final double GRAVITY = 1450.0;
-    public static final double JUMP_VELOCITY = -690.0;
+    /**
+     * Trọng lực và lực nhảy vừa đủ lên bục thấp (~219px độ cao cực đại), không nhảy thẳng từ mặt đất lên bục cao nhất.
+     */
+    public static final double GRAVITY = 1250.0;
+    public static final double JUMP_VELOCITY = -740.0;
+    public static final double MAX_LOW_PLATFORM_STEP_HEIGHT = 205.0;
+    public static final double MAX_LOW_PLATFORM_HORIZONTAL_GAP = 120.0;
+
+    /**
+     * Chiêu triệu hồi Lính Gác của Boss phụ: tối đa 3 con đang sống cùng lúc, giãn cách 1.0s/con, hồi chiêu 18.0s.
+     */
+    public static final int GUARD_SQUAD_SIZE = 3;
+    public static final int MAX_ACTIVE_GUARDS = GUARD_SQUAD_SIZE;
+    public static final double BASE_GUARD_SUMMON_COOLDOWN = 18.0;
+    public static final double GUARD_SUMMON_STEP_INTERVAL = 1.0;
+    private static final double[] GUARD_POST_OFFSETS = {-95.0, 95.0, 0.0};
+
+    private static final Color HP_BAR_COLOR = Color.web("#FFAB00");
+    private static final Color AFTERIMAGE_COLOR = Color.rgb(255, 171, 0, 0.20);
+    private static final Color SLASH_COLOR = Color.web("#FFD740");
+    private static final Color LEG_COLOR = Color.web("#37474F");
+    private static final Color BODY_STUNNED = Color.web("#FF8F00");
+    private static final Color BODY_NORMAL = Color.web("#E65100");
+    private static final Color BORDER_SLOWED = Color.web("#00E5FF");
+    private static final Color BORDER_NORMAL = Color.web("#FFD740");
+    private static final Color HEAD_COLOR = Color.web("#263238");
+    private static final Color BLADE_COLOR = Color.web("#FFF59D");
+
+    private static final Font TITLE_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 11);
+    private static final Font CODE_FONT = Font.font("Monospaced", FontWeight.BOLD, 10);
 
     private final String courseCode;
-    private boolean onGround = true;
-    private double jumpCooldownTimer = 0.0;
-    private double meleeAnimTimer = 0.0;
+    private final GuardSquadSummoner guardSummoner;
 
     public MidtermSubBoss(double x, double y) {
         this("Kỳ Thi Giữa Kỳ", "GIỮA KỲ", x, y, DEFAULT_MAX_HEALTH, DEFAULT_DAMAGE, DEFAULT_SPEED);
@@ -45,84 +71,47 @@ public class MidtermSubBoss extends Enemy {
                           double maxHealth, double damage, double speed) {
         super("Kỳ Thi Giữa Kỳ — " + (parentCourseName != null ? parentCourseName : "HUST"),
                 x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
-                maxHealth, damage, Math.max(205.0, speed),
-                new DsaPhaseStrategy(1, "GIỮA KỲ!"));
+                maxHealth, damage, Math.max(CourseBoss.FAST_BOSS_MIN_SPEED, speed),
+                new DsaPhaseStrategy(1, "GIỮA KỲ!"),
+                GRAVITY, JUMP_VELOCITY, 1.40,
+                MAX_LOW_PLATFORM_STEP_HEIGHT, MAX_LOW_PLATFORM_HORIZONTAL_GAP,
+                50.0, 185.0,
+                6.0, 18.0,
+                0.30, 0.55, 90.0,
+                false);
         this.courseCode = courseCode != null ? courseCode : "MIDTERM";
+        this.guardSummoner = new GuardSquadSummoner(
+                this, MAX_ACTIVE_GUARDS, BASE_GUARD_SUMMON_COOLDOWN, GUARD_SUMMON_STEP_INTERVAL, GUARD_POST_OFFSETS);
     }
 
     @Override
-    protected void onBeforeStrategyUpdate(double deltaTime, Player player) {
-        if (meleeAnimTimer > 0) {
-            meleeAnimTimer = Math.max(0.0, meleeAnimTimer - deltaTime);
-        }
-        if (jumpCooldownTimer > 0) {
-            jumpCooldownTimer = Math.max(0.0, jumpCooldownTimer - deltaTime);
-        }
+    protected void onAfterStrategyUpdate(double deltaTime, Player player) {
+        super.onAfterStrategyUpdate(deltaTime, player);
+        guardSummoner.update(deltaTime, null, null);
     }
 
-    /**
-     * Thực hiện cú nhảy tốc độ cao kiểu Bleach vs Naruto (không thể nhảy khi đang bị choáng; giảm nhẹ lực nhảy khi bị làm chậm).
-     */
-    public boolean jump() {
-        if (isDead() || !active || isStunned()) {
-            return false;
-        }
-        if (onGround && jumpCooldownTimer <= 0) {
-            this.vy = JUMP_VELOCITY * (isSlowed() ? 0.85 : 1.0);
-            this.onGround = false;
-            this.jumpCooldownTimer = 0.85;
-            return true;
-        }
-        return false;
+    public GuardMinionEnemy summonGuardMinion(int indexInWave) {
+        return guardSummoner.summonOne(indexInWave);
     }
 
-    /**
-     * Cập nhật trọng lực và va chạm mặt đất / bục địa hình (Platform) cho Boss phụ khi nhảy.
-     */
-    public void updateVerticalPhysics(double deltaTime, List<Platform> platforms, double groundY) {
-        if (deltaTime <= 0 || isDead() || !active) {
-            return;
-        }
-        double prevBottom = y + height;
-        vy += GRAVITY * deltaTime;
-        y += vy * deltaTime;
-        onGround = false;
-
-        if (vy >= 0 && platforms != null) {
-            for (Platform p : platforms) {
-                boolean horizontalOverlap = (x + width - 6 > p.getX()) && (x + 6 < p.getX() + p.getWidth());
-                double platformTop = p.getY();
-                if (horizontalOverlap && prevBottom <= platformTop + 16.0 && (y + height) >= platformTop) {
-                    y = platformTop - height;
-                    vy = 0;
-                    onGround = true;
-                    break;
-                }
-            }
-        }
-
-        if (y + height >= groundY) {
-            y = groundY - height;
-            vy = 0;
-            onGround = true;
-        }
+    public int getActiveGuardCount() {
+        return guardSummoner.getActiveGuardCount();
     }
 
-    public void triggerMeleeSmashAnimation() {
-        this.meleeAnimTimer = 0.28;
-        triggerAttackAnimation();
+    public List<GuardMinionEnemy> getActiveGuards() {
+        return guardSummoner.getActiveGuards();
     }
 
-    public boolean isMeleeSmashing() {
-        return meleeAnimTimer > 0;
+    public double getEffectiveGuardSummonCooldown() {
+        return guardSummoner.getEffectiveCooldown();
     }
 
-    public boolean isOnGround() {
-        return onGround;
+    public int getSummonedGuardCount() {
+        return guardSummoner.getTotalSummonedCount();
     }
 
-    public void setOnGround(boolean onGround) {
-        this.onGround = onGround;
+    public int getPendingGuardsToSummon() {
+        return guardSummoner.getPendingToSummon();
     }
 
     public String getCourseCode() {
@@ -135,34 +124,34 @@ public class MidtermSubBoss extends Enemy {
             return;
         }
 
-        renderHealthBar(gc, Color.web("#FFAB00"));
+        renderHealthBar(gc, HP_BAR_COLOR);
 
         double cx = getCenterX();
         double cy = getCenterY();
         double stride = isStunned() ? 0.0 : Math.sin(animTimer * 1.4) * 10.0;
 
-        // Vệt tàn ảnh (Afterimage) phong cách Bleach vs Naruto khi lướt nhanh
-        if (!isStunned() && !isSlowed() && Math.abs(vx) > 150.0) {
-            gc.setFill(Color.rgb(255, 171, 0, 0.20));
+        // Vệt tàn ảnh khi Boss phụ di chuyển liên tục
+        if (!isStunned() && !isSlowed() && Math.abs(vx) > 125.0) {
+            gc.setFill(AFTERIMAGE_COLOR);
             gc.fillRoundRect(x - facingDirection * 18 + 6, y + 18, width - 12, height - 34, 12, 12);
         }
 
         if (isMeleeSmashing()) {
-            gc.setStroke(Color.web("#FFD740"));
+            gc.setStroke(SLASH_COLOR);
             gc.setLineWidth(7.0);
             double slashX = (facingDirection >= 0) ? cx : (cx - 105);
             gc.strokeArc(slashX, y + 6, 105, 74, facingDirection >= 0 ? -65 : 115, 130, ArcType.OPEN);
         }
 
         // Chân lướt nhanh
-        gc.setStroke(Color.web("#37474F"));
+        gc.setStroke(LEG_COLOR);
         gc.setLineWidth(7.5);
         gc.strokeLine(cx - 11, y + height - 22, cx - 14 + stride, y + height);
         gc.strokeLine(cx + 11, y + height - 22, cx + 14 - stride, y + height);
 
         // Thân võ phục Boss Phụ (Kỳ Thi Giữa Kỳ)
-        Color bodyFill = isStunned() ? Color.web("#FF8F00") : Color.web("#E65100");
-        Color bodyBorder = isSlowed() ? Color.web("#00E5FF") : Color.web("#FFD740");
+        Color bodyFill = isStunned() ? BODY_STUNNED : BODY_NORMAL;
+        Color bodyBorder = isSlowed() ? BORDER_SLOWED : BORDER_NORMAL;
         gc.setFill(bodyFill);
         gc.fillRoundRect(x + 6, y + 20, width - 12, height - 38, 12, 12);
         gc.setStroke(bodyBorder);
@@ -170,23 +159,23 @@ public class MidtermSubBoss extends Enemy {
         gc.strokeRoundRect(x + 6, y + 20, width - 12, height - 38, 12, 12);
 
         // Đầu & băng trán chiến đấu
-        gc.setFill(Color.web("#263238"));
+        gc.setFill(HEAD_COLOR);
         gc.fillOval(cx - 14, y + 2, 28, 22);
         gc.setStroke(bodyBorder);
         gc.setLineWidth(2.0);
         gc.strokeOval(cx - 14, y + 2, 28, 22);
 
-        // Thanh đoản kiếm / bút chiến đấu tốc độ cao
+        // Thanh đoản kiếm / bút chiến đấu
         double bladeEndX = cx + facingDirection * (width * 0.60 + (isMeleeSmashing() ? 22.0 : 0.0));
         double bladeEndY = y + 32 + (isMeleeSmashing() ? 10.0 : -8.0);
-        gc.setStroke(Color.web("#FFF59D"));
+        gc.setStroke(BLADE_COLOR);
         gc.setLineWidth(4.5);
         gc.strokeLine(cx + facingDirection * 12, y + 38, bladeEndX, bladeEndY);
 
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("SansSerif", FontWeight.EXTRA_BOLD, 11));
+        gc.setFont(TITLE_FONT);
         gc.fillText("GIỮA KỲ", cx - 22, cy + 2);
-        gc.setFont(Font.font("Monospaced", FontWeight.BOLD, 10));
+        gc.setFont(CODE_FONT);
         gc.fillText(courseCode, cx - 18, cy + 16);
     }
 }

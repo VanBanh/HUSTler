@@ -78,21 +78,21 @@ cd HUSTler
 - **Trên Linux / macOS:**
   ```bash
   ./mvnw test          # Chạy kiểm thử tự động (Unit Tests)
-  ./mvnw javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  ./mvnw javafx:run    # Khởi chạy cửa sổ game (1920x1080)
   ```
   *(Nếu dùng Linux Wayland thuần, bạn có thể gõ `DISPLAY=:0 ./mvnw javafx:run` nếu cần).*
 
 - **Trên Windows (PowerShell / Command Prompt):**
   ```powershell
   .\mvnw.cmd test          # Chạy kiểm thử tự động (Unit Tests)
-  .\mvnw.cmd javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  .\mvnw.cmd javafx:run    # Khởi chạy cửa sổ game (1920x1080)
   ```
 
 #### Cách 2: Chạy trực tiếp bên trong IntelliJ IDEA
 
 1. Điều hướng đến file [`src/main/java/org/example/hustler/Main.java`](src/main/java/org/example/hustler/Main.java).
 2. Nhấn vào biểu tượng tam giác màu xanh lá cây (**Run**) ở lề trái cạnh dòng `public class Main` hoặc `public static void main(...)`.
-3. Cửa sổ game kích thước $1280 \times 720$ sẽ xuất hiện. Nhấn phím `ESC` hoặc nút $X$ để đóng cửa sổ.
+3. Cửa sổ game độ phân giải logic $1920 \times 1080$ (tự co giãn vừa màn hình) sẽ xuất hiện. Nhấn phím `ESC` hoặc nút $X$ để đóng cửa sổ.
 
 ### Bước 4. Lưu ý quan trọng khi phát triển đa nền tảng (Linux & Windows)
 

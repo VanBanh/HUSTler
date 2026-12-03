@@ -19,22 +19,22 @@
       "title": "Ban Đào Tạo",
       "x": 280,
       "y": 852,
-      "questTitle": "Khởi đầu tân sinh viên: Dọn sạch Deadline & Điểm F để vào tòa D3",
-      "dialogueIdle": "Chào tân sinh viên HUST! Nhấn [A/D] chạy, [W/SPACE] nhảy lên bục, [J/Chuột trái] đánh hạ quái rồi qua cổng PHẢI tới D3!",
-      "dialogueInProgress": "Hãy hạ hết quái trong sân Cổng Parabol để mở cổng sang Giảng đường D3 (bên phải)!",
+      "questTitle": "Khởi đầu tân sinh viên: Vượt qua đội Lính Gác & Điểm F để vào tòa D3",
+      "dialogueIdle": "Chào tân sinh viên HUST! Nhấn [A/D] chạy, [W/SPACE] nhảy lên bục, [J/Chuột trái] đánh hạ đội Lính Gác & Điểm F rồi qua cổng PHẢI tới D3!",
+      "dialogueInProgress": "Hãy hạ hết Lính Gác và Điểm F trong sân Cổng Parabol để mở cổng sang Giảng đường D3 (bên phải)!",
       "dialogueCompleted": "Tốt lắm! Cổng bên phải đã mở. Tiến vào tòa D3 để đối đầu Boss Đại Số (MI1141) nhé!"
     }
   ],
   "enemies": [
     {
-      "type": "DEADLINE",
+      "type": "LINH_GAC",
       "x": 1050,
-      "y": 868
+      "y": 878
     },
     {
-      "type": "DEADLINE",
+      "type": "LINH_GAC",
       "x": 1350,
-      "y": 868
+      "y": 878
     },
     {
       "type": "DIEM_F",

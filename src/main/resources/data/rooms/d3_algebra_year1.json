@@ -22,8 +22,8 @@
       "x": 220,
       "y": 852,
       "questTitle": "Vượt qua kỳ thi Đại Số Tuyến Tính (MI1141)",
-      "dialogueIdle": "Boss Đại Số đang bật Khiên Bất Tử và sẽ liên tục gọi Quái nhỏ! Chỉ khi Boss gọi trên 5 quái nhỏ thì khiên mới vỡ để bạn tấn công Boss!",
-      "dialogueInProgress": "Hãy tiêu diệt các quái nhỏ do Boss gọi ra. Đủ trên 5 quái là khiên của Boss sẽ vỡ!",
+      "dialogueIdle": "Boss Đại Số đang bật Khiên Bất Tử và triệu hồi Boss phụ Kỳ Thi Giữa Kỳ cùng đội Lính Gác! Hãy hạ gục Boss phụ Giữa Kỳ trước để phá khiên của Boss chính!",
+      "dialogueInProgress": "Ưu tiên hạ Boss phụ Kỳ Thi Giữa Kỳ để phá khiên bất tử, đồng thời chú ý tránh các vùng tròn làm chậm và đạn choáng tầm xa!",
       "dialogueCompleted": "Qua môn Đại Số xuất sắc (+4 tín chỉ)! Hãy sang cổng PHẢI tới tòa D5 thi Giải Tích 1!"
     }
   ],

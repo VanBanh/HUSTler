@@ -3,13 +3,14 @@ package org.example.hustler.entity.enemy.ai;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.FailedCourseEnemy;
+import org.example.hustler.entity.enemy.PlatformEnemy;
 
 import java.util.List;
 
 /**
  * Chiến thuật cho Quái "Trượt Môn" ({@code FailedCourseEnemy}):
  * <ul>
- *   <li>Di chuyển truy đuổi và tấn công cận chiến Player thông thường.</li>
+ *   <li>Di chuyển truy đuổi trên mặt đất / nhảy lên bục thấp và tấn công cận chiến Player.</li>
  *   <li>Theo dõi lượng máu của quái: khi máu {@code <= 50%} (tức {@code healthPercentage <= 0.5})
  *       và chưa từng phân thân, kích hoạt phân thân thành 2 quái nhỏ hơn (máu và sát thương giảm một nửa,
  *       không phân thân tiếp).</li>
@@ -18,11 +19,11 @@ import java.util.List;
 public class SplitBehaviorStrategy implements EnemyAIStrategy {
 
     public static final double SPLIT_HEALTH_THRESHOLD = 0.50;
+    private static final double MELEE_COOLDOWN_SECONDS = 0.80;
 
     private boolean canSplit;
     private boolean hasSplit = false;
     private double attackCooldown = 0.0;
-    private static final double MELEE_COOLDOWN_SECONDS = 0.8;
 
     public SplitBehaviorStrategy() {
         this(true);
@@ -49,21 +50,7 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
         }
 
         if (target != null && !target.isDead()) {
-            double dx = target.getCenterX() - enemy.getCenterX();
-            double dy = target.getCenterY() - enemy.getCenterY();
-            double distance = Math.hypot(dx, dy);
-
-            if (distance > 1e-4) {
-                double vx = (dx / distance) * enemy.getSpeed();
-                double vy = (dy / distance) * enemy.getSpeed();
-                enemy.setVx(vx);
-                enemy.setVy(vy);
-                enemy.setX(enemy.getX() + vx * deltaTime);
-                enemy.setY(enemy.getY() + vy * deltaTime);
-            } else {
-                enemy.setVx(0);
-                enemy.setVy(0);
-            }
+            ChaseStrategy.chaseTarget(enemy, target, deltaTime);
 
             if (enemy.intersects(target) && attackCooldown <= 0) {
                 enemy.triggerAttackAnimation();
@@ -72,7 +59,9 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
             }
         } else {
             enemy.setVx(0);
-            enemy.setVy(0);
+            if (!(enemy instanceof PlatformEnemy)) {
+                enemy.setVy(0);
+            }
         }
     }
 
@@ -94,10 +83,12 @@ public class SplitBehaviorStrategy implements EnemyAIStrategy {
             } else {
                 FailedCourseEnemy leftClone = FailedCourseEnemy.createMiniClone(
                         enemy.getX() - 28, enemy.getY(),
-                        enemy.getMaxHealth() * 0.5, enemy.getDamage() * 0.5, enemy.getSpeed() * 1.15);
+                        enemy.getBaseMaxHealth() * 0.5, enemy.getBaseDamage() * 0.5, enemy.getBaseSpeed() * 1.15);
                 FailedCourseEnemy rightClone = FailedCourseEnemy.createMiniClone(
                         enemy.getX() + 28, enemy.getY(),
-                        enemy.getMaxHealth() * 0.5, enemy.getDamage() * 0.5, enemy.getSpeed() * 1.15);
+                        enemy.getBaseMaxHealth() * 0.5, enemy.getBaseDamage() * 0.5, enemy.getBaseSpeed() * 1.15);
+                leftClone.setRoomWidth(enemy.getRoomWidth());
+                rightClone.setRoomWidth(enemy.getRoomWidth());
                 enemy.spawnMinion(leftClone);
                 enemy.spawnMinion(rightClone);
             }

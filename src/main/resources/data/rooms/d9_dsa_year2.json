@@ -22,8 +22,8 @@
       "x": 220,
       "y": 852,
       "questTitle": "Đánh bại Boss Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
-      "dialogueIdle": "Boss CTDL & GT vừa đánh tầm gần vừa bắn Cây Nhị Phân và tạo quái nhỏ! Khi Boss tạo trên 5 quái nhỏ thì khiên bất tử sẽ biến mất!",
-      "dialogueInProgress": "Hãy né các nhánh đạn đệ quy và thoát khỏi vòng lặp while(true)!",
+      "dialogueIdle": "Boss CTDL & GT đang bật Khiên Bất Tử phía sau Boss phụ Kỳ Thi Giữa Kỳ! Đánh bại Boss phụ để phá khiên, và dè chừng đạn Cây Nhị Phân phân nhánh!",
+      "dialogueInProgress": "Né các nhánh đạn đệ quy gây choáng và vòng tròn while(true) làm chậm, tận dụng các bục giảng để phản công!",
       "dialogueCompleted": "Xuất sắc vượt qua Năm 2! Hãy tiến sang cổng PHẢI tới tòa B1 cho kỳ học Năm 3!"
     }
   ],

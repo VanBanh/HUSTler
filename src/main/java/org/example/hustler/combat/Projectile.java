@@ -19,10 +19,13 @@ import java.util.List;
  */
 public class Projectile extends Entity {
 
+    private static final Color DEFAULT_ENEMY_COLOR = Color.web("#FF5252");
+    private static final Color DEFAULT_PLAYER_COLOR = Color.web("#50E3C2");
+
     private final double damage;
     private final boolean fromEnemy;
+    private final double maxLifeTime;
     private double lifeTime;
-    private double maxLifeTime;
     private Color color;
     private double stunDuration = 0.0;
     private double slowFactor = 1.0;
@@ -38,7 +41,7 @@ public class Projectile extends Entity {
 
     public Projectile(double x, double y, double vx, double vy, double damage, boolean fromEnemy) {
         this(x, y, 12, 12, vx, vy, damage, fromEnemy, 4.0,
-                fromEnemy ? Color.web("#FF5252") : Color.web("#50E3C2"));
+                fromEnemy ? DEFAULT_ENEMY_COLOR : DEFAULT_PLAYER_COLOR);
     }
 
     public Projectile(double x, double y, double width, double height,
@@ -51,7 +54,7 @@ public class Projectile extends Entity {
         this.fromEnemy = fromEnemy;
         this.maxLifeTime = maxLifeTime;
         this.lifeTime = 0.0;
-        this.color = color != null ? color : Color.web("#FF5252");
+        this.color = color != null ? color : DEFAULT_ENEMY_COLOR;
     }
 
     /**
@@ -71,7 +74,7 @@ public class Projectile extends Entity {
      */
     public Projectile withSlowEffect(double slowFactor, double slowDuration) {
         if (slowDuration > 0) {
-            this.slowFactor = Math.max(0.1, Math.min(1.0, slowFactor));
+            this.slowFactor = Math.clamp(slowFactor, 0.1, 1.0);
             this.slowDuration = slowDuration;
         }
         return this;
@@ -126,26 +129,29 @@ public class Projectile extends Entity {
         double baseAngle = Math.atan2(vy, vx);
         double leftAngle = baseAngle - branchSpreadAngleRad;
         double rightAngle = baseAngle + branchSpreadAngleRad;
+        double remainingLife = Math.max(0.5, maxLifeTime - lifeTime);
 
         Projectile leftChild = new Projectile(
                 x, y, width, height,
                 Math.cos(leftAngle) * speed,
                 Math.sin(leftAngle) * speed,
                 damage, fromEnemy,
-                Math.max(0.5, maxLifeTime - lifeTime),
+                remainingLife,
                 color
-        ).withStunDuration(this.stunDuration).withSlowEffect(this.slowFactor, this.slowDuration);
-        leftChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
+        ).withStunDuration(this.stunDuration)
+                .withSlowEffect(this.slowFactor, this.slowDuration)
+                .configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         Projectile rightChild = new Projectile(
                 x, y, width, height,
                 Math.cos(rightAngle) * speed,
                 Math.sin(rightAngle) * speed,
                 damage, fromEnemy,
-                Math.max(0.5, maxLifeTime - lifeTime),
+                remainingLife,
                 color
-        ).withStunDuration(this.stunDuration).withSlowEffect(this.slowFactor, this.slowDuration);
-        rightChild.configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
+        ).withStunDuration(this.stunDuration)
+                .withSlowEffect(this.slowFactor, this.slowDuration)
+                .configureBinaryBranching(remainingBranches - 1, branchInterval, branchSpreadAngleRad);
 
         childProjectiles.add(leftChild);
         childProjectiles.add(rightChild);

@@ -26,6 +26,20 @@ import java.util.List;
  */
 public abstract class Enemy extends Entity implements Damageable {
 
+    public static final double DEFAULT_ROOM_WIDTH = 1920.0;
+
+    private static final Color SLOW_AURA_FILL = Color.rgb(0, 229, 255, 0.20);
+    private static final Color SLOW_AURA_STROKE = Color.web("#00E5FF");
+    private static final Color SLOW_TEXT_COLOR = Color.web("#80F8FF");
+    private static final Color STUN_RING_COLOR = Color.web("#FFD740");
+    private static final Color STUN_TEXT_COLOR = Color.web("#FFEA00");
+    private static final Color HP_BG_COLOR = Color.rgb(30, 30, 40, 0.85);
+    private static final Color HP_DEFAULT_COLOR = Color.web("#FF5252");
+    private static final Color HP_BORDER_COLOR = Color.rgb(220, 220, 230, 0.70);
+
+    private static final Font SLOW_FONT = Font.font("SansSerif", FontWeight.BOLD, 11);
+    private static final Font STUN_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 12);
+
     protected String name;
     protected double baseMaxHealth;
     protected double baseDamage;
@@ -33,6 +47,7 @@ public abstract class Enemy extends Entity implements Damageable {
     protected double maxHealth;
     protected double damage;
     protected double speed;
+    protected double roomWidth = DEFAULT_ROOM_WIDTH;
     protected EnemyAIStrategy strategy;
     protected Player target;
 
@@ -110,7 +125,7 @@ public abstract class Enemy extends Entity implements Damageable {
         if (durationSeconds <= 0 || isDead() || !active) {
             return;
         }
-        double clampedFactor = Math.max(0.1, Math.min(1.0, factor));
+        double clampedFactor = Math.clamp(factor, 0.1, 1.0);
         this.speedMultiplier = Math.min(this.speedMultiplier, clampedFactor);
         this.slowTimer = Math.max(this.slowTimer, durationSeconds);
     }
@@ -313,25 +328,25 @@ public abstract class Enemy extends Entity implements Damageable {
         double cx = getCenterX();
 
         if (isSlowed()) {
-            gc.setFill(Color.rgb(0, 229, 255, 0.20));
+            gc.setFill(SLOW_AURA_FILL);
             gc.fillOval(x - 10, y + height - 10, width + 20, 16);
-            gc.setStroke(Color.web("#00E5FF"));
+            gc.setStroke(SLOW_AURA_STROKE);
             gc.setLineWidth(2.5);
             gc.strokeOval(x - 10, y + height - 10, width + 20, 16);
 
             if (!isStunned()) {
-                gc.setFill(Color.web("#80F8FF"));
-                gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
+                gc.setFill(SLOW_TEXT_COLOR);
+                gc.setFont(SLOW_FONT);
                 gc.fillText("❄ CHẬM", cx - 24, y - 20);
             }
         }
 
         if (isStunned()) {
-            gc.setStroke(Color.web("#FFD740"));
+            gc.setStroke(STUN_RING_COLOR);
             gc.setLineWidth(2.8);
             gc.strokeOval(cx - 22, y - 16, 44, 12);
-            gc.setFill(Color.web("#FFEA00"));
-            gc.setFont(Font.font("SansSerif", FontWeight.EXTRA_BOLD, 12));
+            gc.setFill(STUN_TEXT_COLOR);
+            gc.setFont(STUN_FONT);
             gc.fillText("★ CHOÁNG!", cx - 32, y - 22);
         }
     }
@@ -345,14 +360,14 @@ public abstract class Enemy extends Entity implements Damageable {
         double barX = x;
         double barY = y - 14;
 
-        gc.setFill(Color.rgb(30, 30, 40, 0.85));
+        gc.setFill(HP_BG_COLOR);
         gc.fillRect(barX, barY, barWidth, barHeight);
 
         double fillWidth = Math.max(0, barWidth * getHealthPercentage());
-        gc.setFill(barColor != null ? barColor : Color.web("#FF5252"));
+        gc.setFill(barColor != null ? barColor : HP_DEFAULT_COLOR);
         gc.fillRect(barX, barY, fillWidth, barHeight);
 
-        gc.setStroke(Color.rgb(220, 220, 230, 0.7));
+        gc.setStroke(HP_BORDER_COLOR);
         gc.setLineWidth(1.0);
         gc.strokeRect(barX, barY, barWidth, barHeight);
 
@@ -391,7 +406,7 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     public void setHealth(double health) {
-        this.health = Math.max(0.0, Math.min(maxHealth, health));
+        this.health = Math.clamp(health, 0.0, Math.max(0.0, maxHealth));
         if (this.health <= 0) {
             this.active = false;
         }
@@ -437,6 +452,16 @@ public abstract class Enemy extends Entity implements Damageable {
 
     public void setSpeed(double speed) {
         this.speed = speed;
+    }
+
+    public double getRoomWidth() {
+        return roomWidth;
+    }
+
+    public void setRoomWidth(double roomWidth) {
+        if (roomWidth > 200.0) {
+            this.roomWidth = roomWidth;
+        }
     }
 
     public boolean isStunned() {

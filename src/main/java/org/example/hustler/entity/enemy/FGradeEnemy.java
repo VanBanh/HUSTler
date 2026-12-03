@@ -26,6 +26,13 @@ public class FGradeEnemy extends Enemy {
     public static final double DEFAULT_DAMAGE = 18.0;
     public static final double DEFAULT_SPEED = 175.0;
 
+    private static final Color HP_BAR_COLOR = Color.web("#FF1744");
+    private static final Color DIVE_HIGHLIGHT = Color.web("#FFEA00");
+    private static final Color WING_NORMAL = Color.web("#FF5252");
+    private static final Color BODY_FILL = Color.web("#D50000");
+    private static final Color BODY_STROKE = Color.web("#FF8A80");
+    private static final Font GRADE_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 22);
+
     private Image sprite;
 
     public FGradeEnemy(double x, double y) {
@@ -53,7 +60,7 @@ public class FGradeEnemy extends Enemy {
             return;
         }
 
-        renderHealthBar(gc, Color.web("#FF1744"));
+        renderHealthBar(gc, HP_BAR_COLOR);
 
         if (sprite != null && !sprite.isError()) {
             gc.drawImage(sprite, x, y, width, height);
@@ -65,10 +72,10 @@ public class FGradeEnemy extends Enemy {
 
         double cx = getCenterX();
         double cy = getCenterY();
-        double wingFlap = Math.sin(animTimer * 2.2) * 14.0;
+        double wingFlap = isStunned() ? 0.0 : Math.sin(animTimer * 2.2) * 14.0;
 
         // Vẽ đôi cánh quái Điểm F vỗ trên không
-        gc.setStroke(diving ? Color.web("#FFEA00") : Color.web("#FF5252"));
+        gc.setStroke(diving ? DIVE_HIGHLIGHT : WING_NORMAL);
         gc.setLineWidth(4.0);
         gc.strokeLine(cx - 10, cy, x - 14, cy - wingFlap);
         gc.strokeLine(x - 14, cy - wingFlap, cx - 18, cy + 10);
@@ -76,23 +83,22 @@ public class FGradeEnemy extends Enemy {
         gc.strokeLine(x + width + 14, cy - wingFlap, cx + 18, cy + 10);
 
         if (diving || isAttackAnimating()) {
-            // Mũi thương bổ nhào phía dưới
-            gc.setFill(Color.web("#FFEA00"));
+            gc.setFill(DIVE_HIGHLIGHT);
             double[] sx = {cx - 12, cx + 12, cx};
             double[] sy = {y + height - 4, y + height - 4, y + height + 16};
             gc.fillPolygon(sx, sy, 3);
         }
 
-        // Thân quái hình khiên tròn góc đỏ thẫm + sừng nhỏ
-        gc.setFill(Color.web("#D50000"));
+        // Thân quái hình khiên tròn góc đỏ thẫm
+        gc.setFill(BODY_FILL);
         gc.fillOval(x + 4, y + 4, width - 8, height - 8);
-        gc.setStroke(diving ? Color.web("#FFEA00") : Color.web("#FF8A80"));
+        gc.setStroke(diving ? DIVE_HIGHLIGHT : BODY_STROKE);
         gc.setLineWidth(2.5);
         gc.strokeOval(x + 4, y + 4, width - 8, height - 8);
 
         // Chữ F nổi bật ở giữa
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("SansSerif", FontWeight.EXTRA_BOLD, 22));
+        gc.setFont(GRADE_FONT);
         gc.fillText("F", cx - 7, cy + 8);
     }
 }

@@ -33,13 +33,18 @@ public abstract class Entity implements Updatable, Renderable {
     }
 
     /**
-     * Kiểm tra va chạm (AABB) với một thực thể khác.
+     * Kiểm tra va chạm (AABB) trực tiếp không cấp phát đối tượng tạm giúp tối ưu bộ nhớ ở 60 FPS.
      */
     public boolean intersects(Entity other) {
-        if (other == null || !this.active || !other.active) {
+        if (other == null || !this.active || !other.active
+                || this.width <= 0 || this.height <= 0
+                || other.width <= 0 || other.height <= 0) {
             return false;
         }
-        return this.getBounds().intersects(other.getBounds());
+        return this.x < other.x + other.width
+                && this.x + this.width > other.x
+                && this.y < other.y + other.height
+                && this.y + this.height > other.y;
     }
 
     /**

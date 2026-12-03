@@ -7,40 +7,48 @@ import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
-import org.example.hustler.entity.enemy.MidtermSubBoss;
+import org.example.hustler.entity.enemy.PlatformEnemy;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chiến thuật hành động tốc độ cao theo phong cách <b>Bleach vs Naruto</b> cho Boss chính &amp; Boss phụ (Phase 1 &amp; Phase 2):
+ * Chiến thuật hành động cho Boss chính &amp; Boss phụ (Phase 1 &amp; Phase 2):
  * <ul>
- *   <li><b>Ưu tiên di chuyển tốc độ cao &amp; nhảy áp sát tấn công tầm gần</b>: Boss liên tục lao nhanh về phía người chơi,
- *       tự động nhảy lên nếu người chơi đứng ở bục cao hơn hoặc nhảy áp sát trong lúc truy đuổi.</li>
+ *   <li><b>Liên tục di chuyển &amp; lên/xuống bục thấp linh hoạt</b>: Boss không bao giờ đứng khựng tại chỗ
+ *       khi áp sát người chơi mà liên tục đảo cánh qua lại quanh mục tiêu; chỉ tự động nhảy lên các <b>bục thấp gần nó</b>
+ *       (không nhảy trực tiếp từ mặt đất lên bục cao nhất) và <b>tự động tụt xuống khỏi bục ({@code dropDownFromPlatform()})</b>
+ *       nếu người chơi đứng bên dưới.</li>
  *   <li><b>Đánh thường cận chiến (Melee Smash) KHÔNG gây choáng</b>: Khi khoảng cách {@code <= 145px}, Boss tung đòn cận chiến
  *       gây sát thương trực tiếp nhưng không làm choáng người chơi.</li>
- *   <li><b>Đòn đánh xa theo chu kỳ 3.0s &amp; gây choáng</b>: Khoảng cách kích hoạt đánh xa ngắn hơn (tầm ~1/5 màn hình,
- *       {@link #RANGED_ATTACK_MIN_DISTANCE} = {@code 280px}). Boss vận hành đồng hồ chu kỳ đánh xa đều đặn ({@link #DEFAULT_RANGED_ATTACK_INTERVAL} = {@code 3.0s}):
- *       cứ hết mỗi chu kỳ, nếu người chơi đang ở khoảng cách {@code >= RANGED_ATTACK_MIN_DISTANCE}, Boss phóng đạn phân nhánh mang hiệu ứng
- *       <b>gây choáng ({@link #BOSS_PROJECTILE_STUN_DURATION})</b> khi trúng người chơi.</li>
- *   <li><b>Thời gian hồi chiêu / chu kỳ</b> tự động nhân với {@link GameSettings#getBossCooldownMultiplier()}.</li>
+ *   <li><b>Đòn đánh xa theo chu kỳ 3.0s &amp; gây choáng</b>: Kích hoạt khi khoảng cách {@code >= 280px}.</li>
+ *   <li><b>Vùng tròn làm chậm rộng gấp đôi</b> ({@link #PHASE_1_SLOW_ZONE_RADIUS} = {@code 170px},
+ *       {@link #PHASE_2_SLOW_ZONE_RADIUS} = {@code 210px}): chỉ làm chậm tốc độ di chuyển, không trói chân người chơi.</li>
  * </ul>
  */
 public class DsaPhaseStrategy implements EnemyAIStrategy {
 
     public static final double MELEE_ATTACK_RANGE = 145.0;
-    /** Khoảng cách kích hoạt đánh xa ngắn hơn: tầm ~1/5 màn hình hiển thị (~280px). */
+    /**
+     * Khoảng cách kích hoạt đánh xa: tầm ~1/5 màn hình hiển thị (~280px).
+     */
     public static final double RANGED_ATTACK_MIN_DISTANCE = 280.0;
     public static final double DEFAULT_RANGED_ATTACK_INTERVAL = 3.0;
     public static final double JUMP_HEIGHT_DIFFERENCE_TRIGGER = 65.0;
+    public static final double DROP_HEIGHT_DIFFERENCE_TRIGGER = 55.0;
+    public static final double WEAVE_OFFSET_X = 95.0;
+    public static final double PHASE_1_SLOW_ZONE_RADIUS = 170.0;
+    public static final double PHASE_2_SLOW_ZONE_RADIUS = 210.0;
     public static final double BOSS_PROJECTILE_STUN_DURATION = CourseBoss.BOSS_RANGED_STUN_DURATION;
+
+    private static final Color BINARY_TREE_ORB_COLOR = Color.web("#50E3C2");
 
     private int phase;
     private double binaryTreeCooldownTimer = 0.0;
     private double infiniteLoopCooldownTimer = 0.0;
     private double meleeCooldownTimer = 0.0;
-    private double rangedCastPauseTimer = 0.0;
     private int rangedCycleCount = 0;
+    private double weaveSide = -1.0;
 
     private double baseBinaryTreeInterval;
     private double baseInfiniteLoopInterval;
@@ -63,7 +71,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
     }
 
     public void setPhase(int phase) {
-        this.phase = Math.max(1, Math.min(2, phase));
+        this.phase = Math.clamp(phase, 1, 2);
         if (this.phase == 1) {
             this.baseBinaryTreeInterval = DEFAULT_RANGED_ATTACK_INTERVAL;
             this.baseInfiniteLoopInterval = 4.50;
@@ -71,7 +79,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             this.binaryTreeDepth = 1;
             this.projectileSpeed = 330.0;
         } else {
-            // Phase 2 (30% - 65% máu): tốc độ áp sát nhanh hơn, đạn phân nhánh sâu hơn; chu kỳ đánh xa giữ 3.0s
+            // Phase 2 (30% - 65% máu): nhịp độ nhỉnh hơn nhẹ, đạn phân nhánh sâu hơn; chu kỳ đánh xa giữ 3.0s
             this.baseBinaryTreeInterval = DEFAULT_RANGED_ATTACK_INTERVAL;
             this.baseInfiniteLoopInterval = 3.60;
             this.baseMeleeInterval = 0.68;
@@ -92,15 +100,8 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             meleeCooldownTimer = Math.max(0.0, meleeCooldownTimer - deltaTime);
         }
 
-        double moveDelta = deltaTime;
-        if (rangedCastPauseTimer > 0) {
-            double consumed = Math.min(rangedCastPauseTimer, moveDelta);
-            rangedCastPauseTimer -= consumed;
-            moveDelta -= consumed;
-        }
-
         if (target == null || target.isDead()) {
-            enemy.setVx(0);
+            patrolRoomContinuously(enemy, deltaTime);
             return;
         }
 
@@ -126,61 +127,137 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             }
         }
 
-        if (firedRangedThisTick) {
-            rangedCastPauseTimer = 0.16;
-            double consumed = Math.min(rangedCastPauseTimer, moveDelta);
-            rangedCastPauseTimer -= consumed;
-            moveDelta -= consumed;
-        }
+        // 2. Liên tục di chuyển qua lại quanh người chơi, kết hợp tự động nhảy lên bục thấp gần đó hoặc tụt xuống bục
+        moveAndNavigatePlatformsContinuously(enemy, target, deltaTime);
 
-        // 2. Di chuyển tốc độ cao và nhảy áp sát Player để đánh tầm gần (tạm dừng nhịp ngắn khi vừa tung đòn xa theo chu kỳ)
-        if (moveDelta > 0) {
-            rushAndJumpTowardsPlayer(enemy, target, moveDelta);
-        } else {
-            enemy.setVx(0);
-        }
-
-        // 3. Đánh thường cận chiến (KHÔNG gây choáng) khi đang trong vùng cận chiến
+        // 3. Đánh thường cận chiến (KHÔNG gây choáng) khi ở trong tầm cận chiến
         double distAfterMove = enemy.distanceTo(target);
-        if (initialDist < RANGED_ATTACK_MIN_DISTANCE
-                && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)) {
-            if (meleeCooldownTimer <= 0) {
-                performMeleeAttack(enemy, target);
-                meleeCooldownTimer = getMeleeInterval();
+        if (!firedRangedThisTick
+                && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)
+                && meleeCooldownTimer <= 0) {
+            performMeleeAttack(enemy, target);
+            meleeCooldownTimer = getMeleeInterval();
+        }
+    }
+
+    private void moveAndNavigatePlatformsContinuously(Enemy enemy, Player target, double deltaTime) {
+        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.10 : 1.0);
+        if (moveSpeed <= 0) {
+            enemy.setVx(0);
+            return;
+        }
+
+        navigatePlatformsTowardTarget(enemy, target);
+        this.weaveSide = moveHorizontallyAroundTarget(enemy, target.getCenterX(), moveSpeed, deltaTime, this.weaveSide);
+    }
+
+    static void navigatePlatformsTowardTarget(Enemy enemy, Player target) {
+        if (!(enemy instanceof PlatformEnemy platformEnemy)) {
+            return;
+        }
+        double dy = target.getCenterY() - enemy.getCenterY();
+        if (dy > DROP_HEIGHT_DIFFERENCE_TRIGGER) {
+            platformEnemy.dropDownFromPlatform();
+        } else if (dy < -JUMP_HEIGHT_DIFFERENCE_TRIGGER && platformEnemy.canJumpToNearbyLowPlatform(target)) {
+            platformEnemy.jump();
+        }
+    }
+
+    static double moveHorizontallyAroundTarget(Enemy enemy, double targetCenterX, double moveSpeed,
+                                               double deltaTime, double currentWeaveSide) {
+        double roomW = enemy.getRoomWidth();
+        double minCenter = 70.0 + enemy.getWidth() * 0.5;
+        double maxCenter = Math.max(minCenter, roomW - 70.0 - enemy.getWidth() * 0.5);
+
+        double leftBound = Math.max(minCenter, targetCenterX - WEAVE_OFFSET_X);
+        double rightBound = Math.min(maxCenter, targetCenterX + WEAVE_OFFSET_X);
+        if (rightBound - leftBound < 120.0) {
+            if (leftBound <= minCenter + 1.0) {
+                rightBound = Math.min(maxCenter, leftBound + 140.0);
+            } else {
+                leftBound = Math.max(minCenter, rightBound - 140.0);
             }
         }
+
+        double centerX = enemy.getCenterX();
+        double weaveSide = currentWeaveSide >= 0 ? 1.0 : -1.0;
+        if (centerX > rightBound) {
+            weaveSide = -1.0;
+        } else if (centerX < leftBound) {
+            weaveSide = 1.0;
+        }
+
+        double remaining = moveSpeed * deltaTime;
+        double span = rightBound - leftBound;
+
+        // Nếu đang ở ngoài vùng đảo cánh, trước tiên tiến thẳng vào biên gần nhất
+        if (centerX > rightBound) {
+            double step = Math.min(remaining, centerX - rightBound);
+            centerX -= step;
+            remaining -= step;
+            enemy.setVx(-moveSpeed);
+        } else if (centerX < leftBound) {
+            double step = Math.min(remaining, leftBound - centerX);
+            centerX += step;
+            remaining -= step;
+            enemy.setVx(moveSpeed);
+        }
+
+        if (remaining > 1e-6 && span > 1.0) {
+            remaining = remaining % (2.0 * span);
+            int safety = 0;
+            while (remaining > 1e-6 && safety++ < 4) {
+                double goal = (weaveSide > 0) ? rightBound : leftBound;
+                double diff = goal - centerX;
+                if (Math.abs(diff) <= 1e-6) {
+                    weaveSide = -weaveSide;
+                    continue;
+                }
+                double dir = Math.signum(diff);
+                double step = Math.min(remaining, Math.abs(diff));
+                centerX += dir * step;
+                remaining -= step;
+                enemy.setVx(dir * moveSpeed);
+                if (Math.abs(goal - centerX) <= 1e-6) {
+                    weaveSide = -weaveSide;
+                }
+            }
+        } else if (Math.abs(enemy.getVx()) < 1e-6) {
+            enemy.setVx(weaveSide * moveSpeed);
+        }
+
+        enemy.setX(centerX - enemy.getWidth() * 0.5);
+        return weaveSide;
     }
 
-    private void rushAndJumpTowardsPlayer(Enemy enemy, Player target, double deltaTime) {
-        double moveSpeed = enemy.getSpeed() * (phase == 2 ? 1.15 : 1.0);
-        double dx = target.getCenterX() - enemy.getCenterX();
-        double dy = target.getCenterY() - enemy.getCenterY();
-
-        // Lao nhanh áp sát theo phương ngang nhưng không vượt quá vị trí đứng cận chiến của Player
-        double absDx = Math.abs(dx);
-        if (absDx > 48.0) {
-            double dirX = Math.signum(dx);
-            double maxStep = Math.max(0.0, absDx - 48.0);
-            double actualStep = Math.min(moveSpeed * deltaTime, maxStep);
-            enemy.setVx(dirX * moveSpeed);
-            enemy.setX(enemy.getX() + dirX * actualStep);
-        } else {
+    private void patrolRoomContinuously(Enemy enemy, double deltaTime) {
+        double moveSpeed = enemy.getSpeed();
+        if (moveSpeed <= 0) {
             enemy.setVx(0);
+            return;
         }
-
-        // Tự động nhảy lên nếu người chơi đứng cao hơn (trên bục Platform) hoặc nhảy lao vào khi đang truy đuổi
-        boolean targetIsHigher = dy < -JUMP_HEIGHT_DIFFERENCE_TRIGGER;
-        boolean gapJumpChase = absDx > 160.0 && absDx < 340.0 && dy < -20.0;
-        if (targetIsHigher || gapJumpChase) {
-            triggerBossJump(enemy);
+        double minX = 70.0;
+        double maxX = Math.max(minX, enemy.getRoomWidth() - 70.0 - enemy.getWidth());
+        double dir = (weaveSide >= 0) ? 1.0 : -1.0;
+        double nextX = enemy.getX() + dir * moveSpeed * deltaTime;
+        if (nextX <= minX) {
+            nextX = minX;
+            weaveSide = 1.0;
+            dir = 1.0;
+        } else if (nextX >= maxX) {
+            nextX = maxX;
+            weaveSide = -1.0;
+            dir = -1.0;
         }
+        enemy.setVx(dir * moveSpeed);
+        enemy.setX(nextX);
     }
 
-    private void triggerBossJump(Enemy enemy) {
-        if (enemy instanceof CourseBoss courseBoss) {
-            courseBoss.jump();
-        } else if (enemy instanceof MidtermSubBoss subBoss) {
-            subBoss.jump();
+    static void triggerMeleeAnimationOnEnemy(Enemy enemy) {
+        if (enemy instanceof PlatformEnemy platformEnemy) {
+            platformEnemy.triggerMeleeSmashAnimation();
+        } else {
+            enemy.triggerAttackAnimation();
         }
     }
 
@@ -191,13 +268,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         if (enemy == null || target == null || target.isDead()) {
             return false;
         }
-        if (enemy instanceof CourseBoss courseBoss) {
-            courseBoss.triggerMeleeSmashAnimation();
-        } else if (enemy instanceof MidtermSubBoss subBoss) {
-            subBoss.triggerMeleeSmashAnimation();
-        } else {
-            enemy.triggerAttackAnimation();
-        }
+        triggerMeleeAnimationOnEnemy(enemy);
         target.takeDamage(enemy.getDamage() * 1.2);
         return true;
     }
@@ -206,7 +277,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
      * Đòn đánh xa theo chu kỳ của Boss: phóng đạn phân nhánh mang hiệu ứng GÂY CHOÁNG khi trúng người chơi.
      */
     public List<Projectile> castBinaryTreeBranching(Enemy enemy, Player target) {
-        List<Projectile> created = new ArrayList<>();
+        List<Projectile> created = new ArrayList<>(1);
         double baseAngle = Math.PI;
         if (target != null) {
             baseAngle = Math.atan2(
@@ -226,27 +297,30 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
                 enemy.getDamage(),
                 true,
                 4.0,
-                Color.web("#50E3C2")
-        ).withStunDuration(BOSS_PROJECTILE_STUN_DURATION);
-        rootProjectile.configureBinaryBranching(binaryTreeDepth, 0.34, spreadAngleRad);
+                BINARY_TREE_ORB_COLOR
+        ).withStunDuration(BOSS_PROJECTILE_STUN_DURATION)
+                .configureBinaryBranching(binaryTreeDepth, 0.34, spreadAngleRad);
         enemy.spawnProjectile(rootProjectile);
         created.add(rootProjectile);
 
         return created;
     }
 
+    /**
+     * Tung vùng tròn làm chậm diện rộng (bán kính mở rộng gấp đôi: Phase 1 = 170px, Phase 2 = 210px),
+     * chỉ làm chậm người chơi chứ không trói chân ngắt di chuyển.
+     */
     public InfiniteLoopZone castInfiniteLoop(Enemy enemy, Player target) {
         double zoneCenterX = (target != null) ? target.getCenterX() : enemy.getCenterX();
         double zoneCenterY = (target != null) ? target.getCenterY() : enemy.getCenterY();
 
-        double radius = (phase == 2) ? 105.0 : 85.0;
-        double duration = (phase == 2) ? 3.2 : 2.4;
-        double slowFactor = (phase == 2) ? 0.30 : 0.45;
-        double rootDuration = (phase == 2) ? 1.3 : 0.9;
+        double radius = (phase == 2) ? PHASE_2_SLOW_ZONE_RADIUS : PHASE_1_SLOW_ZONE_RADIUS;
+        double duration = (phase == 2) ? 3.2 : 2.6;
+        double slowFactor = (phase == 2) ? 0.35 : 0.45;
 
         InfiniteLoopZone zone = new InfiniteLoopZone(
                 zoneCenterX, zoneCenterY,
-                radius, duration, slowFactor, rootDuration,
+                radius, duration, slowFactor,
                 enemy.getDamage() * 0.15
         ).withLabel(zoneLabel);
         enemy.spawnLoopZone(zone);

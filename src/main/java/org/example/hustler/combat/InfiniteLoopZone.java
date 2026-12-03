@@ -8,19 +8,31 @@ import org.example.hustler.entity.Entity;
 import org.example.hustler.entity.Player;
 
 /**
- * Vùng hiệu ứng kỹ năng "Vòng lặp vô tận" / "Hố đen tích phân" / "Ma trận khóa chân" của các Boss môn học.
- * Khi Player đứng trong bán kính vùng này, sẽ bị khóa chân (Root) hoặc làm chậm mạnh (Slow).
+ * Vùng tròn khống chế làm chậm diện rộng ("Vòng lặp làm chậm" / "Trường trọng lực tích phân") của Boss môn học.
+ * <p>
+ * Vòng tròn đã được mở rộng gấp đôi bán kính và chuyển từ ngắt di chuyển (Root) sang <b>chỉ làm chậm (Slow)</b>
+ * tốc độ di chuyển của người chơi khi đứng bên trong.
  */
 public class InfiniteLoopZone extends Entity {
 
+    private static final Color ZONE_FILL = Color.rgb(0, 229, 255, 0.14);
+    private static final Color ZONE_OUTER_STROKE = Color.web("#00E5FF");
+    private static final Color ZONE_INNER_STROKE = Color.rgb(128, 248, 255, 0.45);
+    private static final Color ZONE_TEXT_COLOR = Color.web("#80F8FF");
+    private static final Font ZONE_FONT = Font.font("Monospaced", FontWeight.BOLD, 15);
+
     private final double radius;
-    private double duration;
+    private final double duration;
     private double elapsedTime = 0.0;
     private final double slowFactor;
     private final double rootDuration;
     private final double tickDamage;
-    private boolean hasRootedPlayer = false;
     private String labelText = "while(true)";
+
+    public InfiniteLoopZone(double centerX, double centerY, double radius,
+                            double duration, double slowFactor, double tickDamage) {
+        this(centerX, centerY, radius, duration, slowFactor, 0.0, tickDamage);
+    }
 
     public InfiniteLoopZone(double centerX, double centerY, double radius,
                             double duration, double slowFactor, double rootDuration, double tickDamage) {
@@ -28,7 +40,8 @@ public class InfiniteLoopZone extends Entity {
         this.radius = radius;
         this.duration = duration;
         this.slowFactor = slowFactor;
-        this.rootDuration = rootDuration;
+        // Giữ 0.0 để đảm bảo vùng khống chế chỉ làm chậm chứ không bao giờ trói chân ngắt di chuyển
+        this.rootDuration = rootDuration <= 0.0 ? 0.0 : 0.0;
         this.tickDamage = tickDamage;
     }
 
@@ -56,11 +69,8 @@ public class InfiniteLoopZone extends Entity {
         }
         double dist = distanceTo(player);
         if (dist <= radius + Math.max(player.getWidth(), player.getHeight()) * 0.35) {
-            if (!hasRootedPlayer && rootDuration > 0) {
-                player.applyRoot(rootDuration);
-                hasRootedPlayer = true;
-            }
-            player.applySlow(slowFactor, 0.5);
+            // Chỉ làm chậm người chơi, KHÔNG trói chân / ngắt di chuyển
+            player.applySlow(slowFactor, 0.55);
             if (tickDamage > 0 && deltaTime > 0) {
                 player.takeDamage(tickDamage * deltaTime);
             }
@@ -94,15 +104,24 @@ public class InfiniteLoopZone extends Entity {
         if (!active || gc == null) {
             return;
         }
-        gc.setFill(Color.rgb(0, 229, 255, 0.18));
+        gc.setFill(ZONE_FILL);
         gc.fillOval(x, y, width, height);
 
-        gc.setStroke(Color.web("#00E5FF"));
-        gc.setLineWidth(2.5);
+        gc.setStroke(ZONE_OUTER_STROKE);
+        gc.setLineWidth(2.8);
         gc.strokeOval(x, y, width, height);
 
-        gc.setFill(Color.web("#80F8FF"));
-        gc.setFont(Font.font("Monospaced", FontWeight.BOLD, 14));
-        gc.fillText(labelText, getCenterX() - 45, getCenterY() + 5);
+        // Vòng gợn sóng bên trong giúp nhận diện rõ vùng làm chậm diện rộng
+        double innerRatio = 0.55 + 0.15 * Math.sin(elapsedTime * 5.0);
+        double innerDiameter = width * innerRatio;
+        double innerOffset = (width - innerDiameter) * 0.5;
+        gc.setStroke(ZONE_INNER_STROKE);
+        gc.setLineWidth(1.5);
+        gc.strokeOval(x + innerOffset, y + innerOffset, innerDiameter, innerDiameter);
+
+        gc.setFill(ZONE_TEXT_COLOR);
+        gc.setFont(ZONE_FONT);
+        double approxWidth = labelText.length() * 8.5;
+        gc.fillText(labelText, getCenterX() - approxWidth * 0.5, getCenterY() + 5);
     }
 }

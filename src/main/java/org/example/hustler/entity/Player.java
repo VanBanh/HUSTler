@@ -3,6 +3,7 @@ package org.example.hustler.entity;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.Damageable;
@@ -24,10 +25,26 @@ public class Player extends Entity implements Damageable {
     public static final double GRAVITY = 1450.0;
     public static final double JUMP_VELOCITY = -720.0;
     public static final double DEFAULT_GROUND_Y = 920.0;
+    private static final double ATTACK_ANIM_DURATION = 0.24;
+
+    private static final Color STUN_RING_COLOR = Color.web("#FFD740");
+    private static final Color STUN_TEXT_COLOR = Color.web("#FFEA00");
+    private static final Color SLOW_RING_COLOR = Color.web("#00E5FF");
+    private static final Color LEG_COLOR = Color.web("#37474F");
+    private static final Color BACKPACK_COLOR = Color.web("#455A64");
+    private static final Color SHIRT_STUNNED_COLOR = Color.web("#FF8F00");
+    private static final Color SHIRT_NORMAL_COLOR = Color.web("#D32F2F");
+    private static final Color SKIN_COLOR = Color.web("#FFE0B2");
+    private static final Color HAIR_COLOR = Color.web("#263238");
+    private static final Color BLADE_COLOR = Color.web("#50E3C2");
+    private static final Color SLASH_ARC_COLOR = Color.rgb(80, 227, 194, 0.55);
+
+    private static final Font STUN_FONT = Font.font("SansSerif", FontWeight.BOLD, 11);
+    private static final Font BADGE_FONT = Font.font("SansSerif", FontWeight.BOLD, 9);
 
     private double health;
     private double maxHealth;
-    private double baseSpeed;
+    private final double baseSpeed;
     private double speedMultiplier = 1.0;
     private double slowTimer = 0.0;
     private boolean rooted = false;
@@ -41,7 +58,6 @@ public class Player extends Entity implements Damageable {
     private int facingDirection = 1; // 1: Phải, -1: Trái
     private double walkAnimTimer = 0.0;
     private double attackAnimTimer = 0.0;
-    private static final double ATTACK_ANIM_DURATION = 0.24;
 
     private int studentYear = 1;
     private int creditsEarned = 0;
@@ -189,12 +205,14 @@ public class Player extends Entity implements Damageable {
     }
 
     public void clampToRoom(double roomWidth, double roomHeight, double margin) {
-        x = Math.max(margin, Math.min(roomWidth - margin - width, x));
-        y = Math.max(margin, Math.min(roomHeight - margin - height, y));
+        double maxX = Math.max(margin, roomWidth - margin - width);
+        double maxY = Math.max(margin, roomHeight - margin - height);
+        x = Math.clamp(x, margin, maxX);
+        y = Math.clamp(y, margin, maxY);
     }
 
     public void applySlow(double factor, double durationSeconds) {
-        double clamped = Math.max(0.0, Math.min(1.0, factor));
+        double clamped = Math.clamp(factor, 0.0, 1.0);
         if (durationSeconds > 0) {
             this.speedMultiplier = Math.min(this.speedMultiplier, clamped);
             this.slowTimer = Math.max(this.slowTimer, durationSeconds);
@@ -226,6 +244,8 @@ public class Player extends Entity implements Damageable {
         this.stunTimer = 0.0;
         this.rooted = false;
         this.rootTimer = 0.0;
+        this.slowTimer = 0.0;
+        this.speedMultiplier = 1.0;
     }
 
     public void addCredits(int credits) {
@@ -258,7 +278,7 @@ public class Player extends Entity implements Damageable {
     }
 
     public void setHealth(double health) {
-        this.health = Math.max(0.0, Math.min(maxHealth, health));
+        this.health = Math.clamp(health, 0.0, Math.max(0.0, maxHealth));
         this.active = this.health > 0;
     }
 
@@ -332,7 +352,7 @@ public class Player extends Entity implements Damageable {
     }
 
     public void setStudentYear(int studentYear) {
-        this.studentYear = Math.max(1, Math.min(4, studentYear));
+        this.studentYear = Math.clamp(studentYear, 1, 4);
     }
 
     public int getCreditsEarned() {
@@ -351,48 +371,48 @@ public class Player extends Entity implements Damageable {
 
         // Vòng sao choáng trên đầu nếu bị Boss đánh choáng nhẹ
         if (isStunned()) {
-            gc.setStroke(Color.web("#FFD740"));
+            gc.setStroke(STUN_RING_COLOR);
             gc.setLineWidth(2.5);
             gc.strokeOval(cx - 16, y - 14, 32, 10);
-            gc.setFill(Color.web("#FFEA00"));
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
+            gc.setFill(STUN_TEXT_COLOR);
+            gc.setFont(STUN_FONT);
             gc.fillText("★ CHOÁNG!", cx - 28, y - 18);
         }
 
         // Vòng xiềng xích dưới chân nếu đang bị khóa chân / làm chậm
         if (isRooted() || isSlowed()) {
-            gc.setStroke(Color.web("#00E5FF"));
+            gc.setStroke(SLOW_RING_COLOR);
             gc.setLineWidth(3.0);
             gc.strokeOval(x - 10, y + height - 10, width + 20, 14);
         }
 
         // Hai chân bước đi (Walk cycle)
-        gc.setStroke(Color.web("#37474F"));
+        gc.setStroke(LEG_COLOR);
         gc.setLineWidth(6.0);
         gc.strokeLine(cx - 6, y + 44, cx - 8 + legSwing, y + height);
         gc.strokeLine(cx + 6, y + 44, cx + 8 - legSwing, y + height);
 
         // Thân áo đồng phục đỏ Bách Khoa + Balo
         double backpackX = (facingDirection >= 0) ? (cx - 17) : (cx + 9);
-        gc.setFill(Color.web("#455A64"));
+        gc.setFill(BACKPACK_COLOR);
         gc.fillRoundRect(backpackX, y + 22, 8, 22, 4, 4);
 
-        gc.setFill(isStunned() ? Color.web("#FF8F00") : Color.web("#D32F2F"));
+        gc.setFill(isStunned() ? SHIRT_STUNNED_COLOR : SHIRT_NORMAL_COLOR);
         gc.fillRoundRect(cx - 12, y + 20, 24, 26, 6, 6);
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(1.5);
         gc.strokeRoundRect(cx - 12, y + 20, 24, 26, 6, 6);
 
         // Đầu nhân vật + Mắt nhìn theo hướng di chuyển
-        gc.setFill(Color.web("#FFE0B2"));
+        gc.setFill(SKIN_COLOR);
         gc.fillOval(cx - 11, y + 1, 22, 21);
-        gc.setFill(Color.web("#263238"));
-        gc.fillArc(cx - 12, y, 24, 12, 0, 180, javafx.scene.shape.ArcType.ROUND); // Tóc
+        gc.setFill(HAIR_COLOR);
+        gc.fillArc(cx - 12, y, 24, 12, 0, 180, ArcType.ROUND);
         double eyeX = (facingDirection >= 0) ? (cx + 3) : (cx - 7);
         gc.fillOval(eyeX, y + 9, 4, 4);
 
         // Cánh tay và hoạt ảnh tung đòn đánh (vung bút/thước kiếm ánh sáng)
-        gc.setStroke(Color.web("#FFE0B2"));
+        gc.setStroke(SKIN_COLOR);
         gc.setLineWidth(5.0);
         if (attackAnimTimer > 0) {
             double progress = 1.0 - (attackAnimTimer / ATTACK_ANIM_DURATION);
@@ -407,21 +427,21 @@ public class Player extends Entity implements Damageable {
             gc.strokeLine(cx, y + 28, handX, handY);
 
             // Lưỡi đòn đánh và vệt chém bán nguyệt
-            gc.setStroke(Color.web("#50E3C2"));
+            gc.setStroke(BLADE_COLOR);
             gc.setLineWidth(4.5);
             gc.strokeLine(handX, handY, tipX, tipY);
 
-            gc.setStroke(Color.rgb(80, 227, 194, 0.55));
+            gc.setStroke(SLASH_ARC_COLOR);
             gc.setLineWidth(8.0);
             double arcX = (facingDirection >= 0) ? (cx - 10) : (cx - 56);
-            gc.strokeArc(arcX, y - 4, 66, 64, facingDirection >= 0 ? -55 : 125, 110, javafx.scene.shape.ArcType.OPEN);
+            gc.strokeArc(arcX, y - 4, 66, 64, facingDirection >= 0 ? -55 : 125, 110, ArcType.OPEN);
         } else {
             gc.strokeLine(cx, y + 26, cx + facingDirection * 10 + armSwing * 0.5, y + 38);
         }
 
         // Nhãn SV nhỏ trên ngực
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 9));
+        gc.setFont(BADGE_FONT);
         gc.fillText("SV", cx - 7, y + 36);
     }
 }

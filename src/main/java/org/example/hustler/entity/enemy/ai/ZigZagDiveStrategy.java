@@ -21,6 +21,9 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
         ASCEND_RECOVERY
     }
 
+    private static final double MAX_DIVE_DURATION = 1.4;
+    private static final double EDGE_MARGIN = 60.0;
+
     private State state = State.PATROL_ZIGZAG;
     private double timeElapsed = 0.0;
     private double baseAltitudeY = Double.NaN;
@@ -38,7 +41,6 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
     private double diveDirX = 0.0;
     private double diveDirY = 1.0;
     private double diveTimer = 0.0;
-    private static final double MAX_DIVE_DURATION = 1.4;
 
     public ZigZagDiveStrategy() {
         this(50.0, 4.5, 340.0, 2.8, 1.8);
@@ -78,16 +80,16 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
 
     private void executeZigZagPatrol(Enemy enemy, Player target, double deltaTime) {
         double speed = enemy.getSpeed();
-
         double vx = horizontalDirection * speed;
         double vy = Math.cos(timeElapsed * zigZagFrequency) * zigZagAmplitude * zigZagFrequency * 0.35;
 
+        double maxRight = Math.max(EDGE_MARGIN + enemy.getWidth(), enemy.getRoomWidth() - EDGE_MARGIN);
         double nextX = enemy.getX() + vx * deltaTime;
-        if (nextX < 60) {
-            nextX = 60;
+        if (nextX < EDGE_MARGIN) {
+            nextX = EDGE_MARGIN;
             horizontalDirection = 1.0;
-        } else if (nextX + enemy.getWidth() > 1860) {
-            nextX = 1860 - enemy.getWidth();
+        } else if (nextX + enemy.getWidth() > maxRight) {
+            nextX = maxRight - enemy.getWidth();
             horizontalDirection = -1.0;
         }
 
@@ -98,8 +100,7 @@ public class ZigZagDiveStrategy implements EnemyAIStrategy {
         enemy.setY(nextY);
 
         if (target != null && !target.isDead() && cooldownTimer <= 0) {
-            double distance = enemy.distanceTo(target);
-            if (distance <= detectionRange) {
+            if (enemy.distanceTo(target) <= detectionRange) {
                 lockTargetAndStartDive(enemy, target);
             }
         }

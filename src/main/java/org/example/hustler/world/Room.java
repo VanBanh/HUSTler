@@ -19,7 +19,7 @@ import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.EnemyFactory;
 import org.example.hustler.entity.enemy.FGradeEnemy;
-import org.example.hustler.entity.enemy.MidtermSubBoss;
+import org.example.hustler.entity.enemy.PlatformEnemy;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,6 +39,16 @@ public class Room implements Updatable, Renderable {
     public static final double DEFAULT_GROUND_Y = 920.0;
     public static final double DEFAULT_MELEE_STUN_DURATION = 0.42;
     public static final double DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN = 1.25;
+
+    private static final Color GROUND_FILL = Color.web("#1F2430");
+    private static final Color GROUND_STROKE = Color.web("#5C677D");
+    private static final Color PORTAL_UNLOCKED_FILL = Color.rgb(80, 227, 194, 0.25);
+    private static final Color PORTAL_LOCKED_FILL = Color.rgb(255, 82, 82, 0.22);
+    private static final Color PORTAL_UNLOCKED_STROKE = Color.web("#50E3C2");
+    private static final Color PORTAL_LOCKED_STROKE = Color.web("#FF5252");
+    private static final Color PORTAL_UNLOCKED_TEXT = Color.web("#A7FFEB");
+    private static final Color PORTAL_LOCKED_TEXT = Color.web("#FF8A80");
+    private static final Font PORTAL_FONT = Font.font("SansSerif", FontWeight.BOLD, 13);
 
     private final String id;
     private final String name;
@@ -111,19 +121,7 @@ public class Room implements Updatable, Renderable {
         if (data.getNpcs() != null) {
             for (NpcData npcData : data.getNpcs()) {
                 if (npcData != null && npcData.getName() != null) {
-                    Npc npc = new Npc(
-                            npcData.getId() != null ? npcData.getId() : "npc",
-                            npcData.getName(),
-                            npcData.getTitle() != null ? npcData.getTitle() : "Giảng viên",
-                            npcData.getX(),
-                            npcData.getY(),
-                            npcData.getQuestTitle() != null ? npcData.getQuestTitle() : "Qua môn",
-                            npcData.getDialogueIdle() != null ? npcData.getDialogueIdle() : "Hãy hoàn thành bài thi!",
-                            npcData.getDialogueInProgress() != null ? npcData.getDialogueInProgress() : "Cố lên em!",
-                            npcData.getDialogueCompleted() != null ? npcData.getDialogueCompleted() : "Chúc mừng em đã qua môn!"
-                    );
-                    npc.setY(room.getGroundY() - npc.getHeight());
-                    room.addNpc(npc);
+                    room.addNpc(createNpcFromData(npcData, room.getGroundY()));
                 }
             }
         }
@@ -141,6 +139,22 @@ public class Room implements Updatable, Renderable {
         }
 
         return room;
+    }
+
+    private static Npc createNpcFromData(NpcData npcData, double groundY) {
+        Npc npc = new Npc(
+                npcData.getId() != null ? npcData.getId() : "npc",
+                npcData.getName(),
+                npcData.getTitle() != null ? npcData.getTitle() : "Giảng viên",
+                npcData.getX(),
+                npcData.getY(),
+                npcData.getQuestTitle() != null ? npcData.getQuestTitle() : "Qua môn",
+                npcData.getDialogueIdle() != null ? npcData.getDialogueIdle() : "Hãy hoàn thành bài thi!",
+                npcData.getDialogueInProgress() != null ? npcData.getDialogueInProgress() : "Cố lên em!",
+                npcData.getDialogueCompleted() != null ? npcData.getDialogueCompleted() : "Chúc mừng em đã qua môn!"
+        );
+        npc.setY(groundY - npc.getHeight());
+        return npc;
     }
 
     /**
@@ -211,19 +225,24 @@ public class Room implements Updatable, Renderable {
     }
 
     public void addEnemy(Enemy enemy) {
-        if (enemy != null) {
-            if (player != null) {
-                enemy.setTarget(player);
-            }
-            if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
-                enemy.setY(groundY - enemy.getHeight());
-            }
-            enemies.add(enemy);
-            // Nếu Boss chính đã triệu hồi sẵn Boss phụ (Kỳ Thi Giữa Kỳ) khi khởi tạo, đưa luôn vào phòng
-            List<Enemy> initialMinions = enemy.consumeSpawnedMinions();
-            for (Enemy minion : initialMinions) {
-                addEnemy(minion);
-            }
+        if (enemy == null || enemies.contains(enemy)) {
+            return;
+        }
+        if (player != null) {
+            enemy.setTarget(player);
+        }
+        enemy.setRoomWidth(this.width);
+        if (enemy instanceof PlatformEnemy platformEnemy) {
+            platformEnemy.setKnownPlatforms(this.platforms);
+        }
+        if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
+            enemy.setY(groundY - enemy.getHeight());
+        }
+        enemies.add(enemy);
+        // Nếu Boss chính đã triệu hồi sẵn Boss phụ (Kỳ Thi Giữa Kỳ) khi khởi tạo, đưa luôn vào phòng
+        List<Enemy> initialMinions = enemy.consumeSpawnedMinions();
+        for (Enemy minion : initialMinions) {
+            addEnemy(minion);
         }
     }
 
@@ -243,6 +262,12 @@ public class Room implements Updatable, Renderable {
         if (zone != null) {
             loopZones.add(zone);
         }
+    }
+
+    private void collectEnemySpawns(Enemy enemy, List<Enemy> minionOut, List<Projectile> projectileOut) {
+        minionOut.addAll(enemy.consumeSpawnedMinions());
+        projectileOut.addAll(enemy.consumeSpawnedProjectiles());
+        loopZones.addAll(enemy.consumeSpawnedLoopZones());
     }
 
     @Override
@@ -275,29 +300,24 @@ public class Room implements Updatable, Renderable {
         while (enemyIterator.hasNext()) {
             Enemy enemy = enemyIterator.next();
             if (!enemy.isActive() || enemy.isDead()) {
-                newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
-                projectiles.addAll(enemy.consumeSpawnedProjectiles());
-                loopZones.addAll(enemy.consumeSpawnedLoopZones());
+                collectEnemySpawns(enemy, newlySpawnedMinions, projectiles);
                 enemyIterator.remove();
                 continue;
             }
             enemy.update(deltaTime, player);
-            // Cập nhật vật lý nhảy & đáp lên bục địa hình (Platform) cho Boss chính và Boss phụ
-            if (enemy instanceof CourseBoss courseBoss) {
-                courseBoss.updateVerticalPhysics(deltaTime, platforms, groundY);
-            } else if (enemy instanceof MidtermSubBoss subBoss) {
-                subBoss.updateVerticalPhysics(deltaTime, platforms, groundY);
+            // Cập nhật vật lý trọng lực, nhảy & đáp bục địa hình (Platform) cho toàn bộ Quái mặt đất, Lính Gác và Boss
+            if (enemy instanceof PlatformEnemy platformEnemy) {
+                platformEnemy.updateVerticalPhysics(deltaTime, platforms, groundY);
             } else if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
                 enemy.setY(groundY - enemy.getHeight());
             }
-            newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
-            projectiles.addAll(enemy.consumeSpawnedProjectiles());
-            loopZones.addAll(enemy.consumeSpawnedLoopZones());
+            collectEnemySpawns(enemy, newlySpawnedMinions, projectiles);
         }
 
         for (Enemy minion : newlySpawnedMinions) {
             addEnemy(minion);
         }
+        newlySpawnedMinions.clear();
 
         List<Projectile> branchedProjectiles = new ArrayList<>();
         Iterator<Projectile> projIterator = projectiles.iterator();
@@ -324,6 +344,7 @@ public class Room implements Updatable, Renderable {
                     projIterator.remove();
                 }
             } else {
+                List<Enemy> hitSpawnedMinions = null;
                 for (Enemy enemy : enemies) {
                     if (enemy.isActive() && !enemy.isDead() && p.intersects(enemy)) {
                         enemy.takeDamage(p.getDamage());
@@ -335,15 +356,17 @@ public class Room implements Updatable, Renderable {
                                 enemy.tryApplyHitStun(p.getStunDuration(), DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN);
                             }
                         }
-                        newlySpawnedMinions.clear();
-                        newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+                        hitSpawnedMinions = new ArrayList<>();
+                        collectEnemySpawns(enemy, hitSpawnedMinions, branchedProjectiles);
                         p.setActive(false);
                         projIterator.remove();
                         break;
                     }
                 }
-                for (Enemy minion : newlySpawnedMinions) {
-                    addEnemy(minion);
+                if (hitSpawnedMinions != null) {
+                    for (Enemy minion : hitSpawnedMinions) {
+                        addEnemy(minion);
+                    }
                 }
             }
         }
@@ -369,7 +392,7 @@ public class Room implements Updatable, Renderable {
                 if (!enemy.isDead() && stunDuration > 0) {
                     enemy.tryApplyHitStun(stunDuration, DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN);
                 }
-                newlySpawnedMinions.addAll(enemy.consumeSpawnedMinions());
+                collectEnemySpawns(enemy, newlySpawnedMinions, projectiles);
             }
         }
         for (Enemy minion : newlySpawnedMinions) {
@@ -383,9 +406,9 @@ public class Room implements Updatable, Renderable {
             return;
         }
 
-        gc.setFill(Color.web("#1F2430"));
+        gc.setFill(GROUND_FILL);
         gc.fillRect(16, groundY, width - 32, height - groundY - 16);
-        gc.setStroke(Color.web("#5C677D"));
+        gc.setStroke(GROUND_STROKE);
         gc.setLineWidth(3.0);
         gc.strokeLine(16, groundY, width - 16, groundY);
 
@@ -418,15 +441,15 @@ public class Room implements Updatable, Renderable {
             Rectangle2D rect = getPortalBounds(dir);
             boolean unlocked = isCleared() || dir == EdgeDirection.LEFT || dir == EdgeDirection.DOWN;
 
-            gc.setFill(unlocked ? Color.rgb(80, 227, 194, 0.25) : Color.rgb(255, 82, 82, 0.22));
+            gc.setFill(unlocked ? PORTAL_UNLOCKED_FILL : PORTAL_LOCKED_FILL);
             gc.fillRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
 
-            gc.setStroke(unlocked ? Color.web("#50E3C2") : Color.web("#FF5252"));
+            gc.setStroke(unlocked ? PORTAL_UNLOCKED_STROKE : PORTAL_LOCKED_STROKE);
             gc.setLineWidth(3.0);
             gc.strokeRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
 
-            gc.setFill(unlocked ? Color.web("#A7FFEB") : Color.web("#FF8A80"));
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
+            gc.setFill(unlocked ? PORTAL_UNLOCKED_TEXT : PORTAL_LOCKED_TEXT);
+            gc.setFont(PORTAL_FONT);
             String gateText = (unlocked ? "CỔNG MỞ -> " : "KHÓA -> ") + entry.getValue();
             double tx = switch (dir) {
                 case LEFT -> 56;
