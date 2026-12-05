@@ -153,7 +153,7 @@ public class MainMenuState implements GameState {
 
     private void executeSelectedOption() {
         switch (selectedIndex) {
-            case 0 -> gsm.setState(new PlayingDemoState(gsm));
+            case 0 -> gsm.setState(new IntroStoryState(gsm));
             case 1 -> showInstructions = true;
             case 2 -> showSettings = true;
             case 3 -> Platform.exit();

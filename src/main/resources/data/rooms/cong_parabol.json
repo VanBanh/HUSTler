@@ -1,6 +1,6 @@
 {
   "id": "cong_parabol",
-  "name": "Cổng Parabol - Màn 1/4",
+  "name": "Cổng Parabol",
   "width": 1280,
   "height": 720,
   "safeZone": false,
@@ -8,22 +8,30 @@
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 300, "y": 495, "width": 230, "height": 22 },
-    { "x": 620, "y": 405, "width": 240, "height": 22 }
+    { "x": 264, "y": 532, "width": 192, "height": 24 },
+    { "x": 512, "y": 448, "width": 224, "height": 24 },
+    { "x": 792, "y": 364, "width": 216, "height": 24 },
+    { "x": 960, "y": 488, "width": 168, "height": 24 }
   ],
+  "relic": {
+    "id": "relic_phu_hieu",
+    "name": "Mảnh Phù Hiệu Cổng",
+    "x": 884,
+    "y": 316
+  },
   "npcs": [
     {
       "id": "npc_sv_tinh_nguyen",
       "name": "SV Tình Nguyện K69",
-      "x": 220,
+      "x": 200,
       "y": 540,
       "action": "UNLOCK_TQB",
       "dialogueId": "dialogue_sv_tinh_nguyen"
     }
   ],
   "enemies": [
-    { "type": "DiemF", "x": 540, "y": 310 },
-    { "type": "DiemF", "x": 890, "y": 340 }
+    { "type": "DiemF", "x": 460, "y": 356 },
+    { "type": "DiemF", "x": 860, "y": 536 }
   ],
   "portals": [
     {

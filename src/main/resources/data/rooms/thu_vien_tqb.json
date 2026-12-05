@@ -1,6 +1,6 @@
 {
   "id": "thu_vien_tqb",
-  "name": "Thư viện Tạ Quang Bửu - Màn 2/4",
+  "name": "Thư viện Tạ Quang Bửu",
   "width": 1280,
   "height": 720,
   "safeZone": false,
@@ -8,23 +8,31 @@
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 270, "y": 500, "width": 230, "height": 22 },
-    { "x": 560, "y": 410, "width": 250, "height": 22 },
-    { "x": 860, "y": 490, "width": 220, "height": 22 }
+    { "x": 224, "y": 524, "width": 200, "height": 24 },
+    { "x": 480, "y": 436, "width": 240, "height": 24 },
+    { "x": 784, "y": 352, "width": 224, "height": 24 },
+    { "x": 976, "y": 480, "width": 168, "height": 24 }
   ],
+  "relic": {
+    "id": "relic_the_tqb",
+    "name": "Thẻ Từ Kho Lưu Trữ",
+    "x": 880,
+    "y": 304
+  },
   "npcs": [
     {
       "id": "npc_thu_thu",
       "name": "Thủ Thư Tạ Quang Bửu",
-      "x": 660,
-      "y": 330,
+      "x": 576,
+      "y": 356,
       "action": "UNLOCK_STADIUM",
       "dialogueId": "dialogue_thu_thu"
     }
   ],
   "enemies": [
-    { "type": "DiemF", "x": 420, "y": 310 },
-    { "type": "TruotMon", "x": 890, "y": 565 }
+    { "type": "DiemF", "x": 360, "y": 368 },
+    { "type": "TruotMon", "x": 750, "y": 565 },
+    { "type": "DiemF", "x": 980, "y": 392 }
   ],
   "portals": [
     {

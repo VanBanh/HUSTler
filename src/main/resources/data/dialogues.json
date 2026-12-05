@@ -5,22 +5,22 @@
       "speaker": "Cô Bán Cơm D3",
       "text": "Ôi giời ơi, gần 12 giờ đêm rồi mà mặt mũi tái mét thế kia hả con? Chắc lại mải ôn thi quên ăn tối chứ gì! Ngoài sân tự dưng sương mù đỏ đặc quánh, cửa cuốn ngoài cổng cũng sập xuống rồi. Ngồi ăn tạm bát cơm sườn nóng cho ấm bụng đã rồi hãy ra xem tình hình nhé?",
       "options": [
-        { "label": "Dạ cháu cảm ơn cô! Ăn xong cháu ra Cổng Parabol xem sao ạ.", "nextNodeId": "cantin_minh_agree", "action": "NONE" },
+        { "label": "Dạ cháu cảm ơn cô! Ăn xong cháu lấy đèn pin rồi ra Cổng Parabol ạ.", "nextNodeId": "cantin_minh_agree", "action": "NONE" },
         { "label": "Cô ơi, ngoài sân vừa có tiếng gì rung mạnh thế ạ?", "nextNodeId": "cantin_minh_ask", "action": "HEAL_ONLY" }
       ]
     },
     {
       "id": "cantin_minh_agree",
       "speaker": "Minh (Bạn)",
-      "text": "May quá có cô ở đây, từ chiều tới giờ cháu chưa kịp ăn gì nên người cứ lả đi. Cháu ăn xong rồi chạy ra Cổng Parabol xem thử lối về ký túc xá xem thế nào ạ.",
+      "text": "May quá có cô ở đây, từ chiều tới giờ cháu chưa kịp ăn gì nên người cứ lả đi. Cháu ăn xong rồi cầm theo đèn pin chạy ra Cổng Parabol xem thử lối về ký túc xá xem thế nào ạ.",
       "options": [
-        { "label": "Ăn cơm xong và bước ra ngoài...", "nextNodeId": "cantin_accept", "action": "UNLOCK_INTRO" }
+        { "label": "Ăn cơm xong và chuẩn bị lên đường...", "nextNodeId": "cantin_accept", "action": "UNLOCK_INTRO" }
       ]
     },
     {
       "id": "cantin_accept",
       "speaker": "Cô Bán Cơm D3",
-      "text": "Ừ, ăn no rồi thấy khỏe hẳn ra chưa! Cô gói thêm cho ổ bánh mì với lon bò húc mang theo dọc đường. Cửa ngách ra Cổng Parabol cô mở chốt rồi đấy, đi cẩn thận, mệt thì cứ quay lại đây với cô!",
+      "text": "Ừ, ăn no rồi thấy khỏe hẳn ra chưa! Trên kệ cao cô có để sẵn chiếc [Đèn Pin & Sổ Tay] phòng khi mất điện, con nhảy lên lấy mang theo cho chắc. Cửa ngách ra Cổng Parabol cô mở chốt rồi đấy!",
       "options": [
         { "label": "Cháu cảm ơn cô nhiều ạ!", "nextNodeId": null, "action": "NONE" }
       ]
@@ -45,16 +45,16 @@
     {
       "id": "dialogue_sv_tinh_nguyen",
       "speaker": "SV Tình Nguyện K69",
-      "text": "Ơ kìa, giờ này cậu vẫn còn kẹt trong trường à? Cổng Parabol bị khóa trái từ ngoài rồi, hàng rào cũng không trèo qua nổi. Ngoài sân toàn mấy bóng ma mang chữ F đỏ lòm lượn lờ khắp nơi, cậu đi cùng tớ sang Thư viện Tạ Quang Bửu tìm xem còn thầy cô nào trực không nhé?",
+      "text": "Ơ kìa, giờ này cậu vẫn còn kẹt trong trường à? Cổng Parabol bị khóa trái từ ngoài rồi. Lúc sương đỏ tràn xuống, tớ thấy một [Mảnh Phù Hiệu Cổng] văng lên bệ đá cao ngay trên vòm cổng — cậu leo lên lấy giúp tớ rồi mình sang Thư viện Tạ Quang Bửu nhé?",
       "options": [
-        { "label": "Được đấy, đi cùng nhau cho đỡ ớn chứ một mình tớ cũng chịu.", "nextNodeId": "parabol_minh_agree", "action": "NONE" },
+        { "label": "Được đấy, để tớ leo lên lấy mảnh phù hiệu rồi hai đứa cùng đi!", "nextNodeId": "parabol_minh_agree", "action": "NONE" },
         { "label": "Khoan đã, hay mình thử tìm cách trèo qua cổng ra đường Giải Phóng?", "nextNodeId": "parabol_minh_refuse", "action": "NONE" }
       ]
     },
     {
       "id": "parabol_minh_agree",
       "speaker": "Minh (Bạn)",
-      "text": "May quá gặp được cậu ở đây! Hai đứa đi chung sang Thư viện Tạ Quang Bửu xem có lối thông sang khu giảng đường không.",
+      "text": "May quá gặp được cậu ở đây! Tớ sẽ lấy [Mảnh Phù Hiệu Cổng] trên bệ cao rồi cùng cậu sang Thư viện Tạ Quang Bửu tìm thầy cô trực.",
       "options": [
         { "label": "Cầm tạm đồ phòng thân và lên đường...", "nextNodeId": "parabol_accept", "action": "UNLOCK_CH1" }
       ]
@@ -62,7 +62,7 @@
     {
       "id": "parabol_accept",
       "speaker": "SV Tình Nguyện K69",
-      "text": "Trong bốt bảo vệ có dư cây thước gỗ lim với mấy cuốn giáo trình dày cộp, cậu cầm lấy một bộ mà phòng thân. Giờ mình men theo lối phải sang quảng trường Thư viện Tạ Quang Bửu trước nhé!",
+      "text": "Trong bốt bảo vệ có dư cây thước gỗ lim với mấy cuốn giáo trình dày cộp, cậu cầm lấy mà phòng thân. Nhớ thu thập đủ [Mảnh Phù Hiệu Cổng] trên bệ cao là cổng sang Thư viện Tạ Quang Bửu sẽ mở ngay!",
       "options": [
         { "label": "Ok, đi thôi cậu!", "nextNodeId": null, "action": "NONE" }
       ]
@@ -87,24 +87,24 @@
     {
       "id": "dialogue_thu_thu",
       "speaker": "Thủ Thư Tạ Quang Bửu",
-      "text": "May quá có sinh viên lên được tận sảnh đồng hồ này! Từ nửa đêm hệ thống điện trong thư viện chập chờn liên tục, mặt đất cứ rung lên từng hồi từ phía Tòa nhà B1. Cô có giữ thẻ mở cửa lối tắt qua Sân vận động, em mang sang B1 xem phòng điều hành dưới tầng 1 có trục trặc gì không nhé?",
+      "text": "May quá có sinh viên lên được tận sảnh đồng hồ này! Từ nửa đêm hệ thống điện trong thư viện chập chờn liên tục, mặt đất cứ rung lên từ phía Tòa nhà B1. Chiếc [Thẻ Từ Kho Lưu Trữ] mở lối tắt qua Sân vận động vừa rơi ở tầng đọc sách phía trên — em lấy giúp cô để sang B1 kiểm tra nhé?",
       "options": [
-        { "label": "Dạ được ạ! Cô đưa thẻ cho em, em chạy qua Sân vận động sang B1 ngay.", "nextNodeId": "tqb_minh_agree", "action": "NONE" },
+        { "label": "Dạ được ạ! Em sẽ lấy Thẻ Từ Kho Lưu Trữ rồi chạy qua Sân vận động sang B1.", "nextNodeId": "tqb_minh_agree", "action": "NONE" },
         { "label": "Cô ơi, ngoài quảng trường nhiều bóng đen quá em sợ không qua nổi.", "nextNodeId": "tqb_minh_ask", "action": "NONE" }
       ]
     },
     {
       "id": "tqb_minh_agree",
       "speaker": "Minh (Bạn)",
-      "text": "Dạ cô cứ ở yên trong sảnh đồng hồ cho an toàn ạ, em sẽ cầm thẻ chạy tắt qua Sân vận động sang Tòa nhà B1 kiểm tra ngay.",
+      "text": "Dạ cô cứ ở yên trong sảnh đồng hồ cho an toàn ạ, em sẽ lên tầng trên lấy [Thẻ Từ Kho Lưu Trữ] rồi chạy tắt qua Sân vận động sang Tòa nhà B1 ngay.",
       "options": [
-        { "label": "Nhận thẻ nội bộ từ cô Thủ thư...", "nextNodeId": "tqb_accept", "action": "UNLOCK_CH2" }
+        { "label": "Nhận mã mở cửa từ cô Thủ thư...", "nextNodeId": "tqb_accept", "action": "UNLOCK_CH2" }
       ]
     },
     {
       "id": "tqb_accept",
       "speaker": "Thủ Thư Tạ Quang Bửu",
-      "text": "Cầm lấy thẻ nhé, cửa nối sang Sân vận động Bách Khoa bên phải cô đã quẹt mở rồi đấy. Đường tối, em cố gắng bám theo các bệ cao cho an toàn!",
+      "text": "Cô đã nhập sẵn mã xác nhận rồi, chỉ cần em lấy được [Thẻ Từ Kho Lưu Trữ] ở tầng trên là cửa nối sang Sân vận động Bách Khoa bên phải sẽ tự động mở!",
       "options": [
         { "label": "Em cảm ơn cô, em đi ngay đây ạ!", "nextNodeId": null, "action": "NONE" }
       ]
@@ -129,24 +129,24 @@
     {
       "id": "dialogue_giang_vien",
       "speaker": "Thầy Giáo Thể Chất",
-      "text": "Tốt lắm! Giữa đêm sương dày thế này mà em vẫn băng qua được cả đường piste để tới đây. Mọi luồng khí lạ và tiếng rung chấn đều đang tụ hết về Tòa nhà B1 ngay phía sau sân vận động. Em đã sẵn sàng sang bên đó kiểm tra chưa?",
+      "text": "Tốt lắm! Giữa đêm sương dày thế này mà em vẫn lên được tới khán đài. Mọi luồng khí lạ và tiếng rung chấn đều đang tụ hết về Tòa nhà B1 phía sau sân vận động. Em tìm giúp thầy chiếc [Chìa Khóa Cổng Sau] ở bệ phía đông để mở lối sang B1 nhé?",
       "options": [
-        { "label": "Em sẵn sàng rồi thưa thầy! Thầy mở giúp em cổng sau sang Tòa nhà B1 ạ.", "nextNodeId": "gv_minh_agree", "action": "NONE" },
+        { "label": "Em sẵn sàng rồi thưa thầy! Em sẽ lấy Chìa Khóa Cổng Sau để sang Tòa nhà B1.", "nextNodeId": "gv_minh_agree", "action": "NONE" },
         { "label": "Bên sân Tòa nhà B1 lúc nãy thầy có thấy ai ở đó không ạ?", "nextNodeId": "gv_minh_ask", "action": "NONE" }
       ]
     },
     {
       "id": "gv_minh_agree",
       "speaker": "Minh (Bạn)",
-      "text": "Em đi tới tận đây rồi thì không thể quay đầu được nữa. Thầy mở chốt cổng giúp em, em sang Tòa nhà B1 ngay bây giờ ạ!",
+      "text": "Em đi tới tận đây rồi thì không thể quay đầu được nữa. Em sẽ lấy [Chìa Khóa Cổng Sau] rồi sang Tòa nhà B1 ngay bây giờ ạ!",
       "options": [
-        { "label": "Mở chốt cổng sang Tòa nhà B1...", "nextNodeId": "gv_accept", "action": "UNLOCK_CH3" }
+        { "label": "Xác nhận mở chốt cổng sang Tòa nhà B1...", "nextNodeId": "gv_accept", "action": "UNLOCK_CH3" }
       ]
     },
     {
       "id": "gv_accept",
       "speaker": "Thầy Giáo Thể Chất",
-      "text": "Bản lĩnh lắm! Thầy vừa mở chốt cổng dẫn thẳng sang sân Tòa nhà B1 bên phải rồi đấy. Trước sảnh B1 có một thực thể khổng lồ đang án ngữ, em phải thật tỉnh táo nhé!",
+      "text": "Bản lĩnh lắm! Có [Chìa Khóa Cổng Sau] trong tay là em mở được lối dẫn thẳng sang sân Tòa nhà B1 bên phải. Trước sảnh B1 có Boss CTDL & GT đang án ngữ, em phải thật tỉnh táo nhé!",
       "options": [
         { "label": "Em cảm ơn thầy, em sang B1 ngay đây ạ!", "nextNodeId": null, "action": "NONE" }
       ]
@@ -171,18 +171,18 @@
     {
       "id": "dialogue_co_van_b1",
       "speaker": "Cố Vấn Học Tập B1",
-      "text": "Em vượt qua được cả Sân vận động lẫn thực thể khổng lồ trước sảnh Tòa nhà B1 để tới tận đây sao?! Toàn bộ hệ thống khóa từ và đèn báo động của trường đều nối về bảng điều khiển tầng 1 này. Em phụ thầy gạt cầu dao ngắt nguồn nhiễu ngay bây giờ nhé?",
+      "text": "Em vượt qua được cả Sân vận động lẫn Boss CTDL & GT trước sảnh Tòa nhà B1 để tới tận đây sao?! Toàn bộ hệ thống khóa từ của trường đều nối về bảng điều khiển tầng 1 này, nhưng cần có [Thẻ Ngắt Cầu Dao B1] trên tầng cao mới gạt được cầu dao tổng!",
       "options": [
-        { "label": "Dạ vâng thưa thầy! Mình ngắt nguồn nhiễu để mở lại cổng trường ngay ạ!", "nextNodeId": "b1_minh_finale", "action": "NONE" },
+        { "label": "Em đã chuẩn bị sẵn sàng! Gạt cầu dao ngắt nguồn nhiễu ngay bây giờ ạ!", "nextNodeId": "b1_minh_finale", "action": "NONE" },
         { "label": "Ngắt bảng điều khiển ở B1 này là toàn trường sẽ hết sương đỏ đúng không thầy?", "nextNodeId": "b1_minh_ask", "action": "NONE" }
       ]
     },
     {
       "id": "b1_minh_finale",
       "speaker": "Minh (Bạn)",
-      "text": "Được rồi thầy ơi! Cuối cùng thì đêm nay cũng kết thúc thật rồi!",
+      "text": "Mình cùng gạt cầu dao thôi thầy ơi! Cuối cùng thì đêm nay cũng kết thúc thật rồi!",
       "options": [
-        { "label": "Gạt cầu dao giải trừ phong ấn toàn trường!", "nextNodeId": "b1_finish", "action": "UNLOCK_CH4" }
+        { "label": "Quẹt thẻ và gạt cầu dao giải trừ phong ấn!", "nextNodeId": "b1_finish", "action": "UNLOCK_CH4" }
       ]
     },
     {
@@ -204,9 +204,9 @@
     {
       "id": "b1_info",
       "speaker": "Cố Vấn Học Tập B1",
-      "text": "Đúng vậy em ạ, Tòa nhà B1 là trung tâm điều phối của cả khu giảng đường nên mọi áp lực thi cử đêm nay đều dồn hết về đây. Chỉ cần gạt cầu dao ngay sau lưng thầy là toàn bộ cổng trường sẽ mở lại bình thường!",
+      "text": "Đúng vậy em ạ, Tòa nhà B1 là trung tâm điều phối của cả khu giảng đường nên mọi áp lực thi cử đêm nay đều dồn hết về đây. Hãy lấy [Thẻ Ngắt Cầu Dao B1] trên ban công tầng cao rồi quay lại đây gạt cầu dao cùng thầy!",
       "options": [
-        { "label": "Dạ vâng, mình làm ngay thôi thầy!", "nextNodeId": null, "action": "NONE" }
+        { "label": "Dạ vâng, em hiểu rồi thưa thầy!", "nextNodeId": null, "action": "NONE" }
       ]
     }
   ]

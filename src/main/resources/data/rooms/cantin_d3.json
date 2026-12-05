@@ -1,6 +1,6 @@
 {
   "id": "cantin_d3",
-  "name": "Căn tin D3 - Màn Giới Thiệu",
+  "name": "Căn tin D3",
   "width": 1280,
   "height": 720,
   "safeZone": true,
@@ -8,13 +8,20 @@
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 460, "y": 475, "width": 320, "height": 22 }
+    { "x": 288, "y": 544, "width": 152, "height": 24 },
+    { "x": 488, "y": 464, "width": 256, "height": 24 }
   ],
+  "relic": {
+    "id": "relic_den_pin",
+    "name": "Đèn Pin & Sổ Tay",
+    "x": 600,
+    "y": 416
+  },
   "npcs": [
     {
       "id": "npc_co_ban_com",
       "name": "Cô Bán Cơm D3",
-      "x": 600,
+      "x": 860,
       "y": 540,
       "action": "HEAL_FULL",
       "dialogueId": "dialogue_co_ban_com"

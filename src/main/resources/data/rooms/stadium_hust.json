@@ -1,6 +1,6 @@
 {
   "id": "stadium_hust",
-  "name": "Sân vận động Bách Khoa - Màn 3/4",
+  "name": "Sân vận động Bách Khoa",
   "width": 1280,
   "height": 720,
   "safeZone": false,
@@ -8,21 +8,30 @@
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 300, "y": 495, "width": 230, "height": 22 },
-    { "x": 610, "y": 410, "width": 240, "height": 22 }
+    { "x": 240, "y": 532, "width": 184, "height": 24 },
+    { "x": 480, "y": 452, "width": 200, "height": 24 },
+    { "x": 744, "y": 368, "width": 224, "height": 24 },
+    { "x": 984, "y": 484, "width": 168, "height": 24 }
   ],
+  "relic": {
+    "id": "relic_chia_khoa_svd",
+    "name": "Chìa Khóa Cổng Sau",
+    "x": 1052,
+    "y": 436
+  },
   "npcs": [
     {
       "id": "npc_giang_vien_the_chat",
       "name": "Thầy Giáo Thể Chất",
-      "x": 700,
-      "y": 330,
+      "x": 828,
+      "y": 288,
       "action": "UNLOCK_B1",
       "dialogueId": "dialogue_giang_vien"
     }
   ],
   "enemies": [
-    { "type": "DiemF", "x": 420, "y": 330 },
+    { "type": "TruotMon", "x": 420, "y": 565 },
+    { "type": "DiemF", "x": 640, "y": 312 },
     { "type": "TruotMon", "x": 860, "y": 565 }
   ],
   "portals": [

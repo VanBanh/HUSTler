@@ -3,6 +3,8 @@ package org.example.hustler.state;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -24,8 +26,10 @@ import org.example.hustler.ui.StoryBanner;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class PlayingDemoState implements GameState {
@@ -34,6 +38,9 @@ public class PlayingDemoState implements GameState {
     private final StoryBanner storyBanner = new StoryBanner();
     private final ObjectMapper mapper = new ObjectMapper();
     private final Set<KeyCode> pressedKeys = new HashSet<>();
+    private final Set<String> collectedRelics = new HashSet<>();
+
+    private static final Map<String, WritableImage> PLATFORM_SPRITE_CACHE = new HashMap<>();
 
     private JsonNode currentRoom;
     private double playerX = 130;
@@ -50,7 +57,6 @@ public class PlayingDemoState implements GameState {
 
     private int playerHp = 80;
 
-    // Tiến trình 5 map: 1 Map Giới Thiệu + 4 Map Đánh
     private boolean introCantinCompleted = false;
     private boolean ch1ParabolCleared = false;
     private boolean ch2TqbCleared = false;
@@ -62,9 +68,10 @@ public class PlayingDemoState implements GameState {
     private boolean ch3IntroShown = false;
     private boolean ch4IntroShown = false;
 
-    private String questStatus = "Màn Giới Thiệu: Trò chuyện với Cô Bán Cơm tại Căn tin D3";
+    private String questStatus = "Lấy [Đèn Pin & Sổ Tay] trên kệ cao và trò chuyện với Cô Bán Cơm";
     private String statusMessage = "A/D: Di chuyển | SPACE: Nhảy | E: Trò chuyện / Vào cổng | ESC: Tạm dừng";
 
+    private static final double P = 4.0;
     private static final double PLAYER_W = 46;
     private static final double PLAYER_H = 76;
     private static final double MAX_RUN_SPEED = 365.0;
@@ -77,9 +84,9 @@ public class PlayingDemoState implements GameState {
         loadStartRoomFromWorldGraph();
 
         storyBanner.showChapter(
-                "MÀN GIỚI THIỆU  •  CĂN TIN D3 (KHU AN TOÀN)",
-                "ĐÊM TRƯỚC GIỜ THI CUỐI KỲ",
-                "Gần nửa đêm trước ngày thi cuối kỳ, Minh vẫn còn ngồi ôn bài ở Căn tin D3 thì cả khu giảng đường bỗng rung lên bần bật. Ngoài sân, một màn sương đỏ tràn xuống khóa chặt toàn bộ cổng trường Bách Khoa. Trong quầy bếp sáng đèn, Cô Bán Cơm đang vẫy tay gọi cậu lại..."
+                "KHỞI ĐẦU  •  CĂN TIN D3",
+                "CHUẨN BỊ TRƯỚC KHI RA SÂN",
+                "Trong quầy bếp sáng đèn, Cô Bán Cơm đang vẫy tay gọi Minh lại ăn tạm bát cơm cho lại sức. Đừng quên nhảy lên kệ cao lấy chiếc [Đèn Pin & Sổ Tay] trước khi mở cửa ra Cổng Parabol!"
         );
     }
 
@@ -113,39 +120,90 @@ public class PlayingDemoState implements GameState {
             }
             velocityX = 0;
             velocityY = 0;
+            updateRoomQuestSummary(roomId);
             statusMessage = "Địa điểm: " + currentRoom.path("name").asText(getRoomDisplayName(roomId));
 
             if ("cong_parabol".equals(roomId) && !ch1IntroShown) {
                 ch1IntroShown = true;
                 storyBanner.showChapter(
-                        "MÀN 1 / 4  •  CỔNG PARABOL",
+                        "CHẶNG I  •  CỔNG PARABOL",
                         "CÁNH CỔNG BỊ PHONG ẤN",
-                        "Rời Căn tin D3, Minh chạy thẳng ra Cổng Parabol với hy vọng tìm đường về ký túc xá nhưng cánh cổng biểu tượng đã bị lớp sương đỏ khóa cứng. Ngoài sân, những bóng ma mang dấu chữ F đỏ lòm lượn lờ khắp lối đi, còn một cậu bạn sinh viên tình nguyện đang đứng gần bốt bảo vệ."
+                        "Cổng Parabol đã bị lớp sương đỏ khóa chặt. Phía trên vòm cổng có một [Mảnh Phù Hiệu Cổng] đang phát tín hiệu lạ — hãy leo lên các bệ cao thu thập nó và bàn bạc cùng SV Tình Nguyện K69!"
                 );
             } else if ("thu_vien_tqb".equals(roomId) && !ch2IntroShown) {
                 ch2IntroShown = true;
                 storyBanner.showChapter(
-                        "MÀN 2 / 4  •  THƯ VIỆN TẠ QUANG BỬU",
+                        "CHẶNG II  •  THƯ VIỆN TẠ QUANG BỬU",
                         "SẢNH ĐỒNG HỒ GIỮA ĐÊM KHUYA",
-                        "Băng qua quảng trường vắng lặng, Minh đặt chân tới bậc thềm Thư viện Tạ Quang Bửu. Cả tòa nhà chìm trong ánh đèn mờ, từng chồng bài thi 0 điểm lơ lửng chặn ngang lối lên sảnh đồng hồ nơi cô Thủ thư đang đứng chờ."
+                        "Cả tòa thư viện chìm trong ánh đèn mờ. Cô Thủ thư đang đứng ở sảnh đồng hồ, còn chiếc [Thẻ Từ Kho Lưu Trữ] mở lối tắt qua Sân vận động vừa rơi ở tầng đọc sách phía trên."
                 );
             } else if ("stadium_hust".equals(roomId) && !ch3IntroShown) {
                 ch3IntroShown = true;
                 storyBanner.showChapter(
-                        "MÀN 3 / 4  •  SÂN VẬN ĐỘNG BÁCH KHOA",
+                        "CHẶNG III  •  SÂN VẬN ĐỘNG BÁCH KHOA",
                         "ĐƯỜNG CHẠY GIỮA MÀN SƯƠNG",
-                        "Bước ra đường chạy Sân vận động Bách Khoa, mặt đất vẫn còn dư chấn rung nhẹ dội lại từ phía giảng đường trung tâm. Đám bóng ma Điểm F và bài thi Trượt Môn đang tuần tra dày đặc quanh đường piste, chắn ngay lối thông sang Tòa nhà B1."
+                        "Mặt đất vẫn rung nhẹ từ phía Tòa nhà B1. Hãy vượt qua đường piste, tìm [Chìa Khóa Cổng Sau] và gặp Thầy Giáo Thể Chất trên khán đài cao để mở lối sang B1."
                 );
             } else if ("toa_nha_b1".equals(roomId) && !ch4IntroShown) {
                 ch4IntroShown = true;
                 storyBanner.showChapter(
-                        "MÀN 4 / 4 (CHẶNG CUỐI)  •  TÒA NHÀ B1",
+                        "CHẶNG CUỐI  •  TÒA NHÀ B1",
                         "TÂM CHẤN GIẢNG ĐƯỜNG TRUNG TÂM",
-                        "Minh đã đứng trước sân gạch rộng của Tòa nhà B1 — giảng đường lớn nhất Đại học Bách Khoa Hà Nội và cũng là nơi phát ra đợt rung chấn lúc nửa đêm. Ngay trước sảnh chính, thực thể khổng lồ mang hình hài môn Cấu Trúc Dữ Liệu & Giải Thuật đang án ngữ lối vào."
+                        "Tòa nhà B1 chính là nơi phát ra đợt rung chấn nửa đêm! Trước sảnh có Boss CTDL & GT án ngữ — hãy leo lên tầng trên lấy [Thẻ Ngắt Cầu Dao B1] rồi tới gặp Cố Vấn Học Tập ở cuối sảnh."
                 );
             }
         } catch (Exception e) {
             statusMessage = "Lỗi đọc JSON: " + e.getMessage();
+        }
+    }
+
+    private void updateRoomQuestSummary(String roomId) {
+        switch (roomId) {
+            case "cantin_d3" -> {
+                if (canEnterRoom("cong_parabol")) {
+                    questStatus = "Đã sẵn sàng! Đi qua cổng phải ra Cổng Parabol";
+                } else {
+                    boolean hasItem = collectedRelics.contains("relic_den_pin");
+                    questStatus = (hasItem ? "✔ Đèn Pin" : "○ Lấy [Đèn Pin] trên kệ")
+                            + "  |  " + (introCantinCompleted ? "✔ Cô Bán Cơm" : "○ Gặp Cô Bán Cơm");
+                }
+            }
+            case "cong_parabol" -> {
+                if (canEnterRoom("thu_vien_tqb")) {
+                    questStatus = "Lối sang Thư viện Tạ Quang Bửu đã mở!";
+                } else {
+                    boolean hasItem = collectedRelics.contains("relic_phu_hieu");
+                    questStatus = (hasItem ? "✔ Phù Hiệu" : "○ Nhặt [Mảnh Phù Hiệu] trên cao")
+                            + "  |  " + (ch1ParabolCleared ? "✔ SV Tình Nguyện" : "○ Gặp SV Tình Nguyện");
+                }
+            }
+            case "thu_vien_tqb" -> {
+                if (canEnterRoom("stadium_hust")) {
+                    questStatus = "Lối sang Sân vận động Bách Khoa đã mở!";
+                } else {
+                    boolean hasItem = collectedRelics.contains("relic_the_tqb");
+                    questStatus = (hasItem ? "✔ Thẻ Kho" : "○ Lấy [Thẻ Từ Kho] tầng trên")
+                            + "  |  " + (ch2TqbCleared ? "✔ Thủ Thư TQB" : "○ Gặp Thủ Thư TQB");
+                }
+            }
+            case "stadium_hust" -> {
+                if (canEnterRoom("toa_nha_b1")) {
+                    questStatus = "Cổng sau sang Tòa nhà B1 đã mở!";
+                } else {
+                    boolean hasItem = collectedRelics.contains("relic_chia_khoa_svd");
+                    questStatus = (hasItem ? "✔ Chìa Khóa" : "○ Lấy [Chìa Khóa Cổng Sau]")
+                            + "  |  " + (ch3StadiumCleared ? "✔ Thầy Thể Chất" : "○ Gặp Thầy Thể Chất");
+                }
+            }
+            case "toa_nha_b1" -> {
+                if (ch4FinaleCompleted) {
+                    questStatus = "HOÀN THÀNH: Giải cứu Tòa nhà B1 trước giờ thi";
+                } else {
+                    boolean hasItem = collectedRelics.contains("relic_mat_ma_b1");
+                    questStatus = (hasItem ? "✔ Thẻ Cầu Dao" : "○ Lấy [Thẻ Ngắt Cầu Dao] tầng trên")
+                            + "  |  ○ Gặp Cố Vấn Học Tập B1";
+                }
+            }
         }
     }
 
@@ -248,6 +306,7 @@ public class PlayingDemoState implements GameState {
 
     private void handleInteract() {
         if (currentRoom == null) return;
+        String roomId = currentRoom.path("id").asText("cantin_d3");
 
         for (JsonNode npc : currentRoom.path("npcs")) {
             double npcX = npc.path("x").asDouble();
@@ -260,8 +319,10 @@ public class PlayingDemoState implements GameState {
                         case "UNLOCK_INTRO" -> {
                             introCantinCompleted = true;
                             playerHp = 100;
-                            questStatus = "Màn 1/4: Đi ra Cổng Parabol xem tình hình";
-                            statusMessage = "Ăn bát cơm nóng hồi đầy 100 HP! Lối ra Cổng Parabol đã mở.";
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_den_pin")
+                                    ? "Hồi đầy 100 HP! Lối ra Cổng Parabol đã mở."
+                                    : "Hồi đầy 100 HP! Hãy nhảy lên kệ cao lấy [Đèn Pin & Sổ Tay] nữa nhé.";
                         }
                         case "HEAL_ONLY" -> {
                             playerHp = 100;
@@ -269,29 +330,39 @@ public class PlayingDemoState implements GameState {
                         }
                         case "UNLOCK_CH1" -> {
                             ch1ParabolCleared = true;
-                            questStatus = "Màn 2/4: Tiến sang Thư viện Tạ Quang Bửu";
-                            statusMessage = "Đã nhận đồ phòng thân! Lối sang Thư viện Tạ Quang Bửu đã mở.";
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_phu_hieu")
+                                    ? "Đã đủ manh mối! Lối sang Thư viện Tạ Quang Bửu đã mở."
+                                    : "Đã nhận đồ phòng thân! Hãy leo bệ cao nhặt [Mảnh Phù Hiệu Cổng].";
                         }
                         case "UNLOCK_CH2" -> {
                             ch2TqbCleared = true;
                             playerHp = Math.min(100, playerHp + 20);
-                            questStatus = "Màn 3/4: Băng qua Sân vận động Bách Khoa";
-                            statusMessage = "Đã nhận thẻ nội bộ (+20 HP)! Lối ra Sân vận động đã mở.";
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_the_tqb")
+                                    ? "Đã mở cửa nối (+20 HP)! Lối sang Sân vận động đã sẵn sàng."
+                                    : "Đã nhận chỉ dẫn (+20 HP)! Hãy lên tầng cao lấy [Thẻ Từ Kho Lưu Trữ].";
                         }
                         case "UNLOCK_CH3" -> {
                             ch3StadiumCleared = true;
                             playerHp = Math.min(100, playerHp + 20);
-                            questStatus = "Màn 4/4 (Cuối): Tiến vào Tòa nhà B1 giải trừ phong ấn";
-                            statusMessage = "Đã mở chốt cổng vào Tòa nhà B1 (+20 HP)!";
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_chia_khoa_svd")
+                                    ? "Đã mở chốt cổng sang Tòa nhà B1 (+20 HP)!"
+                                    : "Đã nhận lệnh mở cổng (+20 HP)! Hãy lấy [Chìa Khóa Cổng Sau] phía đông.";
                         }
                         case "UNLOCK_CH4" -> {
+                            if (!collectedRelics.contains("relic_mat_ma_b1")) {
+                                statusMessage = "Chưa thể ngắt cầu dao! Hãy leo lên tầng trên lấy [Thẻ Ngắt Cầu Dao B1] trước.";
+                                return;
+                            }
                             ch4FinaleCompleted = true;
-                            questStatus = "HOÀN THÀNH: Giải cứu Tòa nhà B1 trước giờ thi";
+                            updateRoomQuestSummary(roomId);
                             statusMessage = "Chúc mừng! Toàn bộ cổng trường Bách Khoa đã mở lại.";
                             storyBanner.showChapter(
                                     "HỒI KẾT  •  BÌNH MINH TRÊN TÒA NHÀ B1",
                                     "TRỜI SÁNG Ở BÁCH KHOA",
-                                    "Cầu dao điều hành tại tầng 1 Tòa nhà B1 vừa được ngắt, màn sương đỏ lập tức tan biến khỏi khuôn viên trường. Tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng, Minh xách cặp bước vào phòng thi với tâm thế nhẹ nhõm."
+                                    "Dùng [Thẻ Ngắt Cầu Dao B1], Minh và thầy Cố vấn ngắt thành công nguồn nhiễu tại tầng 1. Màn sương đỏ lập tức tan biến, tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng kịp giờ vào phòng thi!"
                             );
                         }
                     }
@@ -306,7 +377,7 @@ public class PlayingDemoState implements GameState {
             if (playerX + PLAYER_W >= px - 15 && playerX <= px + pw + 15) {
                 String targetRoom = portal.path("targetRoom").asText();
                 if (!canEnterRoom(targetRoom)) {
-                    statusMessage = "Lối đi đang khóa! Hãy trò chuyện với nhân vật ở khu vực này trước.";
+                    statusMessage = "Cổng đang khóa! Hoàn thành đủ 2 mục tiêu ở khu vực này trước.";
                     return;
                 }
                 double targetX = portal.path("targetX").asDouble(130);
@@ -319,10 +390,10 @@ public class PlayingDemoState implements GameState {
 
     private boolean canEnterRoom(String targetRoom) {
         return switch (targetRoom) {
-            case "cong_parabol" -> introCantinCompleted;
-            case "thu_vien_tqb" -> ch1ParabolCleared;
-            case "stadium_hust" -> ch2TqbCleared;
-            case "toa_nha_b1" -> ch3StadiumCleared;
+            case "cong_parabol" -> introCantinCompleted && collectedRelics.contains("relic_den_pin");
+            case "thu_vien_tqb" -> ch1ParabolCleared && collectedRelics.contains("relic_phu_hieu");
+            case "stadium_hust" -> ch2TqbCleared && collectedRelics.contains("relic_the_tqb");
+            case "toa_nha_b1" -> ch3StadiumCleared && collectedRelics.contains("relic_chia_khoa_svd");
             default -> true;
         };
     }
@@ -392,7 +463,28 @@ public class PlayingDemoState implements GameState {
             }
         }
 
+        checkRelicCollection();
         checkEnemyPreviewCollision();
+    }
+
+    private void checkRelicCollection() {
+        if (currentRoom == null || !currentRoom.has("relic")) return;
+        JsonNode relic = currentRoom.path("relic");
+        String relicId = relic.path("id").asText();
+        if (relicId.isEmpty() || collectedRelics.contains(relicId)) return;
+
+        double rx = relic.path("x").asDouble();
+        double ry = relic.path("y").asDouble();
+        double playerCenterX = playerX + PLAYER_W * 0.5;
+        double playerCenterY = playerY + PLAYER_H * 0.5;
+
+        if (Math.abs(playerCenterX - (rx + 16)) < 38 && Math.abs(playerCenterY - (ry + 16)) < 46) {
+            collectedRelics.add(relicId);
+            String relicName = relic.path("name").asText("Vật phẩm");
+            String roomId = currentRoom.path("id").asText("cantin_d3");
+            updateRoomQuestSummary(roomId);
+            statusMessage = "Đã thu thập [" + relicName + "]!";
+        }
     }
 
     private void checkEnemyPreviewCollision() {
@@ -453,6 +545,7 @@ public class PlayingDemoState implements GameState {
     @Override
     public void render(GraphicsContext gc) {
         if (currentRoom == null) return;
+        gc.setImageSmoothing(false);
 
         String roomId = currentRoom.path("id").asText("cantin_d3");
         boolean safeZone = currentRoom.path("safeZone").asBoolean(false);
@@ -467,6 +560,7 @@ public class PlayingDemoState implements GameState {
         }
 
         renderThemedPlatforms(gc, roomId);
+        renderRelic(gc, roomId);
         renderPortals(gc);
         renderNpcs(gc);
         renderEnemies(gc);
@@ -490,386 +584,431 @@ public class PlayingDemoState implements GameState {
             double ph = plat.path("height").asDouble();
 
             if (py >= 600) {
-                if ("stadium_hust".equals(roomId)) {
-                    gc.setFill(Color.web("#CBD5E1"));
-                    gc.fillRect(px, py, pw, 9);
-                    gc.setFill(Color.web("#DC2626"));
-                    for (double kx = px; kx < px + pw; kx += 64) {
-                        gc.fillRect(kx, py, 32, 9);
+                renderPixelGroundFloor(gc, px, py, pw, ph, roomId);
+            } else {
+                renderPixelArtPlatform(gc, px, py, pw, ph, roomId);
+            }
+        }
+    }
+
+    private void renderPixelGroundFloor(GraphicsContext gc, double px, double py, double pw, double ph, String roomId) {
+        if ("stadium_hust".equals(roomId)) {
+            gc.setFill(Color.web("#E2E8F0"));
+            gc.fillRect(px, py, pw, P * 2);
+            gc.setFill(Color.web("#DC2626"));
+            for (double kx = px; kx < px + pw; kx += P * 16) {
+                gc.fillRect(kx, py, P * 8, P * 2);
+            }
+
+            gc.setFill(Color.web("#475569"));
+            gc.fillRect(px, py + P * 2, pw, ph - P * 2);
+
+            gc.setFill(Color.rgb(248, 250, 252, 0.85));
+            gc.fillRect(px, py + P * 8, pw, P);
+            gc.fillRect(px, py + P * 15, pw, P);
+            gc.fillRect(px, py + P * 22, pw, P);
+
+            gc.setTextAlign(TextAlignment.LEFT);
+            gc.setFill(Color.rgb(255, 255, 255, 0.45));
+            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
+            gc.fillText("LÀN 1", px + 145, py + 26);
+            gc.fillText("LÀN 2", px + 135, py + 55);
+            gc.fillText("LÀN 3", px + 125, py + 85);
+        } else if ("cantin_d3".equals(roomId)) {
+            gc.setFill(Color.web("#D97706"));
+            gc.fillRect(px, py, pw, P * 2);
+            gc.setFill(Color.web("#451A03"));
+            gc.fillRect(px, py + P * 2, pw, ph - P * 2);
+
+            gc.setFill(Color.web("#78350F"));
+            for (double gx = px; gx < px + pw; gx += P * 16) {
+                gc.fillRect(gx, py + P * 3, P * 14, P * 6);
+                gc.fillRect(gx + P * 8, py + P * 11, P * 14, P * 6);
+            }
+        } else {
+            gc.setFill(Color.web("#CBD5E1"));
+            gc.fillRect(px, py, pw, P);
+            gc.setFill(Color.web("#94A3B8"));
+            gc.fillRect(px, py + P, pw, P);
+            gc.setFill(Color.web("#475569"));
+            gc.fillRect(px, py + P * 2, pw, ph - P * 2);
+
+            gc.setFill(Color.web("#334155"));
+            for (double gx = px; gx < px + pw; gx += P * 14) {
+                gc.fillRect(gx, py + P * 2, P, ph - P * 2);
+            }
+            gc.setFill(Color.web("#334155"));
+            gc.fillRect(px, py + P * 9, pw, P);
+            gc.fillRect(px, py + P * 17, pw, P);
+        }
+    }
+
+    // =========================================================================
+    // BỆ NHẢY PIXEL ART ĐỒNG BỘ BỐI CẢNH TỪNG MAP (LƯỚI 2x2 PX + CACHE)
+    // =========================================================================
+    private void renderPixelArtPlatform(GraphicsContext gc, double rawX, double rawY, double rawW, double rawH, String roomId) {
+        double x = Math.round(rawX / P) * P;
+        double y = Math.round(rawY / P) * P;
+        double w = Math.max(P * 12, Math.round(rawW / P) * P);
+
+        final int pxScale = 2; // 1 art pixel = 2x2 px màn hình
+        int artW = (int) Math.round(w / pxScale);
+        int artH = 15; // 30px chiều dày bệ, mặt trên giữ đúng tọa độ y của hitbox
+
+        String theme = switch (roomId) {
+            case "cantin_d3" -> "cantin";
+            case "cong_parabol" -> "parabol";
+            case "thu_vien_tqb" -> "tqb";
+            case "stadium_hust" -> "stadium";
+            default -> "building_b1";
+        };
+
+        String cacheKey = theme + "_" + artW + "x" + artH;
+        WritableImage sprite = PLATFORM_SPRITE_CACHE.computeIfAbsent(cacheKey, k -> buildPlatformSprite(theme, artW, artH));
+
+        boolean prevSmooth = gc.isImageSmoothing();
+        gc.setImageSmoothing(false);
+        gc.drawImage(sprite, x, y, artW * pxScale, artH * pxScale);
+        gc.setImageSmoothing(prevSmooth);
+    }
+
+    private WritableImage buildPlatformSprite(String theme, int w, int h) {
+        WritableImage img = new WritableImage(w, h);
+        PixelWriter pw = img.getPixelWriter();
+
+        switch (theme) {
+            case "cantin" -> buildCantinD3PlatformSprite(pw, w, h);
+            case "parabol" -> buildParabolGatePlatformSprite(pw, w, h);
+            case "tqb" -> buildLibraryTqbPlatformSprite(pw, w, h);
+            case "stadium" -> buildStadiumPlatformSprite(pw, w, h);
+            default -> buildBuildingB1PlatformSprite(pw, w, h);
+        }
+        return img;
+    }
+
+    // 1. Căn tin D3: Mặt bàn inox sáng có vệt phản quang + thân quầy ốp gỗ nâu ấm + ke thép đỡ góc
+    private void buildCantinD3PlatformSprite(PixelWriter pw, int w, int h) {
+        Color outline    = Color.web("#14110F");
+        Color steelTop   = Color.web("#F8FAFC");
+        Color steelMid   = Color.web("#CBD5E1");
+        Color steelDark  = Color.web("#64748B");
+        Color woodLight  = Color.web("#B45309");
+        Color woodMid    = Color.web("#92400E");
+        Color woodDark   = Color.web("#5C240C");
+        Color bracket    = Color.web("#334155");
+
+        int deckH = 5;
+        int bodyH = Math.max(6, h - deckH - 3);
+
+        // Mặt bàn inox trên cùng
+        sprRect(pw, w, h, 1, 0, w - 2, 1, outline);
+        sprRect(pw, w, h, 0, 1, w, deckH, outline);
+        sprRect(pw, w, h, 1, 1, w - 2, 1, steelTop);
+        sprRect(pw, w, h, 1, 2, w - 2, 2, steelMid);
+        sprRect(pw, w, h, 1, 4, w - 2, 1, steelDark);
+
+        // Vệt phản quang chéo trên mặt inox
+        for (int x = 6; x < w - 8; x += 22) {
+            sprPixel(pw, w, h, x, 1, Color.WHITE);
+            sprPixel(pw, w, h, x + 1, 1, Color.WHITE);
+            sprPixel(pw, w, h, x + 1, 2, steelTop);
+            sprPixel(pw, w, h, x + 2, 3, steelTop);
+        }
+
+        // Thân quầy gỗ căn tin
+        int bodyY = deckH + 1;
+        sprRect(pw, w, h, 2, bodyY, w - 4, bodyH, outline);
+        sprRect(pw, w, h, 3, bodyY, w - 6, bodyH - 1, woodMid);
+        sprRect(pw, w, h, 3, bodyY, w - 6, 1, woodDark);
+
+        // Các ô pano gỗ chia nhịp
+        for (int x = 6; x < w - 10; x += 14) {
+            int panelW = Math.min(10, w - 6 - x);
+            if (panelW >= 5) {
+                sprRect(pw, w, h, x, bodyY + 2, panelW, Math.max(2, bodyH - 4), woodLight);
+                sprRect(pw, w, h, x, bodyY + Math.max(2, bodyH - 3), panelW, 1, woodDark);
+            }
+        }
+
+        // Ke thép đỡ góc trái & phải
+        int footY = bodyY + bodyH;
+        drawCornerBracket(pw, w, h, 4, footY, bracket, steelDark);
+        drawCornerBracket(pw, w, h, w - 9, footY, bracket, steelDark);
+    }
+
+    // 2. Cổng Parabol: Bệ đá trắng trụ cổng + dải phù hiệu đỏ Bách Khoa + rêu xanh
+    private void buildParabolGatePlatformSprite(PixelWriter pw, int w, int h) {
+        Color outline     = Color.web("#18202C");
+        Color stoneLight  = Color.web("#F8FAFC");
+        Color stoneMid    = Color.web("#E2E8F0");
+        Color stoneShade  = Color.web("#94A3B8");
+        Color stoneDeep   = Color.web("#64748B");
+        Color hustRed     = Color.web("#DC2626");
+        Color hustRedDark = Color.web("#991B1B");
+        Color goldAccent  = Color.web("#FACC15");
+        Color mossDark    = Color.web("#15803D");
+        Color mossLight   = Color.web("#4ADE80");
+
+        int deckH = 5;
+        int bodyH = Math.max(6, h - deckH - 3);
+
+        // Mặt đá trắng vát góc
+        sprRect(pw, w, h, 1, 0, w - 2, 1, outline);
+        sprRect(pw, w, h, 0, 1, w, deckH, outline);
+        sprRect(pw, w, h, 2, 1, w - 4, 1, stoneLight);
+        sprRect(pw, w, h, 1, 2, w - 2, 2, stoneMid);
+        sprRect(pw, w, h, 1, 4, w - 2, 1, stoneShade);
+
+        // Thân đá & dải phù hiệu đỏ Bách Khoa
+        int bodyY = deckH + 1;
+        sprRect(pw, w, h, 2, bodyY, w - 4, bodyH, outline);
+        sprRect(pw, w, h, 3, bodyY, w - 6, bodyH - 1, stoneShade);
+
+        int bandH = Math.max(3, bodyH - 3);
+        sprRect(pw, w, h, 4, bodyY + 1, w - 8, bandH, hustRed);
+        sprRect(pw, w, h, 4, bodyY + bandH, w - 8, 1, hustRedDark);
+
+        // Trụ đá chia nhịp & đinh tán vàng đồng bộ kiến trúc Cổng Parabol
+        for (int x = 10; x < w - 10; x += 16) {
+            sprRect(pw, w, h, x, bodyY, 3, bodyH - 1, stoneMid);
+            sprPixel(pw, w, h, x + 2, bodyY + 1, stoneDeep);
+            if (x + 8 < w - 8) {
+                sprPixel(pw, w, h, x + 8, bodyY + 2, goldAccent);
+            }
+        }
+
+        // Chân đá vát đáy
+        int footY = bodyY + bodyH;
+        sprRect(pw, w, h, 5, footY, w - 10, 2, outline);
+        sprRect(pw, w, h, 6, footY, w - 12, 1, stoneDeep);
+
+        // Điểm lá/rêu xanh ở mép bệ hòa với hàng cây xanh sau Cổng Parabol
+        sprPixel(pw, w, h, 2, 1, mossLight);
+        sprPixel(pw, w, h, 3, 1, mossDark);
+        sprPixel(pw, w, h, 2, 2, mossDark);
+        sprPixel(pw, w, h, w - 4, 1, mossLight);
+        sprPixel(pw, w, h, w - 3, 2, mossDark);
+    }
+
+    // 3. Thư viện Tạ Quang Bửu: Bệ đá trắng + lam nhôm + gáy sách thư viện + đèn hắt sáng
+    private void buildLibraryTqbPlatformSprite(PixelWriter pw, int w, int h) {
+        Color outline    = Color.web("#0F172A");
+        Color whiteTop   = Color.web("#FFFFFF");
+        Color whiteMid   = Color.web("#E2E8F0");
+        Color alumDark   = Color.web("#475569");
+        Color shelfBack  = Color.web("#1E293B");
+        Color ledCyan    = Color.web("#7DD3FC");
+        Color[] bookColors = new Color[]{
+                Color.web("#EF4444"),
+                Color.web("#38BDF8"),
+                Color.web("#FACC15"),
+                Color.web("#34D399"),
+                Color.web("#F97316")
+        };
+
+        int deckH = 5;
+        int bodyH = Math.max(6, h - deckH - 3);
+
+        // Mặt đá trắng Tạ Quang Bửu
+        sprRect(pw, w, h, 1, 0, w - 2, 1, outline);
+        sprRect(pw, w, h, 0, 1, w, deckH, outline);
+        sprRect(pw, w, h, 1, 1, w - 2, 2, whiteTop);
+        sprRect(pw, w, h, 1, 3, w - 2, 2, whiteMid);
+
+        // Khoang kệ sách âm tường & lam nhôm
+        int bodyY = deckH + 1;
+        sprRect(pw, w, h, 2, bodyY, w - 4, bodyH, outline);
+        sprRect(pw, w, h, 3, bodyY, w - 6, bodyH - 1, shelfBack);
+
+        int idx = 0;
+        for (int x = 5; x < w - 7; x += 3) {
+            if ((x - 5) % 15 == 0) {
+                sprRect(pw, w, h, x, bodyY, 2, bodyH - 1, whiteMid);
+            } else {
+                Color bc = bookColors[idx % bookColors.length];
+                int bookTop = bodyY + (idx % 2);
+                sprRect(pw, w, h, x, bookTop, 2, Math.max(2, bodyH - 1 - (idx % 2)), bc);
+                idx++;
+            }
+        }
+
+        // Dải đèn hắt sáng dưới gầm kệ
+        int footY = bodyY + bodyH;
+        sprRect(pw, w, h, 4, footY, w - 8, 2, outline);
+        sprRect(pw, w, h, 5, footY, w - 10, 1, ledCyan);
+        sprPixel(pw, w, h, 3, footY, alumDark);
+        sprPixel(pw, w, h, w - 4, footY, alumDark);
+    }
+
+    // 4. Sân vận động Bách Khoa: Bờ bê tông vạch trắng + đường piste đỏ gạch + khung giàn thép
+    private void buildStadiumPlatformSprite(PixelWriter pw, int w, int h) {
+        Color outline    = Color.web("#111827");
+        Color curbTop    = Color.web("#F8FAFC");
+        Color curbMid    = Color.web("#CBD5E1");
+        Color trackRed   = Color.web("#B91C1C");
+        Color trackDark  = Color.web("#7F1D1D");
+        Color steelFrame = Color.web("#475569");
+        Color steelLight = Color.web("#94A3B8");
+
+        int deckH = 5;
+        int bodyH = Math.max(6, h - deckH - 3);
+
+        // Bờ bê tông sơn trắng & đường piste đỏ gạch
+        sprRect(pw, w, h, 1, 0, w - 2, 1, outline);
+        sprRect(pw, w, h, 0, 1, w, deckH, outline);
+        sprRect(pw, w, h, 1, 1, w - 2, 1, curbTop);
+        sprRect(pw, w, h, 1, 2, w - 2, 1, curbMid);
+        sprRect(pw, w, h, 1, 3, w - 2, 2, trackRed);
+
+        // Vạch chia làn chạy màu trắng đứt đoạn
+        for (int x = 5; x < w - 7; x += 10) {
+            sprRect(pw, w, h, x, 3, 5, 1, curbTop);
+        }
+
+        // Khung giàn thép khán đài / cột đèn pha bên dưới
+        int bodyY = deckH + 1;
+        sprRect(pw, w, h, 2, bodyY, w - 4, bodyH, outline);
+        sprRect(pw, w, h, 3, bodyY, w - 6, bodyH - 1, trackDark);
+
+        int step = Math.max(8, bodyH + 2);
+        for (int x = 3; x < w - 4; x += step) {
+            sprRect(pw, w, h, x, bodyY, 2, bodyH - 1, steelFrame);
+            for (int d = 0; d < bodyH - 1 && x + d + 2 < w - 3; d++) {
+                sprPixel(pw, w, h, x + d + 1, bodyY + d, steelLight);
+                sprPixel(pw, w, h, x + d + 1, bodyY + (bodyH - 2 - d), steelFrame);
+            }
+        }
+
+        int footY = bodyY + bodyH;
+        drawCornerBracket(pw, w, h, 5, footY, steelFrame, steelLight);
+        drawCornerBracket(pw, w, h, w - 10, footY, steelFrame, steelLight);
+    }
+
+    // 5. Tòa nhà B1: Bệ hành lang trắng kem + tường gạch đỏ xếp so le + trụ cột trắng
+    private void buildBuildingB1PlatformSprite(PixelWriter pw, int w, int h) {
+        Color outline     = Color.web("#1C1917");
+        Color ledgeLight  = Color.web("#FFFBEB");
+        Color ledgeMid    = Color.web("#E7E5E4");
+        Color mortar      = Color.web("#D6D3D1");
+        Color brickLight  = Color.web("#DC2626");
+        Color brickMid    = Color.web("#B91C1C");
+        Color brickDark   = Color.web("#7F1D1D");
+
+        int deckH = 5;
+        int bodyH = Math.max(6, h - deckH - 3);
+
+        // Mặt đá hành lang trắng kem
+        sprRect(pw, w, h, 1, 0, w - 2, 1, outline);
+        sprRect(pw, w, h, 0, 1, w, deckH, outline);
+        sprRect(pw, w, h, 1, 1, w - 2, 2, ledgeLight);
+        sprRect(pw, w, h, 1, 3, w - 2, 2, ledgeMid);
+
+        // Tường gạch đỏ xếp so le
+        int bodyY = deckH + 1;
+        sprRect(pw, w, h, 2, bodyY, w - 4, bodyH, outline);
+        sprRect(pw, w, h, 3, bodyY, w - 6, bodyH - 1, mortar);
+
+        int row = 0;
+        for (int py = bodyY; py < bodyY + bodyH - 1; py += 3) {
+            int rowH = Math.min(2, bodyY + bodyH - 1 - py);
+            int offset = (row % 2 == 0) ? 0 : 4;
+            for (int px = 3 + offset; px < w - 3; px += 8) {
+                int bw = Math.min(7, w - 3 - px);
+                if (bw > 0 && rowH > 0) {
+                    sprRect(pw, w, h, px, py, bw, 1, (row % 2 == 0) ? brickLight : brickMid);
+                    if (rowH > 1) {
+                        sprRect(pw, w, h, px, py + 1, bw, 1, brickDark);
                     }
-
-                    LinearGradient trackGrad = new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                            new Stop(0.0, Color.web("#64748B")),
-                            new Stop(1.0, Color.web("#475569")));
-                    gc.setFill(trackGrad);
-                    gc.fillRect(px, py + 9, pw, ph - 9);
-
-                    gc.setStroke(Color.rgb(255, 255, 255, 0.88));
-                    gc.setLineWidth(2.2);
-                    gc.strokeLine(px, py + 32, px + pw, py + 32);
-                    gc.strokeLine(px, py + 62, px + pw, py + 62);
-                    gc.strokeLine(px, py + 92, px + pw, py + 92);
-
-                    gc.setTextAlign(TextAlignment.LEFT);
-                    gc.setFill(Color.rgb(255, 255, 255, 0.45));
-                    gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
-                    gc.fillText("LÀN 1", px + 145, py + 26);
-                    gc.fillText("LÀN 2", px + 135, py + 55);
-                    gc.fillText("LÀN 3", px + 125, py + 85);
-                } else if ("cantin_d3".equals(roomId)) {
-                    gc.setFill(Color.web("#B45309"));
-                    gc.fillRect(px, py, pw, 8);
-                    gc.setFill(Color.web("#451A03"));
-                    gc.fillRect(px, py + 8, pw, ph - 8);
-                    gc.setStroke(Color.rgb(254, 243, 199, 0.22));
-                    gc.setLineWidth(1.2);
-                    for (double tx = 20; tx < pw; tx += 75) {
-                        gc.strokeLine(px + tx, py + 8, px + tx - 24, py + ph);
-                    }
-                } else {
-                    gc.setFill(Color.web("#9CA3AF"));
-                    gc.fillRect(px, py, pw, 10);
-                    gc.setFill(Color.web("#4B5563"));
-                    gc.fillRect(px, py + 10, pw, ph - 10);
-
-                    gc.setStroke(Color.rgb(209, 213, 219, 0.55));
-                    gc.setLineWidth(1.2);
-                    for (double tx = 24; tx < pw; tx += 56) {
-                        gc.strokeLine(px + tx, py + 10, px + tx - 20, py + ph);
-                    }
-                    gc.strokeLine(px, py + 38, px + pw, py + 38);
-                    gc.strokeLine(px, py + 68, px + pw, py + 68);
                 }
-            } else {
-                renderArcaneHustPlatform(gc, px, py, pw, ph);
+            }
+            row++;
+        }
+
+        // Trụ cột trắng đỡ bệ hành lang B1
+        for (int x = 8; x < w - 9; x += 18) {
+            sprRect(pw, w, h, x, bodyY, 3, bodyH - 1, ledgeLight);
+            sprRect(pw, w, h, x + 2, bodyY, 1, bodyH - 1, ledgeMid);
+        }
+
+        int footY = bodyY + bodyH;
+        sprRect(pw, w, h, 5, footY, w - 10, 2, outline);
+        sprRect(pw, w, h, 6, footY, w - 12, 1, ledgeMid);
+    }
+
+    private void drawCornerBracket(
+            PixelWriter pw, int maxW, int maxH, int x, int y, Color mainColor, Color highlight) {
+        Color outline = Color.web("#0F172A");
+        sprRect(pw, maxW, maxH, x, y, 5, 2, outline);
+        sprRect(pw, maxW, maxH, x + 1, y, 3, 1, highlight);
+        sprRect(pw, maxW, maxH, x + 1, y + 1, 3, 1, mainColor);
+    }
+
+    private void sprRect(PixelWriter pw, int maxW, int maxH, int x, int y, int w, int h, Color c) {
+        int x0 = Math.max(0, x);
+        int y0 = Math.max(0, y);
+        int x1 = Math.min(maxW, x + w);
+        int y1 = Math.min(maxH, y + h);
+        for (int py = y0; py < y1; py++) {
+            for (int px = x0; px < x1; px++) {
+                pw.setColor(px, py, c);
             }
         }
     }
 
-    private void renderArcaneHustPlatform(GraphicsContext gc, double x, double y, double w, double h) {
-        double pulse = 1.0 + 0.08 * Math.sin(animTime * 4.4 + x * 0.03);
-        double centerX = x + w * 0.5;
-        double centerY = y + h * 0.52;
-        double offset = Math.min(34.0, w * 0.24);
-
-        double auraRx = Math.max(85.0, w * 0.62) * pulse;
-        double auraRy = 44.0 * pulse;
-        gc.save();
-        gc.translate(centerX, centerY);
-        gc.scale(auraRx / 60.0, auraRy / 60.0);
-        RadialGradient platformAura = new RadialGradient(
-                0, 0, 0, 0, 60, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.rgb(56, 189, 248, 0.45)),
-                new Stop(0.45, Color.rgb(139, 92, 246, 0.26)),
-                new Stop(0.75, Color.rgb(245, 158, 11, 0.14)),
-                new Stop(1.0, Color.TRANSPARENT)
-        );
-        gc.setFill(platformAura);
-        gc.fillOval(-60, -60, 120, 120);
-        gc.restore();
-
-        drawHorizontalArcaneRing(gc, centerX, centerY + 3, 42, animTime * 1.45 + x * 0.02,
-                Color.rgb(125, 211, 252, 0.78), 6, true);
-        drawHorizontalArcaneRing(gc, centerX, centerY + 3, 29, -animTime * 2.15 - x * 0.02,
-                Color.rgb(192, 132, 252, 0.85), 4, false);
-
-        gc.setStroke(Color.rgb(56, 189, 248, 0.18));
-        gc.setLineWidth(1.4);
-        gc.strokeArc(x + 12, y - 16, Math.max(20, w - 24), 32, 0, 180, ArcType.OPEN);
-        gc.setStroke(Color.rgb(250, 204, 21, 0.22));
-        gc.setLineWidth(1.0);
-        gc.strokeArc(x + 26, y - 10, Math.max(16, w - 52), 20, 15, 150, ArcType.OPEN);
-
-        double[] thrusterXs = {x + offset, x + w - offset};
-        for (double tx : thrusterXs) {
-            gc.setFill(Color.web("#0F172A"));
-            gc.fillPolygon(
-                    new double[]{tx - 12, tx + 12, tx + 8, tx - 8},
-                    new double[]{y + h - 1, y + h - 1, y + h + 6, y + h + 6},
-                    4
-            );
-            gc.setStroke(Color.web("#F59E0B"));
-            gc.setLineWidth(1.2);
-            gc.strokeLine(tx - 9, y + h + 5, tx + 9, y + h + 5);
-
-            LinearGradient outerBeam = new LinearGradient(
-                    tx, y + h + 5, tx, y + h + 38, false, CycleMethod.NO_CYCLE,
-                    new Stop(0.0, Color.rgb(56, 189, 248, 0.65)),
-                    new Stop(0.55, Color.rgb(139, 92, 246, 0.28)),
-                    new Stop(1.0, Color.TRANSPARENT)
-            );
-            gc.setFill(outerBeam);
-            gc.fillPolygon(
-                    new double[]{tx - 8, tx + 8, tx + 21, tx - 21},
-                    new double[]{y + h + 5, y + h + 5, y + h + 36, y + h + 36},
-                    4
-            );
-
-            LinearGradient innerBeam = new LinearGradient(
-                    tx, y + h + 5, tx, y + h + 24, false, CycleMethod.NO_CYCLE,
-                    new Stop(0.0, Color.rgb(254, 240, 138, 0.85)),
-                    new Stop(1.0, Color.TRANSPARENT)
-            );
-            gc.setFill(innerBeam);
-            gc.fillPolygon(
-                    new double[]{tx - 3.5, tx + 3.5, tx + 8, tx - 8},
-                    new double[]{y + h + 5, y + h + 5, y + h + 23, y + h + 23},
-                    4
-            );
-
-            for (int r = 0; r < 2; r++) {
-                double ringPhase = (animTime * 1.55 + r * 0.5 + tx * 0.01) % 1.0;
-                double ringY = y + h + 7 + ringPhase * 26;
-                double ringW = 14 + ringPhase * 24;
-                gc.setStroke(r == 0
-                        ? Color.rgb(125, 211, 252, (1.0 - ringPhase) * 0.85)
-                        : Color.rgb(250, 204, 21, (1.0 - ringPhase) * 0.70));
-                gc.setLineWidth(1.3);
-                gc.strokeOval(tx - ringW * 0.5, ringY, ringW, 4.5);
-            }
+    private void sprPixel(PixelWriter pw, int maxW, int maxH, int x, int y, Color c) {
+        if (x >= 0 && y >= 0 && x < maxW && y < maxH) {
+            pw.setColor(x, y, c);
         }
+    }
 
-        double spireTopY = y + h;
-        double spireTipY = y + h + 22;
-        gc.setFill(Color.web("#0F172A"));
-        gc.fillPolygon(
-                new double[]{centerX - 18, centerX + 18, centerX},
-                new double[]{spireTopY, spireTopY, spireTipY},
-                3
-        );
-        gc.setStroke(Color.web("#F59E0B"));
-        gc.setLineWidth(1.3);
-        gc.strokePolygon(
-                new double[]{centerX - 18, centerX + 18, centerX},
-                new double[]{spireTopY, spireTopY, spireTipY},
-                3
-        );
-        gc.setFill(Color.web("#38BDF8"));
-        gc.fillOval(centerX - 3.5, spireTopY + 5, 7, 7);
+    private void renderRelic(GraphicsContext gc, String roomId) {
+        if (currentRoom == null || !currentRoom.has("relic")) return;
+        JsonNode relic = currentRoom.path("relic");
+        String relicId = relic.path("id").asText();
+        if (relicId.isEmpty() || collectedRelics.contains(relicId)) return;
 
-        double cut = Math.min(11.0, h * 0.5);
-        LinearGradient hullGrad = new LinearGradient(
-                x, y, x, y + h, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.web("#1E293B")),
-                new Stop(0.45, Color.web("#0F172A")),
-                new Stop(1.0, Color.web("#060913"))
-        );
-        gc.setFill(hullGrad);
-        gc.fillPolygon(
-                new double[]{x + cut, x + w - cut, x + w + 4, x + w - cut, x + cut, x - 4},
-                new double[]{y, y, y + h * 0.5, y + h, y + h, y + h * 0.5},
-                6
-        );
+        double rx = Math.round(relic.path("x").asDouble() / P) * P;
+        double bob = Math.round(Math.sin(animTime * 4.2) * 1.5) * P;
+        double ry = Math.round(relic.path("y").asDouble() / P) * P + bob;
+        String relicName = relic.path("name").asText("Manh mối");
 
-        gc.setFill(Color.rgb(127, 29, 29, 0.55));
-        gc.fillPolygon(
-                new double[]{x + cut + 6, x + w - cut - 6, x + w - 4, x + w - cut - 6, x + cut + 6, x + 4},
-                new double[]{y + 4, y + 4, y + h * 0.5, y + h - 4, y + h - 4, y + h * 0.5},
-                6
-        );
+        gc.setFill(Color.rgb(250, 204, 21, 0.25));
+        gc.fillRect(rx - P * 2, ry - P * 2, P * 12, P * 12);
 
-        gc.setStroke(Color.rgb(56, 189, 248, 0.52));
-        gc.setLineWidth(1.4);
-        double midY = y + h * 0.52;
-        for (double cx = x + 26; cx < centerX - 24; cx += 22) {
-            gc.strokeLine(cx, midY - 4, cx + 6, midY);
-            gc.strokeLine(cx, midY + 4, cx + 6, midY);
-        }
-        for (double cx = x + w - 26; cx > centerX + 24; cx -= 22) {
-            gc.strokeLine(cx, midY - 4, cx - 6, midY);
-            gc.strokeLine(cx, midY + 4, cx - 6, midY);
-        }
-
-        gc.setStroke(Color.rgb(245, 158, 11, 0.70));
-        gc.setLineWidth(1.6);
-        gc.strokeLine(x + 14, midY, x + w - 14, midY);
-
-        double span = Math.max(20.0, w - 32.0);
-        double pulseLeft = x + 16 + ((animTime * 165 + x) % span);
-        double pulseRight = x + w - 16 - ((animTime * 165 + x) % span);
-        gc.setFill(Color.web("#FEF08A"));
-        gc.fillOval(pulseLeft - 4, midY - 2.3, 8, 4.6);
-        gc.setFill(Color.web("#38BDF8"));
-        gc.fillOval(pulseRight - 4, midY - 2.3, 8, 4.6);
-
-        gc.setStroke(Color.web("#F59E0B"));
-        gc.setLineWidth(1.7);
-        gc.strokePolygon(
-                new double[]{x + cut, x + w - cut, x + w + 4, x + w - cut, x + cut, x - 4},
-                new double[]{y, y, y + h * 0.5, y + h, y + h, y + h * 0.5},
-                6
-        );
-
-        double coreR = 12.5;
         gc.setFill(Color.web("#090D16"));
-        gc.fillOval(centerX - coreR, midY - coreR, coreR * 2, coreR * 2);
-        gc.setStroke(Color.web("#FACC15"));
-        gc.setLineWidth(1.8);
-        gc.strokeOval(centerX - coreR, midY - coreR, coreR * 2, coreR * 2);
+        gc.fillRect(rx, ry, P * 8, P * 8);
+        gc.setFill(Color.web("#FACC15"));
+        gc.fillRect(rx + P, ry + P, P * 6, P * 6);
 
-        RadialGradient reactorCore = new RadialGradient(
-                0, 0, centerX, midY, coreR - 2, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.web("#FFFFFF")),
-                new Stop(0.45, Color.web("#38BDF8")),
-                new Stop(0.85, Color.web("#7C3AED")),
-                new Stop(1.0, Color.web("#1E1B4B"))
-        );
-        gc.setFill(reactorCore);
-        gc.fillOval(centerX - (coreR - 2.5), midY - (coreR - 2.5), (coreR - 2.5) * 2, (coreR - 2.5) * 2);
-
-        LinearGradient deckGrad = new LinearGradient(
-                x, 0, x + w, 0, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.web("#DC2626")),
-                new Stop(0.22, Color.web("#F59E0B")),
-                new Stop(0.50, Color.web("#7DD3FC")),
-                new Stop(0.78, Color.web("#F59E0B")),
-                new Stop(1.0, Color.web("#DC2626"))
-        );
-        gc.setFill(deckGrad);
-        gc.fillRoundRect(x + 4, y, w - 8, 5.0, 3, 3);
-
-        gc.setFill(Color.rgb(255, 255, 255, 0.78));
-        gc.fillRect(x + 14, y + 1.2, w - 28, 1.4);
-
-        for (double nx = x + 16; nx <= x + w - 16; nx += 28) {
+        if ("cantin_d3".equals(roomId)) {
+            gc.setFill(Color.web("#1E293B"));
+            gc.fillRect(rx + P * 2, ry + P * 3, P * 3, P * 2);
+            gc.setFill(Color.WHITE);
+            gc.fillRect(rx + P * 5, ry + P * 2, P, P * 4);
+        } else if ("cong_parabol".equals(roomId)) {
+            gc.setFill(Color.web("#DC2626"));
+            gc.fillRect(rx + P * 2, ry + P * 2, P * 4, P * 4);
+            gc.setFill(Color.WHITE);
+            gc.fillRect(rx + P * 3, ry + P * 3, P * 2, P * 2);
+        } else {
+            gc.setFill(Color.web("#0284C7"));
+            gc.fillRect(rx + P * 2, ry + P * 2, P * 4, P * 4);
             gc.setFill(Color.web("#FEF08A"));
-            gc.fillOval(nx - 2, y + 0.5, 4, 4);
+            gc.fillRect(rx + P * 2, ry + P * 3, P * 4, P);
         }
 
-        double bobLeft = Math.sin(animTime * 4.2 + x) * 3.5;
-        double bobRight = Math.cos(animTime * 4.2 + x) * 3.5;
-        double leftCrystalX = x - 6;
-        double leftCrystalY = y - 10 + bobLeft;
-        double rightCrystalX = x + w + 6;
-        double rightCrystalY = y - 10 + bobRight;
-
-        drawPylonWingAndCrystal(gc, x, y, h, leftCrystalX, leftCrystalY, -1, pulse);
-        drawPylonWingAndCrystal(gc, x + w, y, h, rightCrystalX, rightCrystalY, 1, pulse);
-
-        drawEnergyTetherArc(gc, leftCrystalX, leftCrystalY, centerX, midY, -1);
-        drawEnergyTetherArc(gc, rightCrystalX, rightCrystalY, centerX, midY, 1);
-
-        for (int i = 0; i < 7; i++) {
-            double p = (animTime * 0.85 + i * 0.143 + x * 0.01) % 1.0;
-            double mx = x + 12 + ((i + 0.5) / 7.0) * Math.max(12.0, w - 24.0) + Math.sin(p * 6.5 + i * 1.3) * 7.0;
-            double my = y - 2 - p * 26.0;
-            double alpha = Math.sin(p * Math.PI) * 0.90;
-            if (i % 3 == 0) {
-                gc.setFill(Color.rgb(125, 211, 252, alpha));
-            } else if (i % 3 == 1) {
-                gc.setFill(Color.rgb(216, 180, 254, alpha));
-            } else {
-                gc.setFill(Color.rgb(253, 224, 71, alpha));
-            }
-            gc.fillOval(mx - 2.0, my - 2.0, 4.0, 4.0);
-        }
-    }
-
-    private void drawHorizontalArcaneRing(GraphicsContext gc, double cx, double cy, double radius,
-                                          double angleRad, Color color, int vertices, boolean outerTicks) {
-        gc.save();
-        gc.translate(cx, cy);
-        gc.scale(1.35, 0.58);
-        gc.rotate(Math.toDegrees(angleRad));
-
-        gc.setStroke(color);
-        gc.setLineWidth(1.3);
-        gc.strokeOval(-radius, -radius, radius * 2, radius * 2);
-
-        gc.beginPath();
-        for (int i = 0; i <= vertices; i++) {
-            double a = i * (2.0 * Math.PI / vertices);
-            double vx = Math.cos(a) * radius;
-            double vy = Math.sin(a) * radius;
-            if (i == 0) gc.moveTo(vx, vy);
-            else gc.lineTo(vx, vy);
-        }
-        gc.stroke();
-
-        gc.setFill(Color.WHITE);
-        for (int i = 0; i < vertices; i++) {
-            double a = i * (2.0 * Math.PI / vertices);
-            double vx = Math.cos(a) * radius;
-            double vy = Math.sin(a) * radius;
-            gc.fillOval(vx - 2.2, vy - 2.2, 4.4, 4.4);
-            if (outerTicks) {
-                gc.strokeLine(vx * 1.04, vy * 1.04, vx * 1.18, vy * 1.18);
-            }
-        }
-        gc.restore();
-    }
-
-    private void drawPylonWingAndCrystal(GraphicsContext gc, double edgeX, double y, double h,
-                                         double cx, double cy, int dir, double pulse) {
-        gc.setFill(Color.web("#0F172A"));
-        gc.fillPolygon(
-                new double[]{edgeX, edgeX + dir * 13, edgeX + dir * 9, edgeX},
-                new double[]{y + 2, y - 3, y + h - 2, y + h},
-                4
-        );
+        String tag = "★ " + relicName;
+        double tagW = Math.max(136, tag.length() * 7.2 + 20);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setFill(Color.rgb(15, 23, 42, 0.92));
+        gc.fillRect(rx + 16 - tagW * 0.5, ry - 30, tagW, 22);
         gc.setStroke(Color.web("#FACC15"));
-        gc.setLineWidth(1.3);
-        gc.strokePolygon(
-                new double[]{edgeX, edgeX + dir * 13, edgeX + dir * 9, edgeX},
-                new double[]{y + 2, y - 3, y + h - 2, y + h},
-                4
-        );
+        gc.setLineWidth(1.5);
+        gc.strokeRect(rx + 16 - tagW * 0.5, ry - 30, tagW, 22);
 
-        RadialGradient crystalAura = new RadialGradient(
-                0, 0, cx, cy, 18 * pulse, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.rgb(56, 189, 248, 0.65)),
-                new Stop(0.55, Color.rgb(168, 85, 247, 0.28)),
-                new Stop(1.0, Color.TRANSPARENT)
-        );
-        gc.setFill(crystalAura);
-        gc.fillOval(cx - 18 * pulse, cy - 18 * pulse, 36 * pulse, 36 * pulse);
-
-        gc.save();
-        gc.translate(cx, cy);
-        gc.scale(1.15, 0.48);
-        gc.rotate(Math.toDegrees(animTime * 3.0 * dir));
-        gc.setStroke(Color.rgb(253, 224, 71, 0.85));
-        gc.setLineWidth(1.2);
-        gc.strokeOval(-11, -11, 22, 22);
-        gc.restore();
-
-        gc.setFill(Color.web("#38BDF8"));
-        gc.fillPolygon(
-                new double[]{cx, cx + 6.5, cx, cx - 6.5},
-                new double[]{cy - 11, cy, cy + 11, cy},
-                4
-        );
-        gc.setFill(Color.web("#E0F2FE"));
-        gc.fillPolygon(
-                new double[]{cx, cx + 3.2, cx},
-                new double[]{cy - 8.5, cy, cy + 8.5},
-                3
-        );
-        gc.setStroke(Color.web("#FEF08A"));
-        gc.setLineWidth(1.1);
-        gc.strokePolygon(
-                new double[]{cx, cx + 6.5, cx, cx - 6.5},
-                new double[]{cy - 11, cy, cy + 11, cy},
-                4
-        );
-    }
-
-    private void drawEnergyTetherArc(GraphicsContext gc, double x0, double y0, double x1, double y1, int dir) {
-        gc.setStroke(Color.rgb(125, 211, 252, 0.68));
-        gc.setLineWidth(1.3);
-        gc.beginPath();
-        int steps = 6;
-        for (int i = 0; i <= steps; i++) {
-            double t = i / (double) steps;
-            double px = x0 + (x1 - x0) * t;
-            double py = y0 + (y1 - y0) * t;
-            if (i > 0 && i < steps) {
-                py += Math.sin(animTime * 14.0 + i * 2.1 + dir) * 3.2;
-            }
-            if (i == 0) gc.moveTo(px, py);
-            else gc.lineTo(px, py);
-        }
-        gc.stroke();
+        gc.setFill(Color.web("#FEF08A"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.5));
+        gc.fillText(tag, rx + 16, ry - 15);
     }
 
     private void renderPortals(GraphicsContext gc) {
