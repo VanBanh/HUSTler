@@ -227,6 +227,7 @@ public class GameLoop extends AnimationTimer {
             case '3' -> KeyCode.DIGIT3;
             case '4' -> KeyCode.DIGIT4;
             case '5' -> KeyCode.DIGIT5;
+            case '6' -> KeyCode.DIGIT6;
             default -> code;
         };
     }
@@ -275,6 +276,8 @@ public class GameLoop extends AnimationTimer {
             room.addEnemy(EnemyFactory.createEnemy("BOSS_GIAI_TICH_1", 1320, room.getGroundY() - 112));
         } else if (code == KeyCode.DIGIT5 || code == KeyCode.NUMPAD5) {
             room.addEnemy(EnemyFactory.createEnemy("BOSS_DSA", 1320, room.getGroundY() - 112));
+        } else if (code == KeyCode.DIGIT6 || code == KeyCode.NUMPAD6) {
+            room.addEnemy(EnemyFactory.createEnemy("BOSS_DO_AN", 1320, room.getGroundY() - 112));
         }
     }
 
@@ -333,13 +336,14 @@ public class GameLoop extends AnimationTimer {
         }
         GameSettings.Difficulty diff = GameSettings.getCurrentDifficulty();
         String extraNote = switch (diff) {
-            case HARD -> " | [KHÓ: Ải Năm 3 & 4 Boss dịch chuyển xa + bắn diện rộng khi <50% HP!]";
-            case NIGHTMARE -> " | [ÁC MỘNG: Ải Năm 3 & 4 Boss dịch chuyển xa + bắn diện rộng 2 lần mỗi mốc 1/3 HP!]";
+            case HARD -> " | [KHÓ: Giảm cảnh báo chiêu, Boss đổi chỗ Boss phụ & mở Tuyệt Kỹ riêng từng màn!]";
+            case NIGHTMARE -> " | [ÁC MỘNG: Cảnh báo cực ngắn, đổi chỗ Boss phụ & Tuyệt Kỹ riêng kích hoạt đa mốc máu!]";
             default -> "";
         };
-        dialogueBanner = String.format("Đã chọn mức Độ khó [%s]: Hồi chiêu Boss x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%%s",
+        dialogueBanner = String.format("Đã chọn mức Độ khó [%s]: Hồi chiêu x%.2f | Cảnh báo x%.2f | ST %.0f%% | Máu %.0f%%%s",
                 diff.getDisplayName(),
                 GameSettings.getBossCooldownMultiplier(),
+                GameSettings.getTelegraphDurationMultiplier(),
                 GameSettings.getEnemyDamageMultiplier() * 100.0,
                 GameSettings.getEnemyHealthMultiplier() * 100.0,
                 extraNote);
@@ -462,7 +466,7 @@ public class GameLoop extends AnimationTimer {
             fadeAlpha = 0.55;
             player.healFull();
             Room newRoom = worldGraph.getCurrentRoom();
-            dialogueBanner = "Đã qua Map mới: " + newRoom.getName() + " — Nhấn [E] gần NPC hoặc chiến đấu với Boss!";
+            dialogueBanner = "Đã qua Map mới: " + newRoom.getName() + " — Nhấn [E] gần NPC để xem gợi ý cơ chế màn!";
         }
     }
 
@@ -586,6 +590,8 @@ public class GameLoop extends AnimationTimer {
         String ccStatus = "";
         if (player.isStunned()) {
             ccStatus = " [BỊ CHOÁNG!]";
+        } else if (player.isKnockedBack()) {
+            ccStatus = " [BỊ ĐẨY LÙI!]";
         } else if (player.isRooted()) {
             ccStatus = " [BỊ KHÓA CHÂN!]";
         } else if (player.isSlowed()) {
@@ -600,9 +606,10 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(COLOR_GOLD);
         gc.setFont(FONT_HUD_SMALL);
-        gc.fillText(String.format("Độ khó: %s (Hồi chiêu Boss x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%)",
+        gc.fillText(String.format("Độ khó: %s (Hồi chiêu x%.2f | Cảnh báo x%.2f | ST %.0f%% | Máu %.0f%%)",
                 GameSettings.getCurrentDifficulty().getDisplayName(),
                 GameSettings.getBossCooldownMultiplier(),
+                GameSettings.getTelegraphDurationMultiplier(),
                 GameSettings.getEnemyDamageMultiplier() * 100.0,
                 GameSettings.getEnemyHealthMultiplier() * 100.0), 38, 82);
 
@@ -643,7 +650,7 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(COLOR_SUB_TEXT);
         gc.setFont(FONT_HUD_TEST_HINT);
-        gc.fillText("TEST NHANH AI & BOSS: Phím [1] +Điểm F | [2] +Trượt Môn | [3] +Boss Đại Số | [4] +Boss Giải Tích 1 | [5] +Boss CTDL&GT | [R] Reset | [ESC] Thoát",
+        gc.fillText("TEST NHANH 4 BOSS: [1] +Điểm F | [2] +Trượt Môn | [3] Boss Đại Số | [4] Boss Giải Tích 1 | [5] Boss CTDL&GT | [6] Trùm Cuối Đồ Án | [R] Reset",
                 44, 1030);
 
         if (player.isDead()) {
@@ -723,9 +730,10 @@ public class GameLoop extends AnimationTimer {
         GameSettings.Difficulty current = levels[activeIdx];
         gc.setFill(DIFFICULTY_LEVEL_COLORS[activeIdx]);
         gc.setFont(FONT_MODAL_SEG_NORMAL);
-        String detailText = String.format("Mức hiện tại: %s — Hồi chiêu Boss x%.2f | Sát thương Quái %.0f%% | Máu Quái %.0f%%",
+        String detailText = String.format("Mức hiện tại: %s — Hồi chiêu x%.2f | Cảnh báo chiêu x%.2f | ST Quái %.0f%% | Máu Quái %.0f%%",
                 current.getDisplayName(),
                 current.getDefaultBossCooldownMultiplier(),
+                current.getDefaultTelegraphDurationMultiplier(),
                 current.getDefaultEnemyDamageMultiplier() * 100.0,
                 current.getDefaultEnemyHealthMultiplier() * 100.0);
         gc.fillText(detailText, boxX + 44, boxY + 252);
@@ -734,11 +742,11 @@ public class GameLoop extends AnimationTimer {
         gc.setFont(FONT_HUD_CONTROLS);
         String modeNote = switch (current) {
             case HARD ->
-                    "⚡ CHẾ ĐỘ KHÓ: Ở ải Năm 3 & 4, khi máu < 50%, Boss ngừng gọi Lính Gác, dịch chuyển xa + bắn đạn diện rộng!";
+                    "⚡ CHẾ ĐỘ KHÓ: Giảm thời gian cảnh báo, Boss đổi vị trí với Boss phụ khi bị dồn & mở khóa Tuyệt Kỹ riêng của cả 4 màn!";
             case NIGHTMARE ->
-                    "🔥 CHẾ ĐỘ ÁC MỘNG: Ở ải Năm 3 & 4, Boss ngừng gọi Lính Gác khi < 50% HP và dịch chuyển + bắn diện rộng 2 lần (mỗi 1/3 HP)!";
+                    "🔥 CHẾ ĐỘ ÁC MỘNG: Cảnh báo cực ngắn (x0.45), Boss hoán đổi vị trí Boss phụ & kích hoạt Tuyệt Kỹ riêng đa mốc máu!";
             default ->
-                    "💡 Mẹo: Chọn 'Khó' hoặc 'Ác Mộng' để thử thách tuyệt kỹ Dịch Chuyển & Đánh Xa Diện Rộng của Boss Năm 3 & 4!";
+                    "💡 Mẹo: Chọn 'Khó' hoặc 'Ác Mộng' để trải nghiệm đầy đủ Tuyệt Kỹ đặc trưng riêng và cơ chế đổi vị trí Boss của cả 4 màn!";
         };
         gc.fillText(modeNote, boxX + 44, boxY + 292);
     }

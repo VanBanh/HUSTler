@@ -1,6 +1,7 @@
 package org.example.hustler.entity.enemy;
 
 import org.example.hustler.core.GameSettings;
+import org.example.hustler.entity.enemy.boss.GuardSquadProfile;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,22 +10,17 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Bộ quản lý triệu hồi đội "Lính Gác" ({@link GuardMinionEnemy}) dùng chung cho {@link CourseBoss} và {@link MidtermSubBoss}.
- * <p>
- * Đảm bảo cơ chế đồng nhất:
- * <ul>
- *   <li>Kích hoạt đợt triệu hồi ngay khi Boss vào trận, giãn cách {@code stepInterval} giây giữa các Lính Gác.</li>
- *   <li>Giới hạn cứng tối đa {@code maxActiveGuards} Lính Gác đang sống cùng lúc (không triệu hồi tràn lan vô hạn).</li>
- *   <li>Tự động tính thời gian hồi chiêu theo {@link GameSettings#getBossCooldownMultiplier()} để gọi bù quân bị hạ.</li>
- * </ul>
+ * Bộ quản lý triệu hồi đội Lính Gác dùng chung cho {@link CourseBoss} và các Boss phụ,
+ * hỗ trợ phân hóa loại Lính Gác theo từng màn thông qua {@link GuardSquadProfile}.
  */
-final class GuardSquadSummoner {
+public final class GuardSquadSummoner {
 
     private final PlatformEnemy owner;
     private final int maxActiveGuards;
     private final double baseCooldownSeconds;
     private final double stepIntervalSeconds;
     private final double[] postOffsets;
+    private GuardSquadProfile squadProfile;
 
     private boolean initialWaveTriggered = false;
     private double cooldownTimer = 0.0;
@@ -32,61 +28,79 @@ final class GuardSquadSummoner {
     private int pendingToSummon = 0;
     private int currentWaveIndex = 0;
     private int totalSummonedCount = 0;
-    private final List<GuardMinionEnemy> activeGuards = new ArrayList<>();
+    private final List<Enemy> activeGuards = new ArrayList<>();
 
-    GuardSquadSummoner(PlatformEnemy owner, int maxActiveGuards,
-                       double baseCooldownSeconds, double stepIntervalSeconds,
-                       double[] postOffsets) {
+    public GuardSquadSummoner(PlatformEnemy owner, int maxActiveGuards,
+                              double baseCooldownSeconds, double stepIntervalSeconds,
+                              double[] postOffsets) {
+        this(owner, maxActiveGuards, baseCooldownSeconds, stepIntervalSeconds,
+                postOffsets, GuardSquadProfile.algebraWalkingMelee());
+    }
+
+    public GuardSquadSummoner(PlatformEnemy owner, int maxActiveGuards,
+                              double baseCooldownSeconds, double stepIntervalSeconds,
+                              double[] postOffsets, GuardSquadProfile squadProfile) {
         this.owner = owner;
         this.maxActiveGuards = Math.max(1, maxActiveGuards);
         this.baseCooldownSeconds = Math.max(1.0, baseCooldownSeconds);
         this.stepIntervalSeconds = Math.max(0.1, stepIntervalSeconds);
         this.postOffsets = postOffsets.clone();
+        this.squadProfile = squadProfile != null ? squadProfile : GuardSquadProfile.algebraWalkingMelee();
     }
 
-    void pruneDeadGuards() {
+    public void setSquadProfile(GuardSquadProfile squadProfile) {
+        if (squadProfile != null) {
+            this.squadProfile = squadProfile;
+        }
+    }
+
+    public GuardSquadProfile getSquadProfile() {
+        return squadProfile;
+    }
+
+    public void pruneDeadGuards() {
         activeGuards.removeIf(g -> g == null || g.isDead() || !g.isActive());
     }
 
-    void adoptSurvivingGuards(Collection<GuardMinionEnemy> guardsToAdopt) {
+    public void adoptSurvivingGuards(Collection<? extends Enemy> guardsToAdopt) {
         if (guardsToAdopt == null) {
             return;
         }
-        for (GuardMinionEnemy guard : guardsToAdopt) {
+        for (Enemy guard : guardsToAdopt) {
             if (guard != null && guard.isActive() && !guard.isDead() && !activeGuards.contains(guard)) {
                 activeGuards.add(guard);
             }
         }
     }
 
-    int getActiveGuardCount() {
+    public int getActiveGuardCount() {
         pruneDeadGuards();
         return activeGuards.size();
     }
 
-    List<GuardMinionEnemy> getActiveGuards() {
+    public List<Enemy> getActiveGuards() {
         pruneDeadGuards();
         return Collections.unmodifiableList(activeGuards);
     }
 
-    double getEffectiveCooldown() {
+    public double getEffectiveCooldown() {
         return baseCooldownSeconds * GameSettings.getBossCooldownMultiplier();
     }
 
-    int getTotalSummonedCount() {
+    public int getTotalSummonedCount() {
         return totalSummonedCount;
     }
 
-    int getPendingToSummon() {
+    public int getPendingToSummon() {
         return pendingToSummon;
     }
 
-    void haltPendingWave() {
+    public void haltPendingWave() {
         this.pendingToSummon = 0;
         this.stepTimer = 0.0;
     }
 
-    GuardMinionEnemy summonOne(int indexInWave) {
+    public Enemy summonOne(int indexInWave) {
         if (getActiveGuardCount() >= maxActiveGuards) {
             return null;
         }
@@ -94,13 +108,15 @@ final class GuardSquadSummoner {
         double minX = 70.0;
         double maxX = Math.max(minX, owner.getRoomWidth() - 110.0);
         double spawnX = Math.clamp(owner.getCenterX() + offset - GuardMinionEnemy.DEFAULT_WIDTH * 0.5, minX, maxX);
-        double spawnY = owner.lastGroundY - GuardMinionEnemy.DEFAULT_HEIGHT;
 
-        GuardMinionEnemy guard = new GuardMinionEnemy(spawnX, spawnY, owner, offset, owner.lastGroundY);
+        Enemy guard = squadProfile.createGuard(owner, indexInWave, spawnX, owner.lastGroundY, offset);
+        if (guard == null) {
+            return null;
+        }
         guard.setRoomWidth(owner.getRoomWidth());
         guard.setTarget(owner.getTarget());
-        if (owner.getKnownPlatforms() != null) {
-            guard.setKnownPlatforms(owner.getKnownPlatforms());
+        if (guard instanceof PlatformEnemy platformGuard && owner.getKnownPlatforms() != null) {
+            platformGuard.setKnownPlatforms(owner.getKnownPlatforms());
         }
         activeGuards.add(guard);
         owner.spawnMinion(guard);
@@ -120,7 +136,7 @@ final class GuardSquadSummoner {
         summonOne(currentWaveIndex++);
     }
 
-    void update(double deltaTime, BooleanSupplier haltedCondition, Runnable onInitialWaveHook) {
+    public void update(double deltaTime, BooleanSupplier haltedCondition, Runnable onInitialWaveHook) {
         if (haltedCondition != null && haltedCondition.getAsBoolean()) {
             haltPendingWave();
             return;

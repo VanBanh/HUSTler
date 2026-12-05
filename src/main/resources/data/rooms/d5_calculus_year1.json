@@ -1,6 +1,6 @@
 {
   "id": "d5_calculus_year1",
-  "name": "Giảng Đường D5 — Năm 1: Môn Giải Tích 1 (MI1111)",
+  "name": "Giảng Đường D5 — Màn 2: Giải Tích 1 (MI1111)",
   "academicYear": 1,
   "width": 1920,
   "height": 1080,
@@ -20,10 +20,10 @@
       "title": "CLB Hỗ Trợ Học Tập",
       "x": 220,
       "y": 852,
-      "questTitle": "Chinh phục Giải Tích 1 (MI1111) để lên Năm 2",
-      "dialogueIdle": "Boss Giải Tích 1 được Khiên Bất Tử bảo vệ cho tới khi em đánh bại Boss phụ Kỳ Thi Giữa Kỳ! Cẩn thận đội Lính Gác và vùng làm chậm diện rộng nhé!",
-      "dialogueInProgress": "Hãy dồn sát thương hạ Boss phụ Giữa Kỳ trước, sau đó dùng đòn Cận Chiến làm choáng và Tầm Xa làm chậm Boss Giải Tích 1!",
-      "dialogueCompleted": "Chúc mừng em hoàn thành Năm 1 Đại Cương! Đi qua cổng PHẢI để vào tòa D9 học Năm 2!"
+      "questTitle": "Màn 2 — Chinh phục Giải Tích 1 (MI1111)",
+      "dialogueIdle": "Boss phụ Đạo Hàm càng đuổi liên tục càng tăng tốc! Hãy nhảy lên bục cao để cắt tầm nhìn reset tốc độ của nó, và chui xuống dưới bục để tránh Mưa Tích Phân!",
+      "dialogueInProgress": "Cẩn thận Vùng Tiệm Cận hút vào tâm và Lính Bay bổ nhào! Ở độ khó cao khi Boss lên bục cao nhất gọi Mưa Tích Phân, hãy nấp ngay bên dưới các bục nhảy!",
+      "dialogueCompleted": "Chúc mừng hoàn thành Giải Tích 1! Đi qua cổng PHẢI để vào tòa D9 thi CTDL & GT!"
     }
   ],
   "enemies": [

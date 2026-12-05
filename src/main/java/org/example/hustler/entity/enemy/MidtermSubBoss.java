@@ -7,19 +7,12 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
+import org.example.hustler.entity.enemy.boss.GuardSquadProfile;
 
 import java.util.List;
 
 /**
- * Boss phụ (Assist Sub-Boss): "Kỳ Thi Giữa Kỳ" ({@code MidtermSubBoss}):
- * <ul>
- *   <li>Được Boss chính ({@link CourseBoss}) triệu hồi khi bắt đầu trận đấu để giao chiến trực tiếp với người chơi.</li>
- *   <li>Liên tục di chuyển linh hoạt, chỉ nhảy lên các <b>bục thấp lân cận</b> ({@link #MAX_LOW_PLATFORM_STEP_HEIGHT}),
- *       không nhảy trực tiếp từ mặt đất lên bục cao nhất, và tự động tụt xuống khỏi bục ({@link #dropDownFromPlatform()}).</li>
- *   <li>Kích hoạt chiêu triệu hồi đội {@code 3} đơn vị nhỏ {@link GuardMinionEnemy} ngay khi vào trận
- *       (giãn cách {@code 1.0s} giữa các con, hồi chiêu {@code 18.0s}), <b>giới hạn tối đa {@link #MAX_ACTIVE_GUARDS} = 3 Lính Gác
- *       đang sống cùng lúc</b> (chỉ triệu hồi bù khi có Lính Gác bị tiêu diệt, không sinh vô hạn).</li>
- * </ul>
+ * Boss phụ Màn 1 (Đại Số Tuyến Tính): <b>"Kỳ Thi Giữa Kỳ" ({@code MidtermSubBoss})</b>.
  */
 public class MidtermSubBoss extends PlatformEnemy {
 
@@ -29,17 +22,11 @@ public class MidtermSubBoss extends PlatformEnemy {
     public static final double DEFAULT_DAMAGE = 16.0;
     public static final double DEFAULT_SPEED = 160.0;
 
-    /**
-     * Trọng lực và lực nhảy vừa đủ lên bục thấp (~219px độ cao cực đại), không nhảy thẳng từ mặt đất lên bục cao nhất.
-     */
     public static final double GRAVITY = 1250.0;
     public static final double JUMP_VELOCITY = -740.0;
     public static final double MAX_LOW_PLATFORM_STEP_HEIGHT = 205.0;
     public static final double MAX_LOW_PLATFORM_HORIZONTAL_GAP = 120.0;
 
-    /**
-     * Chiêu triệu hồi Lính Gác của Boss phụ: tối đa 3 con đang sống cùng lúc, giãn cách 1.0s/con, hồi chiêu 18.0s.
-     */
     public static final int GUARD_SQUAD_SIZE = 3;
     public static final int MAX_ACTIVE_GUARDS = GUARD_SQUAD_SIZE;
     public static final double BASE_GUARD_SUMMON_COOLDOWN = 18.0;
@@ -60,8 +47,8 @@ public class MidtermSubBoss extends PlatformEnemy {
     private static final Font TITLE_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 11);
     private static final Font CODE_FONT = Font.font("Monospaced", FontWeight.BOLD, 10);
 
-    private final String courseCode;
-    private final GuardSquadSummoner guardSummoner;
+    protected final String courseCode;
+    protected final GuardSquadSummoner guardSummoner;
 
     public MidtermSubBoss(double x, double y) {
         this("Kỳ Thi Giữa Kỳ", "GIỮA KỲ", x, y, DEFAULT_MAX_HEALTH, DEFAULT_DAMAGE, DEFAULT_SPEED);
@@ -69,8 +56,16 @@ public class MidtermSubBoss extends PlatformEnemy {
 
     public MidtermSubBoss(String parentCourseName, String courseCode, double x, double y,
                           double maxHealth, double damage, double speed) {
+        this(parentCourseName, courseCode, x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
+                maxHealth, damage, speed, GuardSquadProfile.algebraWalkingMelee());
+    }
+
+    public MidtermSubBoss(String parentCourseName, String courseCode, double x, double y,
+                          double width, double height,
+                          double maxHealth, double damage, double speed,
+                          GuardSquadProfile squadProfile) {
         super("Kỳ Thi Giữa Kỳ — " + (parentCourseName != null ? parentCourseName : "HUST"),
-                x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
+                x, y, width, height,
                 maxHealth, damage, Math.max(CourseBoss.FAST_BOSS_MIN_SPEED, speed),
                 new DsaPhaseStrategy(1, "GIỮA KỲ!"),
                 GRAVITY, JUMP_VELOCITY, 1.40,
@@ -81,7 +76,8 @@ public class MidtermSubBoss extends PlatformEnemy {
                 false);
         this.courseCode = courseCode != null ? courseCode : "MIDTERM";
         this.guardSummoner = new GuardSquadSummoner(
-                this, MAX_ACTIVE_GUARDS, BASE_GUARD_SUMMON_COOLDOWN, GUARD_SUMMON_STEP_INTERVAL, GUARD_POST_OFFSETS);
+                this, MAX_ACTIVE_GUARDS, BASE_GUARD_SUMMON_COOLDOWN, GUARD_SUMMON_STEP_INTERVAL,
+                GUARD_POST_OFFSETS, squadProfile);
     }
 
     @Override
@@ -90,7 +86,7 @@ public class MidtermSubBoss extends PlatformEnemy {
         guardSummoner.update(deltaTime, null, null);
     }
 
-    public GuardMinionEnemy summonGuardMinion(int indexInWave) {
+    public Enemy summonGuardMinion(int indexInWave) {
         return guardSummoner.summonOne(indexInWave);
     }
 
@@ -98,7 +94,7 @@ public class MidtermSubBoss extends PlatformEnemy {
         return guardSummoner.getActiveGuardCount();
     }
 
-    public List<GuardMinionEnemy> getActiveGuards() {
+    public List<Enemy> getActiveGuards() {
         return guardSummoner.getActiveGuards();
     }
 
@@ -130,7 +126,6 @@ public class MidtermSubBoss extends PlatformEnemy {
         double cy = getCenterY();
         double stride = isStunned() ? 0.0 : Math.sin(animTimer * 1.4) * 10.0;
 
-        // Vệt tàn ảnh khi Boss phụ di chuyển liên tục
         if (!isStunned() && !isSlowed() && Math.abs(vx) > 125.0) {
             gc.setFill(AFTERIMAGE_COLOR);
             gc.fillRoundRect(x - facingDirection * 18 + 6, y + 18, width - 12, height - 34, 12, 12);
@@ -143,13 +138,11 @@ public class MidtermSubBoss extends PlatformEnemy {
             gc.strokeArc(slashX, y + 6, 105, 74, facingDirection >= 0 ? -65 : 115, 130, ArcType.OPEN);
         }
 
-        // Chân lướt nhanh
         gc.setStroke(LEG_COLOR);
         gc.setLineWidth(7.5);
         gc.strokeLine(cx - 11, y + height - 22, cx - 14 + stride, y + height);
         gc.strokeLine(cx + 11, y + height - 22, cx + 14 - stride, y + height);
 
-        // Thân võ phục Boss Phụ (Kỳ Thi Giữa Kỳ)
         Color bodyFill = isStunned() ? BODY_STUNNED : BODY_NORMAL;
         Color bodyBorder = isSlowed() ? BORDER_SLOWED : BORDER_NORMAL;
         gc.setFill(bodyFill);
@@ -158,14 +151,12 @@ public class MidtermSubBoss extends PlatformEnemy {
         gc.setLineWidth(2.5);
         gc.strokeRoundRect(x + 6, y + 20, width - 12, height - 38, 12, 12);
 
-        // Đầu & băng trán chiến đấu
         gc.setFill(HEAD_COLOR);
         gc.fillOval(cx - 14, y + 2, 28, 22);
         gc.setStroke(bodyBorder);
         gc.setLineWidth(2.0);
         gc.strokeOval(cx - 14, y + 2, 28, 22);
 
-        // Thanh đoản kiếm / bút chiến đấu
         double bladeEndX = cx + facingDirection * (width * 0.60 + (isMeleeSmashing() ? 22.0 : 0.0));
         double bladeEndY = y + 32 + (isMeleeSmashing() ? 10.0 : -8.0);
         gc.setStroke(BLADE_COLOR);

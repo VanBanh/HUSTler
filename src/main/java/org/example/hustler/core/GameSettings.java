@@ -5,22 +5,20 @@ package org.example.hustler.core;
  * <p>
  * Bao gồm 1 thanh điều chỉnh duy nhất với 4 mức độ từ Dễ -&gt; Bình Thường -&gt; Khó -&gt; Ác Mộng:
  * <ul>
- *   <li><b>Dễ (EASY)</b>: Tăng thời gian hồi chiêu của Boss (x1.75), giảm sát thương (55%) và giảm máu (60%) của Quái/Boss.</li>
+ *   <li><b>Dễ (EASY)</b>: Tăng thời gian hồi chiêu của Boss (x1.75), cảnh báo chiêu dài hơn (x1.25), giảm sát thương (45%) và máu (60%).</li>
  *   <li><b>Bình Thường (NORMAL)</b>: Thông số chuẩn Bách Khoa (x1.00).</li>
- *   <li><b>Khó (HARD)</b>: Boss hồi chiêu nhanh hơn (x0.80), sát thương (130%), máu (135%); ở ải Năm 3 &amp; Năm 4 khi máu xuống dưới 50%,
- *       Boss chính ngừng gọi Lính Gác, dịch chuyển ra xa người chơi nhất có thể và tung đòn đánh xa diện rộng (không gây choáng).</li>
- *   <li><b>Ác Mộng (NIGHTMARE)</b>: Boss hồi chiêu rất nhanh (x0.65), sát thương (155%), máu (165%); ở ải Năm 3 &amp; Năm 4,
- *       Boss chính ngừng gọi Lính Gác khi máu xuống dưới 50% và dịch chuyển ra xa + tung đòn đánh xa diện rộng 2 lần (mỗi lần mất 1/3 máu).</li>
+ *   <li><b>Khó (HARD)</b>: Boss hồi chiêu nhanh hơn (x0.80), giảm thời gian cảnh báo telegraph (x0.62), sát thương quái x1.15, cho phép Boss hoán đổi vị trí với Boss phụ khi bị ép dồn, và kích hoạt tuyệt kỹ Pha Độ Khó Cao theo từng màn.</li>
+ *   <li><b>Ác Mộng (NIGHTMARE)</b>: Boss hồi chiêu rất nhanh (x0.65), giảm mạnh thời gian cảnh báo telegraph (x0.45), sát thương quái x1.30, hoán đổi vị trí với Boss phụ khi bị dồn ép, và kích hoạt tuyệt kỹ Pha Độ Khó Cao nhiều mốc máu hơn.</li>
  * </ul>
  */
 public final class GameSettings {
 
     public enum Difficulty {
-        EASY("Dễ", 1.75, 0.55, 0.60),
-        NORMAL("Bình Thường", 1.00, 1.00, 1.00),
-        HARD("Khó", 0.80, 1.30, 1.35),
-        NIGHTMARE("Ác Mộng", 0.65, 1.55, 1.65),
-        CUSTOM("Tùy Chỉnh", 1.50, 0.70, 0.70);
+        EASY("Dễ", 1.75, 0.45, 0.60, 1.25),
+        NORMAL("Bình Thường", 1.00, 1.00, 1.00, 1.00),
+        HARD("Khó", 0.80, 1.15, 1.35, 0.62),
+        NIGHTMARE("Ác Mộng", 0.65, 1.30, 1.65, 0.45),
+        CUSTOM("Tùy Chỉnh", 1.50, 0.70, 0.70, 1.00);
 
         private static final Difficulty[] BAR_LEVELS = {EASY, NORMAL, HARD, NIGHTMARE};
 
@@ -28,15 +26,18 @@ public final class GameSettings {
         private final double defaultBossCooldownMultiplier;
         private final double defaultEnemyDamageMultiplier;
         private final double defaultEnemyHealthMultiplier;
+        private final double defaultTelegraphDurationMultiplier;
 
         Difficulty(String displayName,
                    double defaultBossCooldownMultiplier,
                    double defaultEnemyDamageMultiplier,
-                   double defaultEnemyHealthMultiplier) {
+                   double defaultEnemyHealthMultiplier,
+                   double defaultTelegraphDurationMultiplier) {
             this.displayName = displayName;
             this.defaultBossCooldownMultiplier = defaultBossCooldownMultiplier;
             this.defaultEnemyDamageMultiplier = defaultEnemyDamageMultiplier;
             this.defaultEnemyHealthMultiplier = defaultEnemyHealthMultiplier;
+            this.defaultTelegraphDurationMultiplier = defaultTelegraphDurationMultiplier;
         }
 
         public String getDisplayName() {
@@ -55,6 +56,10 @@ public final class GameSettings {
             return defaultEnemyHealthMultiplier;
         }
 
+        public double getDefaultTelegraphDurationMultiplier() {
+            return defaultTelegraphDurationMultiplier;
+        }
+
         public static Difficulty[] getBarLevels() {
             return BAR_LEVELS.clone();
         }
@@ -64,6 +69,7 @@ public final class GameSettings {
     private static double bossCooldownMultiplier = 1.00;
     private static double enemyDamageMultiplier = 1.00;
     private static double enemyHealthMultiplier = 1.00;
+    private static double telegraphDurationMultiplier = 1.00;
 
     private GameSettings() {
     }
@@ -79,6 +85,7 @@ public final class GameSettings {
         bossCooldownMultiplier = difficulty.getDefaultBossCooldownMultiplier();
         enemyDamageMultiplier = difficulty.getDefaultEnemyDamageMultiplier();
         enemyHealthMultiplier = difficulty.getDefaultEnemyHealthMultiplier();
+        telegraphDurationMultiplier = difficulty.getDefaultTelegraphDurationMultiplier();
     }
 
     /**
@@ -117,6 +124,20 @@ public final class GameSettings {
 
     public static Difficulty getCurrentDifficulty() {
         return currentDifficulty;
+    }
+
+    /**
+     * Kiểm tra có đang ở 2 mức độ khó cao nhất ({@link Difficulty#HARD} hoặc {@link Difficulty#NIGHTMARE}) hay không.
+     */
+    public static boolean isHighDifficulty() {
+        return currentDifficulty == Difficulty.HARD || currentDifficulty == Difficulty.NIGHTMARE;
+    }
+
+    /**
+     * Hệ số thời gian cảnh báo trước khi tung chiêu (Telegraph): giảm rõ rệt ở 2 mức độ khó cao nhất.
+     */
+    public static double getTelegraphDurationMultiplier() {
+        return telegraphDurationMultiplier;
     }
 
     public static double getBossCooldownMultiplier() {

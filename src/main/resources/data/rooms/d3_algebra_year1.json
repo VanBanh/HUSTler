@@ -1,6 +1,6 @@
 {
   "id": "d3_algebra_year1",
-  "name": "Giảng Đường D3 — Năm 1: Môn Đại Số (MI1141)",
+  "name": "Giảng Đường D3 — Màn 1: Đại Số Tuyến Tính (MI1141)",
   "academicYear": 1,
   "width": 1920,
   "height": 1080,
@@ -21,10 +21,10 @@
       "title": "Giảng đường D3",
       "x": 220,
       "y": 852,
-      "questTitle": "Vượt qua kỳ thi Đại Số Tuyến Tính (MI1141)",
-      "dialogueIdle": "Boss Đại Số đang bật Khiên Bất Tử và triệu hồi Boss phụ Kỳ Thi Giữa Kỳ cùng đội Lính Gác! Hãy hạ gục Boss phụ Giữa Kỳ trước để phá khiên của Boss chính!",
-      "dialogueInProgress": "Ưu tiên hạ Boss phụ Kỳ Thi Giữa Kỳ để phá khiên bất tử, đồng thời chú ý tránh các vùng tròn làm chậm và đạn choáng tầm xa!",
-      "dialogueCompleted": "Qua môn Đại Số xuất sắc (+4 tín chỉ)! Hãy sang cổng PHẢI tới tòa D5 thi Giải Tích 1!"
+      "questTitle": "Màn 1 — Vượt qua Boss Đại Số Tuyến Tính (MI1141)",
+      "dialogueIdle": "Boss Đại Số miễn sát thương cho tới khi hạ Boss phụ Kỳ Thi Giữa Kỳ! Nhảy lên bục né Laser Ma Trận quét ngang/dọc, và cảnh giác AoE đẩy lùi ở độ khó cao!",
+      "dialogueInProgress": "Hạ Boss phụ Giữa Kỳ trước để phá bất tử! Dùng [W/SPACE] nhảy bục hoặc [S] tụt bục né tia Laser Ma Trận và tránh vùng det(A)=0 làm chậm!",
+      "dialogueCompleted": "Qua môn Đại Số xuất sắc (+4 tín chỉ)! Hãy sang cổng PHẢI tới tòa D5 chinh phục Giải Tích 1!"
     }
   ],
   "enemies": [

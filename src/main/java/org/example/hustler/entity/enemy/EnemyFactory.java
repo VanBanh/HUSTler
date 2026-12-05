@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * Factory Pattern ({@code EnemyFactory}) quản lý việc đăng ký và khởi tạo tất cả các loại Quái vật, Lính Gác, Boss phụ và Boss chính
- * xuyên suốt 4 năm học tại Đại Học Bách Khoa Hà Nội (HUST).
+ * xuyên suốt 4 màn chơi tại Đại Học Bách Khoa Hà Nội (HUST).
  */
 public final class EnemyFactory {
 
@@ -64,7 +64,7 @@ public final class EnemyFactory {
                 "MINI_FAILED_COURSE_ENEMY"
         );
 
-        // 2c. Đơn vị nhỏ "Lính Gác" (GuardMinionEnemy - GuardPatrolStrategy)
+        // 2c. Lính Gác Màn 1: Lính cận chiến đi bộ cơ bản (GuardMinionEnemy)
         registerAliases(GuardMinionEnemy::new,
                 "LINH_GAC",
                 "GUARD",
@@ -73,7 +73,35 @@ public final class EnemyFactory {
                 "GIAM_THI"
         );
 
-        // 2d. Boss phụ "Kỳ Thi Giữa Kỳ" (MidtermSubBoss)
+        // 2d. Lính Gác Màn 2: Lính bay cận chiến bổ nhào (CalculusDiveGuardEnemy - KHÔNG bắn đạn)
+        registerAliases(CalculusDiveGuardEnemy::new,
+                "LINH_BAY_GIAI_TICH",
+                "LINH_BAY_BO_NHAO",
+                "CALCULUS_DIVE_GUARD",
+                "FLYING_GUARD"
+        );
+
+        // 2e. Lính Gác Màn 3: Lính cảm tử tự nổ (BomberGuardEnemy - KHÔNG bắn đạn)
+        registerAliases(BomberGuardEnemy::new,
+                "LINH_CAM_TU",
+                "BOMBER_GUARD",
+                "SUICIDE_GUARD"
+        );
+
+        // 2f. Lính Gác Màn 4: Lính cận chiến hào quang làm chậm & Lính hộ vệ hồi máu (KHÔNG bắn đạn)
+        registerAliases(SlowAuraGuardEnemy::new,
+                "LINH_LAM_CHAM",
+                "LINH_HAO_QUANG_CHAM",
+                "SLOW_AURA_GUARD"
+        );
+
+        registerAliases(HealerGuardEnemy::new,
+                "LINH_HO_VE",
+                "LINH_HOI_MAU",
+                "HEALER_GUARD"
+        );
+
+        // 2g. Các loại Boss phụ & Mục tiêu cơ chế đặc thù theo màn
         registerAliases(MidtermSubBoss::new,
                 "BOSS_GIUA_KY",
                 "KI_THI_GIUA_KI",
@@ -85,7 +113,31 @@ public final class EnemyFactory {
                 "SUB_BOSS"
         );
 
-        // 3. Boss Năm 1: Đại Số (MI1141) & Giải Tích 1 (MI1111)
+        registerAliases(DerivativeSubBoss::new,
+                "BOSS_PHU_DAO_HAM",
+                "DAO_HAM",
+                "DERIVATIVE_SUB_BOSS"
+        );
+
+        registerAliases(RecursiveSubBoss::new,
+                "BOSS_PHU_DE_QUY",
+                "PHAN_THAN_DE_QUY",
+                "RECURSIVE_SUB_BOSS"
+        );
+
+        registerAliases(BugTargetEnemy::new,
+                "MUC_TIEU_BUG",
+                "DEADLINE_BUG",
+                "SHIELD_BUG"
+        );
+
+        registerAliases(PointerNodeEnemy::new,
+                "CON_TRO",
+                "CON_TRO_HOI_MAU",
+                "POINTER_NODE"
+        );
+
+        // 3. Boss Màn 1: Đại Số Tuyến Tính (MI1141)
         registerAliases(AlgebraBoss::new,
                 "BOSS_DAI_SO",
                 "DAI_SO",
@@ -95,6 +147,7 @@ public final class EnemyFactory {
                 "MI1141"
         );
 
+        // 4. Boss Màn 2: Giải Tích 1 (MI1111)
         registerAliases(CalculusBoss::new,
                 "BOSS_GIAI_TICH_1",
                 "BOSS_GIAI_TICH",
@@ -107,7 +160,7 @@ public final class EnemyFactory {
                 "MI1111"
         );
 
-        // 4. Boss Năm 2: Cấu Trúc Dữ Liệu & Giải Thuật (DsaBoss - IT3011)
+        // 5. Boss Màn 3: Cấu Trúc Dữ Liệu & Giải Thuật (DsaBoss - IT3011)
         registerAliases(DsaBoss::new,
                 "BOSS_DSA",
                 "DSA_BOSS",
@@ -122,7 +175,7 @@ public final class EnemyFactory {
                 "IT3011"
         );
 
-        // 5. Boss Năm 3: Hệ Điều Hành & Mạng Máy Tính (IT3070) - Tốc độ đã giảm cân bằng (168)
+        // 5b. Boss phụ trợ dự phòng (Hệ Điều Hành - giữ đăng ký trong Factory cho khả năng mở rộng)
         registerAliases((x, y) -> new CourseBoss(
                         "Hệ Điều Hành & Mạng", 3, "IT3070", "OS", "DEADLOCK!", x, y, 1100.0, 28.0, 168.0),
                 "BOSS_HE_DIEU_HANH",
@@ -132,9 +185,8 @@ public final class EnemyFactory {
                 "IT3070"
         );
 
-        // 6. Boss Năm 4: Đồ Án Tốt Nghiệp (IT4995) - Tốc độ đã giảm cân bằng (175)
-        registerAliases((x, y) -> new CourseBoss(
-                        "Hội Đồng Đồ Án Tốt Nghiệp", 4, "IT4995", "ĐATN", "DEFENSE()", x, y, 1350.0, 32.0, 175.0),
+        // 6. Boss Màn 4 (Trùm Cuối): Hội Đồng Đồ Án Tốt Nghiệp (ThesisBoss - IT4995)
+        registerAliases(ThesisBoss::new,
                 "BOSS_DO_AN",
                 "DO_AN_TOT_NGHIEP",
                 "BOSS_THESIS",
@@ -143,7 +195,7 @@ public final class EnemyFactory {
                 "IT4995"
         );
 
-        // 7. Quái thường trong các tòa giảng đường (Deadline, Bug, Quái Thường)
+        // 7. Quái thường trong các tòa giảng đường
         registerAliases((x, y) -> new BasicEnemy(
                         "Quái Thường", x, y, 42, 42, 65.0, 12.0, 130.0, BASIC_ENEMY_COLOR, "E"),
                 "BASIC",

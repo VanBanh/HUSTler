@@ -1,6 +1,6 @@
 {
   "id": "c1_thesis_year4",
-  "name": "Hội Trường C1 — Năm 4: Bảo Vệ Đồ Án Tốt Nghiệp (IT4995)",
+  "name": "Hội Trường C1 — Màn 4 (Trùm Cuối): Bảo Vệ Đồ Án Tốt Nghiệp (IT4995)",
   "academicYear": 4,
   "width": 1920,
   "height": 1080,
@@ -19,10 +19,10 @@
       "title": "Tòa Nhà C1",
       "x": 220,
       "y": 852,
-      "questTitle": "Bảo vệ thành công Đồ Án Tốt Nghiệp để nhận Bằng Kỹ Sư Bách Khoa",
-      "dialogueIdle": "Hội Đồng Đồ Án đang bật Khiên Bất Tử! Vượt qua Boss phụ Kỳ Thi Giữa Kỳ trước để bước vào màn phản biện quyết định với Chủ Tịch Hội Đồng!",
-      "dialogueInProgress": "Giữ vững tinh thần trước đội Lính Gác, vùng làm chậm phản biện và tuyệt kỹ dịch chuyển xả đạn diện rộng ở độ khó cao!",
-      "dialogueCompleted": "CHÚC MỪNG TÂN KỸ SƯ ĐẠI HỌC BÁCH KHOA HÀ NỘI! Bạn đã chinh phục trọn vẹn 4 năm học!"
+      "questTitle": "Màn 4 (Trùm Cuối) — Bảo vệ Đồ Án Tốt Nghiệp nhận Bằng Kỹ Sư Bách Khoa",
+      "dialogueIdle": "Trùm Cuối Đồ Án KHÔNG bất tử đầu trận nhưng cứ mỗi 15 giây sẽ bật Khiên Deadline! Khi khiên bật, hãy nhảy lên các bục phá sạch mục tiêu BUG để tắt khiên!",
+      "dialogueInProgress": "Hạ Lính Hộ Vệ hồi máu quanh Boss, nhảy/tụt bục né Tia Phản Biện tốc độ cao, và coi chừng Pha Nước Rút (<30% HP) lướt cận chiến liên hoàn kèm sóng xung kích!",
+      "dialogueCompleted": "CHÚC MỪNG TÂN KỸ SƯ ĐẠI HỌC BÁCH KHOA HÀ NỘI! Bạn đã chinh phục trọn vẹn cả 4 màn thử thách!"
     }
   ],
   "enemies": [

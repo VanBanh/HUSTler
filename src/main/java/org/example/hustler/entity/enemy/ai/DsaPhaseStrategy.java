@@ -13,25 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chiến thuật hành động cho Boss chính &amp; Boss phụ (Phase 1 &amp; Phase 2):
- * <ul>
- *   <li><b>Liên tục di chuyển &amp; lên/xuống bục thấp linh hoạt</b>: Boss không bao giờ đứng khựng tại chỗ
- *       khi áp sát người chơi mà liên tục đảo cánh qua lại quanh mục tiêu; chỉ tự động nhảy lên các <b>bục thấp gần nó</b>
- *       (không nhảy trực tiếp từ mặt đất lên bục cao nhất) và <b>tự động tụt xuống khỏi bục ({@code dropDownFromPlatform()})</b>
- *       nếu người chơi đứng bên dưới.</li>
- *   <li><b>Đánh thường cận chiến (Melee Smash) KHÔNG gây choáng</b>: Khi khoảng cách {@code <= 145px}, Boss tung đòn cận chiến
- *       gây sát thương trực tiếp nhưng không làm choáng người chơi.</li>
- *   <li><b>Đòn đánh xa theo chu kỳ 3.0s &amp; gây choáng</b>: Kích hoạt khi khoảng cách {@code >= 280px}.</li>
- *   <li><b>Vùng tròn làm chậm rộng gấp đôi</b> ({@link #PHASE_1_SLOW_ZONE_RADIUS} = {@code 170px},
- *       {@link #PHASE_2_SLOW_ZONE_RADIUS} = {@code 210px}): chỉ làm chậm tốc độ di chuyển, không trói chân người chơi.</li>
- * </ul>
+ * Chiến thuật hành động cho Boss chính &amp; Boss phụ (Phase 1 &amp; Phase 2).
+ * Khi thực thể là {@link CourseBoss}, kỹ năng vùng hỗ trợ sẽ tự động ủy quyền sang {@code SupportZoneBehavior} riêng của từng màn.
  */
 public class DsaPhaseStrategy implements EnemyAIStrategy {
 
     public static final double MELEE_ATTACK_RANGE = 145.0;
-    /**
-     * Khoảng cách kích hoạt đánh xa: tầm ~1/5 màn hình hiển thị (~280px).
-     */
     public static final double RANGED_ATTACK_MIN_DISTANCE = 280.0;
     public static final double DEFAULT_RANGED_ATTACK_INTERVAL = 3.0;
     public static final double JUMP_HEIGHT_DIFFERENCE_TRIGGER = 65.0;
@@ -79,7 +66,6 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             this.binaryTreeDepth = 1;
             this.projectileSpeed = 330.0;
         } else {
-            // Phase 2 (30% - 65% máu): nhịp độ nhỉnh hơn nhẹ, đạn phân nhánh sâu hơn; chu kỳ đánh xa giữ 3.0s
             this.baseBinaryTreeInterval = DEFAULT_RANGED_ATTACK_INTERVAL;
             this.baseInfiniteLoopInterval = 3.60;
             this.baseMeleeInterval = 0.68;
@@ -108,7 +94,6 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         double initialDist = enemy.distanceTo(target);
         boolean firedRangedThisTick = false;
 
-        // 1. Đòn đánh xa theo chu kỳ đều đặn (3.0s): cứ mỗi chu kỳ hoàn tất, nếu khoảng cách >= ~1/5 màn hình thì phóng đạn gây choáng
         double effectiveBinaryInterval = Math.max(0.05, getBinaryTreeInterval());
         while (binaryTreeCooldownTimer >= effectiveBinaryInterval) {
             binaryTreeCooldownTimer -= effectiveBinaryInterval;
@@ -127,10 +112,8 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
             }
         }
 
-        // 2. Liên tục di chuyển qua lại quanh người chơi, kết hợp tự động nhảy lên bục thấp gần đó hoặc tụt xuống bục
         moveAndNavigatePlatformsContinuously(enemy, target, deltaTime);
 
-        // 3. Đánh thường cận chiến (KHÔNG gây choáng) khi ở trong tầm cận chiến
         double distAfterMove = enemy.distanceTo(target);
         if (!firedRangedThisTick
                 && (distAfterMove <= MELEE_ATTACK_RANGE || initialDist <= MELEE_ATTACK_RANGE)
@@ -190,7 +173,6 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         double remaining = moveSpeed * deltaTime;
         double span = rightBound - leftBound;
 
-        // Nếu đang ở ngoài vùng đảo cánh, trước tiên tiến thẳng vào biên gần nhất
         if (centerX > rightBound) {
             double step = Math.min(remaining, centerX - rightBound);
             centerX -= step;
@@ -261,9 +243,6 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         }
     }
 
-    /**
-     * Đòn đánh thường (cận chiến) của Boss: chỉ gây sát thương cận chiến, KHÔNG gây choáng lên người chơi.
-     */
     public boolean performMeleeAttack(Enemy enemy, Player target) {
         if (enemy == null || target == null || target.isDead()) {
             return false;
@@ -273,9 +252,6 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         return true;
     }
 
-    /**
-     * Đòn đánh xa theo chu kỳ của Boss: phóng đạn phân nhánh mang hiệu ứng GÂY CHOÁNG khi trúng người chơi.
-     */
     public List<Projectile> castBinaryTreeBranching(Enemy enemy, Player target) {
         List<Projectile> created = new ArrayList<>(1);
         double baseAngle = Math.PI;
@@ -306,11 +282,11 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         return created;
     }
 
-    /**
-     * Tung vùng tròn làm chậm diện rộng (bán kính mở rộng gấp đôi: Phase 1 = 170px, Phase 2 = 210px),
-     * chỉ làm chậm người chơi chứ không trói chân ngắt di chuyển.
-     */
     public InfiniteLoopZone castInfiniteLoop(Enemy enemy, Player target) {
+        if (enemy instanceof CourseBoss courseBoss) {
+            return courseBoss.castSupportCrowdControl(target);
+        }
+
         double zoneCenterX = (target != null) ? target.getCenterX() : enemy.getCenterX();
         double zoneCenterY = (target != null) ? target.getCenterY() : enemy.getCenterY();
 

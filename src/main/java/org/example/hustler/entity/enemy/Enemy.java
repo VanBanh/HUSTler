@@ -4,6 +4,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import org.example.hustler.combat.CombatHazard;
 import org.example.hustler.combat.Damageable;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
@@ -66,6 +67,7 @@ public abstract class Enemy extends Entity implements Damageable {
     protected final List<Projectile> spawnedProjectiles = new ArrayList<>();
     protected final List<Enemy> spawnedMinions = new ArrayList<>();
     protected final List<InfiniteLoopZone> spawnedLoopZones = new ArrayList<>();
+    protected final List<CombatHazard> spawnedHazards = new ArrayList<>();
 
     public Enemy(String name, double x, double y, double width, double height,
                  double maxHealth, double damage, double speed, EnemyAIStrategy strategy) {
@@ -93,7 +95,6 @@ public abstract class Enemy extends Entity implements Damageable {
 
     /**
      * Gây choáng (Stun) lên Quái / Boss trong {@code durationSeconds} giây.
-     * Khi bị choáng, Boss đứng khựng lại, không thể di chuyển, nhảy hoặc tung đòn tấn công.
      */
     public void applyStun(double durationSeconds) {
         if (durationSeconds <= 0 || isDead() || !active) {
@@ -105,8 +106,7 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     /**
-     * Gây choáng từ đòn đánh của người chơi kèm thời gian kháng choáng liên hoàn ({@code resistanceCooldownSeconds})
-     * để tránh việc chém liên tục làm Boss bị khóa cứng vĩnh viễn.
+     * Gây choáng từ đòn đánh của người chơi kèm thời gian kháng choáng liên hoàn ({@code resistanceCooldownSeconds}).
      */
     public boolean tryApplyHitStun(double durationSeconds, double resistanceCooldownSeconds) {
         if (durationSeconds <= 0 || isDead() || !active || stunResistanceTimer > 0) {
@@ -118,8 +118,7 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     /**
-     * Gây hiệu ứng làm chậm (Slow) tốc độ di chuyển của Quái / Boss theo hệ số {@code factor} (0.1 -> 1.0)
-     * trong {@code durationSeconds} giây.
+     * Gây hiệu ứng làm chậm (Slow) tốc độ di chuyển của Quái / Boss theo hệ số {@code factor} (0.1 -> 1.0).
      */
     public void applySlow(double factor, double durationSeconds) {
         if (durationSeconds <= 0 || isDead() || !active) {
@@ -128,6 +127,16 @@ public abstract class Enemy extends Entity implements Damageable {
         double clampedFactor = Math.clamp(factor, 0.1, 1.0);
         this.speedMultiplier = Math.min(this.speedMultiplier, clampedFactor);
         this.slowTimer = Math.max(this.slowTimer, durationSeconds);
+    }
+
+    /**
+     * Hồi phục máu cho thực thể (ví dụ từ Con trỏ liên kết ở Màn 3 hoặc Lính Hộ Vệ ở Màn 4), không vượt quá máu tối đa.
+     */
+    public void heal(double amount) {
+        if (amount <= 0 || isDead() || !active) {
+            return;
+        }
+        this.health = Math.min(this.maxHealth, this.health + amount);
     }
 
     /**
@@ -278,6 +287,13 @@ public abstract class Enemy extends Entity implements Damageable {
         }
     }
 
+    public void spawnHazard(CombatHazard hazard) {
+        if (hazard != null) {
+            spawnedHazards.add(hazard);
+            triggerAttackAnimation();
+        }
+    }
+
     public List<Projectile> consumeSpawnedProjectiles() {
         if (spawnedProjectiles.isEmpty()) {
             return Collections.emptyList();
@@ -317,10 +333,19 @@ public abstract class Enemy extends Entity implements Damageable {
         return Collections.unmodifiableList(spawnedLoopZones);
     }
 
-    /**
-     * Vẽ hiệu ứng trực quan khi Quái / Boss đang bị Choáng (vòng sao vàng trên đầu)
-     * hoặc bị Làm Chậm (vòng băng xanh dưới chân).
-     */
+    public List<CombatHazard> consumeSpawnedHazards() {
+        if (spawnedHazards.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<CombatHazard> result = new ArrayList<>(spawnedHazards);
+        spawnedHazards.clear();
+        return result;
+    }
+
+    public List<CombatHazard> getSpawnedHazards() {
+        return Collections.unmodifiableList(spawnedHazards);
+    }
+
     protected void renderCrowdControlEffects(GraphicsContext gc) {
         if (gc == null) {
             return;
@@ -432,9 +457,6 @@ public abstract class Enemy extends Entity implements Damageable {
         this.damage = this.baseDamage;
     }
 
-    /**
-     * Trả về tốc độ di chuyển thực tế của Quái / Boss (tự động giảm khi đang bị Làm Chậm hoặc bằng 0 khi bị Choáng).
-     */
     public double getSpeed() {
         if (isStunned()) {
             return 0.0;

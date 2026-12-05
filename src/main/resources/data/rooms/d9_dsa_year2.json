@@ -1,6 +1,6 @@
 {
   "id": "d9_dsa_year2",
-  "name": "Giảng Đường D9 — Năm 2: Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
+  "name": "Giảng Đường D9 — Màn 3: Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
   "academicYear": 2,
   "width": 1920,
   "height": 1080,
@@ -21,10 +21,10 @@
       "title": "Tòa D9",
       "x": 220,
       "y": 852,
-      "questTitle": "Đánh bại Boss Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
-      "dialogueIdle": "Boss CTDL & GT đang bật Khiên Bất Tử phía sau Boss phụ Kỳ Thi Giữa Kỳ! Đánh bại Boss phụ để phá khiên, và dè chừng đạn Cây Nhị Phân phân nhánh!",
-      "dialogueInProgress": "Né các nhánh đạn đệ quy gây choáng và vòng tròn while(true) làm chậm, tận dụng các bục giảng để phản công!",
-      "dialogueCompleted": "Xuất sắc vượt qua Năm 2! Hãy tiến sang cổng PHẢI tới tòa B1 cho kỳ học Năm 3!"
+      "questTitle": "Màn 3 — Đánh bại Boss Cấu Trúc Dữ Liệu & Giải Thuật (IT3011)",
+      "dialogueIdle": "Boss phụ Phân Thân Đệ Quy khi bị hạ sẽ tách thành 2 bản sao nhỏ chạy nhanh hơn — phải diệt sạch mới phá được khiên Boss chính! Đừng đứng trong Vòng Lặp while(true) quá 2 giây!",
+      "dialogueInProgress": "Tránh Lính Cảm Tử tự nổ! Ở độ khó cao, nếu Boss gọi 2 thực thể Con Trỏ (*ptr) nối dây hồi máu thì phải nhảy lên phá hủy chúng trước khi dứt điểm Boss!",
+      "dialogueCompleted": "Xuất sắc vượt qua Màn 3 CTDL & GT! Hãy tiến sang cổng PHẢI qua hành lang B1 để tới Hội Trường Bảo Vệ Đồ Án!"
     }
   ],
   "enemies": [

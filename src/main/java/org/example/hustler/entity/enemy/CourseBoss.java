@@ -7,37 +7,28 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.InfiniteLoopZone;
-import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.DesperateAttackStrategy;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
+import org.example.hustler.entity.enemy.boss.GuardSquadProfile;
+import org.example.hustler.entity.enemy.boss.InvulnerabilityRule;
+import org.example.hustler.entity.enemy.boss.MatrixLaserSupportBehavior;
+import org.example.hustler.entity.enemy.boss.MidtermSubBossRule;
+import org.example.hustler.entity.enemy.boss.PhaseThresholdAction;
+import org.example.hustler.entity.enemy.boss.SupportZoneBehavior;
+import org.example.hustler.entity.enemy.boss.WideBarrageTeleportThresholdAction;
 
 import java.io.InputStream;
 import java.util.List;
 
 /**
- * Lớp Boss Môn Học tại Đại Học Bách Khoa Hà Nội (Đại Số, Giải Tích 1, CTDL &amp; GT, Hệ Điều Hành, Đồ Án Tốt Nghiệp):
+ * Lớp Boss Môn Học tại Đại Học Bách Khoa Hà Nội, được kiến trúc theo <b>Strategy Pattern</b> với 4 thành phần độc lập:
  * <ul>
- *   <li><b>Giai đoạn Hỗ Trợ / Bất Tử Đầu Trận</b>: Khi mới vào trận, Boss chính bật trạng thái Bất Tử, triệu hồi
- *       <b>Boss phụ — "Kỳ Thi Giữa Kỳ" ({@link MidtermSubBoss})</b> và định kỳ mỗi {@code 8.0s} tung vùng tròn làm chậm diện rộng
- *       ({@link #SUPPORT_SLOW_ZONE_RADIUS} = {@code 184px}, chỉ làm chậm chứ không ngắt di chuyển).</li>
- *   <li><b>Trực Tiếp Xuất Trận &amp; Liên Tục Di Chuyển</b>: Khi Boss phụ bị hạ, Boss chính liên tục di chuyển linh hoạt,
- *       chỉ bật nhảy lên các <b>bục thấp lân cận</b> ({@link #MAX_LOW_PLATFORM_STEP_HEIGHT}), không nhảy trực tiếp từ mặt đất
- *       lên bục cao nhất, và tự động tụt xuống khỏi bục ({@link #dropDownFromPlatform()}).</li>
- *   <li><b>Triệu Hồi Đội Lính Gác (Có Giới Hạn Số Lượng)</b>: Kích hoạt ngay lập tức khi Boss bước vào trận chiến ({@code 5} đơn vị nhỏ
- *       {@link GuardMinionEnemy}, giãn cách {@code 1.0s}/con, hồi chiêu {@code 18.0s}), <b>giới hạn tối đa {@link #MAX_ACTIVE_GUARDS} = 5
- *       Lính Gác đang sống cùng lúc</b> (chỉ triệu hồi bù khi có Lính Gác bị hạ, tuyệt đối không triệu hồi vô hạn).</li>
- *   <li><b>Tuyệt Kỹ Dịch Chuyển &amp; Đánh Xa Diện Rộng (Ải Năm 3 &amp; Năm 4 ở độ khó Khó / Ác Mộng)</b>:
- *     <ul>
- *       <li>Ở mức <b>Khó ({@link GameSettings.Difficulty#HARD})</b>: Khi máu xuống dưới {@code 50%}, Boss chính ngừng triệu hồi Lính Gác,
- *           dịch chuyển ra xa người chơi nhất có thể (cách rìa màn hình {@link #TELEPORT_EDGE_MARGIN}) rồi tung loạt đạn diện rộng
- *           phủ khắp màn hình (<b>không gây choáng</b>).</li>
- *       <li>Ở mức <b>Ác Mộng ({@link GameSettings.Difficulty#NIGHTMARE})</b>: Ngừng triệu hồi Lính Gác khi máu xuống dưới {@code 50%},
- *           và dịch chuyển ra xa + xả đạn diện rộng (không gây choáng) <b>2 lần</b> — mỗi lần khi Boss mất {@code 1/3} máu
- *           (tại mốc {@code <= 2/3} máu và {@code <= 1/3} máu).</li>
- *     </ul>
- *   </li>
+ *   <li>{@link InvulnerabilityRule}: Quy tắc bất tử / phá khiên &amp; Boss phụ riêng theo màn.</li>
+ *   <li>{@link SupportZoneBehavior}: Hiệu ứng vùng hỗ trợ &amp; tia quét phân tầng theo bục nhảy.</li>
+ *   <li>{@link PhaseThresholdAction}: Tuyệt kỹ khi tụt mốc máu ở độ khó cao.</li>
+ *   <li>{@link GuardSquadProfile}: Đội hình Lính Gác cận chiến / lao / tự nổ / hỗ trợ riêng cho từng màn (0% bắn đạn).</li>
  * </ul>
  */
 public class CourseBoss extends PlatformEnemy {
@@ -47,9 +38,6 @@ public class CourseBoss extends PlatformEnemy {
     public static final double PHASE_1_THRESHOLD = 0.65;
     public static final double PHASE_3_THRESHOLD = 0.30;
 
-    /**
-     * Trọng lực và lực nhảy vừa đủ lên bục thấp (~225px độ cao cực đại), không nhảy thẳng từ mặt đất lên bục cao nhất.
-     */
     public static final double GRAVITY = 1250.0;
     public static final double JUMP_VELOCITY = -750.0;
     public static final double MAX_LOW_PLATFORM_STEP_HEIGHT = 205.0;
@@ -57,23 +45,14 @@ public class CourseBoss extends PlatformEnemy {
     public static final double FAST_BOSS_MIN_SPEED = 135.0;
     public static final double BOSS_RANGED_STUN_DURATION = 0.45;
     public static final double BASE_SUPPORT_CONTROL_INTERVAL = 8.0;
-    /**
-     * Bán kính vùng tròn làm chậm hỗ trợ (mở rộng gấp đôi từ 92.0 lên 184.0).
-     */
     public static final double SUPPORT_SLOW_ZONE_RADIUS = 184.0;
 
-    /**
-     * Chiêu triệu hồi Lính Gác của Boss chính: tối đa 5 con đang sống cùng lúc, giãn cách 1.0s/con, hồi chiêu 18.0s.
-     */
     public static final int GUARD_SQUAD_SIZE = 5;
     public static final int MAX_ACTIVE_GUARDS = GUARD_SQUAD_SIZE;
     public static final double BASE_GUARD_SUMMON_COOLDOWN = 18.0;
     public static final double GUARD_SUMMON_STEP_INTERVAL = 1.0;
     private static final double[] GUARD_POST_OFFSETS = {-110.0, 110.0, -185.0, 185.0, 0.0};
 
-    /**
-     * Thông số tuyệt kỹ Dịch Chuyển & Đánh Xa Diện Rộng ở Ải Năm 3 & Năm 4 (độ khó Khó / Ác Mộng).
-     */
     public static final double TELEPORT_EDGE_MARGIN = 110.0;
     public static final double HARD_TELEPORT_HP_THRESHOLD = 0.50;
     public static final double NIGHTMARE_FIRST_TELEPORT_HP_THRESHOLD = 2.0 / 3.0;
@@ -82,6 +61,8 @@ public class CourseBoss extends PlatformEnemy {
     public static final double TELEPORT_BARRAGE_CHANNEL_DURATION = 1.05;
     public static final int WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT = 9;
     public static final int WIDE_BARRAGE_SECONDARY_PROJECTILE_COUNT = 8;
+
+    public static final double BASE_SUBBOSS_SWAP_COOLDOWN = 5.5;
 
     private static final Color CORE_STUNNED = Color.web("#FF8F00");
     private static final Color CORE_PHASE_1 = Color.web("#00695C");
@@ -93,10 +74,7 @@ public class CourseBoss extends PlatformEnemy {
     private static final Color BORDER_PHASE_2 = Color.web("#FFD740");
     private static final Color BORDER_PHASE_3 = Color.web("#FF1744");
 
-    private static final Color TELEPORT_AURA_FILL = Color.rgb(224, 64, 251, 0.22);
-    private static final Color TELEPORT_AURA_STROKE = Color.web("#E040FB");
-    private static final Color BARRAGE_PRIMARY_COLOR = Color.web("#E040FB");
-    private static final Color BARRAGE_SECONDARY_COLOR = Color.web("#FF4081");
+    private static final Color SWAP_AURA_COLOR = Color.rgb(255, 215, 64, 0.30);
     private static final Color AFTERIMAGE_COLOR = Color.rgb(80, 227, 194, 0.18);
     private static final Color SHIELD_AURA_FILL = Color.rgb(0, 229, 255, 0.16);
     private static final Color SHIELD_AURA_STROKE = Color.web("#00E5FF");
@@ -106,9 +84,10 @@ public class CourseBoss extends PlatformEnemy {
     private static final Color STAFF_COLOR = Color.web("#CFD8DC");
     private static final Color STAFF_ORB_ATTACK = Color.web("#FFEA00");
 
-    private static final Color HUD_PANEL_BG = Color.rgb(18, 18, 30, 0.90);
+    private static final Color HUD_PANEL_BG = Color.rgb(18, 18, 30, 0.92);
     private static final Color HUD_BAR_BG = Color.web("#262638");
     private static final Color HUD_SHIELD_HP_COLOR = Color.web("#00B0FF");
+    private static final Color HUD_SHIELD_OVERLAY_COLOR = Color.web("#00E5FF");
     private static final Color HUD_PHASE2_HP_COLOR = Color.web("#FFAB00");
     private static final Color HUD_DIVIDER_COLOR = Color.rgb(255, 255, 255, 0.70);
     private static final Color HUD_BORDER_COLOR = Color.web("#E0E0EC");
@@ -117,6 +96,7 @@ public class CourseBoss extends PlatformEnemy {
     private static final Font CODE_FONT = Font.font("SansSerif", FontWeight.BOLD, 12);
     private static final Font HUD_TITLE_FONT = Font.font("SansSerif", FontWeight.BOLD, 14);
     private static final Font HUD_HP_FONT = Font.font("Monospaced", FontWeight.BOLD, 13);
+    private static final Font SWAP_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 13);
 
     private final int academicYear;
     private final String courseCode;
@@ -125,26 +105,38 @@ public class CourseBoss extends PlatformEnemy {
     private int currentPhase = 1;
     private Image sprite;
 
-    // Cơ chế Bất tử đầu trận + Triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" + Tung vùng làm chậm hỗ trợ
-    private boolean shieldActive = false;
-    private MidtermSubBoss midtermSubBoss = null;
-    private boolean subBossSummoned = false;
-    private double supportControlCooldownTimer = 0.0;
-
-    // Bộ triệu hồi đội Lính Gác dùng chung (tối đa 5 con đang sống cùng lúc, giãn cách 1s/con, hồi chiêu 18s)
+    private InvulnerabilityRule invulnerabilityRule;
+    private SupportZoneBehavior supportZoneBehavior;
+    private PhaseThresholdAction phaseThresholdAction;
     private final GuardSquadSummoner guardSummoner;
 
-    // Trạng thái Dịch Chuyển + Đánh Xa Diện Rộng (Ải 3 & 4 ở độ khó Khó / Ác Mộng)
-    private boolean hardTeleportTriggered = false;
-    private boolean nightmareTeleport1Triggered = false;
-    private boolean nightmareTeleport2Triggered = false;
-    private int teleportCount = 0;
-    private double teleportBarrageTimer = 0.0;
-    private boolean pendingSecondaryBarrageVolley = false;
+    private double supportControlCooldownTimer = 0.0;
+
+    // Cơ chế Hoán đổi vị trí với Boss phụ khi bị đánh dồn ở 2 mức độ khó cao nhất
+    private int pressureHitCount = 0;
+    private double pressureWindowTimer = 0.0;
+    private double cornerPressureTimer = 0.0;
+    private double swapCooldownTimer = 0.0;
+    private double swapVisualTimer = 0.0;
+    private int subBossSwapCount = 0;
 
     public CourseBoss(String name, int academicYear, String courseCode, String badgeText,
                       String trapZoneLabel, double x, double y,
                       double maxHealth, double damage, double speed) {
+        this(name, academicYear, courseCode, badgeText, trapZoneLabel, x, y, maxHealth, damage, speed,
+                new MidtermSubBossRule(),
+                new MatrixLaserSupportBehavior(),
+                (academicYear >= 3) ? new WideBarrageTeleportThresholdAction() : null,
+                GuardSquadProfile.algebraWalkingMelee());
+    }
+
+    public CourseBoss(String name, int academicYear, String courseCode, String badgeText,
+                      String trapZoneLabel, double x, double y,
+                      double maxHealth, double damage, double speed,
+                      InvulnerabilityRule invulnerabilityRule,
+                      SupportZoneBehavior supportZoneBehavior,
+                      PhaseThresholdAction phaseThresholdAction,
+                      GuardSquadProfile guardSquadProfile) {
         super(name, x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
                 maxHealth, damage, Math.max(speed, FAST_BOSS_MIN_SPEED),
                 new DsaPhaseStrategy(1, trapZoneLabel),
@@ -158,8 +150,14 @@ public class CourseBoss extends PlatformEnemy {
         this.courseCode = courseCode != null ? courseCode : "MI1111";
         this.badgeText = badgeText != null ? badgeText : "BOSS";
         this.trapZoneLabel = trapZoneLabel != null ? trapZoneLabel : "while(true)";
+        this.invulnerabilityRule = invulnerabilityRule != null ? invulnerabilityRule : new MidtermSubBossRule();
+        this.supportZoneBehavior = supportZoneBehavior != null ? supportZoneBehavior : new MatrixLaserSupportBehavior();
+        this.phaseThresholdAction = phaseThresholdAction;
         this.guardSummoner = new GuardSquadSummoner(
-                this, MAX_ACTIVE_GUARDS, BASE_GUARD_SUMMON_COOLDOWN, GUARD_SUMMON_STEP_INTERVAL, GUARD_POST_OFFSETS);
+                this, MAX_ACTIVE_GUARDS, BASE_GUARD_SUMMON_COOLDOWN, GUARD_SUMMON_STEP_INTERVAL,
+                GUARD_POST_OFFSETS,
+                guardSquadProfile != null ? guardSquadProfile : GuardSquadProfile.algebraWalkingMelee()
+        );
     }
 
     protected void loadSpriteFromResource(String resourcePath) {
@@ -176,7 +174,8 @@ public class CourseBoss extends PlatformEnemy {
 
     @Override
     protected boolean canNavigatePlatforms() {
-        return teleportBarrageTimer <= 0 && !isInvulnerableUntilMinionsSpawned();
+        boolean thresholdBusy = (phaseThresholdAction != null && phaseThresholdAction.blocksStandardMovement());
+        return !thresholdBusy && !invulnerabilityRule.shouldStandByAsSupport(this);
     }
 
     @Override
@@ -185,79 +184,36 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     private void adoptSurvivingSubBossGuards() {
-        if (midtermSubBoss != null) {
-            guardSummoner.adoptSurvivingGuards(midtermSubBoss.getActiveGuards());
-        }
+        guardSummoner.adoptSurvivingGuards(invulnerabilityRule.getSurvivingSubBossGuardsToAdopt());
     }
 
     public int getActiveGuardCount() {
         return guardSummoner.getActiveGuardCount();
     }
 
-    public List<GuardMinionEnemy> getActiveGuards() {
+    public List<Enemy> getActiveGuards() {
         return guardSummoner.getActiveGuards();
     }
 
-    /**
-     * Kích hoạt trạng thái Bất Tử đầu trận: Boss chính sẽ triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ"
-     * và miễn nhiễm sát thương cũng như hiệu ứng choáng/làm chậm cho đến khi Boss phụ bị tiêu diệt.
-     */
     public CourseBoss enableSpawnProtectionShield() {
-        this.shieldActive = true;
-        if (!subBossSummoned) {
-            summonMidtermSubBoss();
-        }
+        invulnerabilityRule.enableProtection(this);
         return this;
     }
 
-    /**
-     * Triệu hồi Boss phụ yếu hơn ("Kỳ Thi Giữa Kỳ" - {@link MidtermSubBoss}) ra giao chiến với người chơi.
-     */
     public MidtermSubBoss summonMidtermSubBoss() {
-        if (midtermSubBoss != null && !midtermSubBoss.isDead() && midtermSubBoss.isActive()) {
-            return midtermSubBoss;
+        if (invulnerabilityRule instanceof MidtermSubBossRule midtermRule) {
+            return midtermRule.summonSubBoss(this);
         }
-        double spawnX = Math.max(120.0, this.x - 160.0);
-        double spawnY = this.y + (this.height - MidtermSubBoss.DEFAULT_HEIGHT);
-        double subMaxHp = Math.max(180.0, this.baseMaxHealth * 0.45);
-        double subDamage = Math.max(11.0, this.baseDamage * 0.65);
-        double subSpeed = Math.max(145.0, this.speed * 1.05);
-
-        midtermSubBoss = new MidtermSubBoss(this.name, this.courseCode, spawnX, spawnY, subMaxHp, subDamage, subSpeed);
-        midtermSubBoss.setRoomWidth(this.roomWidth);
-        midtermSubBoss.setTarget(this.target);
-        if (this.knownPlatforms != null) {
-            midtermSubBoss.setKnownPlatforms(this.knownPlatforms);
-        }
-        spawnMinion(midtermSubBoss);
-
-        subBossSummoned = true;
-        shieldActive = true;
-        return midtermSubBoss;
+        invulnerabilityRule.enableProtection(this);
+        return invulnerabilityRule.getPrimaryMidtermSubBoss();
     }
 
-    /**
-     * Triệu hồi 1 đơn vị nhỏ {@link GuardMinionEnemy} giữ vai trò Lính Gác quanh Boss chính (tối đa {@link #MAX_ACTIVE_GUARDS} con đang sống).
-     */
-    public GuardMinionEnemy summonGuardMinion(int indexInWave) {
+    public Enemy summonGuardMinion(int indexInWave) {
         return guardSummoner.summonOne(indexInWave);
     }
 
-    public boolean isHighStageTeleportBoss() {
-        return academicYear == 3 || academicYear == 4;
-    }
-
-    public boolean isTeleportBarrageDifficultyActive() {
-        GameSettings.Difficulty difficulty = GameSettings.getCurrentDifficulty();
-        return isHighStageTeleportBoss()
-                && (difficulty == GameSettings.Difficulty.HARD || difficulty == GameSettings.Difficulty.NIGHTMARE);
-    }
-
-    /**
-     * Ở Ải Năm 3 &amp; Năm 4 với độ khó Khó / Ác Mộng: Boss chính ngừng triệu hồi Lính Gác khi máu xuống dưới 50%.
-     */
     public boolean isGuardSummoningHalted() {
-        return isTeleportBarrageDifficultyActive() && getHealthPercentage() < STOP_GUARD_SUMMON_HP_THRESHOLD;
+        return phaseThresholdAction != null && phaseThresholdAction.shouldHaltGuardSummoning(this);
     }
 
     private void updateGuardSummoning(double deltaTime) {
@@ -265,38 +221,9 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     /**
-     * Kiểm tra mốc máu để kích hoạt Dịch Chuyển ra xa người chơi nhất có thể (cách rìa màn hình 1 khoảng)
-     * kèm loạt Đánh Xa Diện Rộng (không gây choáng) cho Boss chính ở Ải Năm 3 &amp; Năm 4.
+     * Dịch chuyển Boss chính tới mép mặt đất xa người chơi nhất có thể (dùng cho Màn 1 / Boss phụ trợ).
      */
-    private void checkAndTriggerSpecialTeleport() {
-        if (isDead() || !active || isInvulnerableUntilMinionsSpawned() || !isHighStageTeleportBoss()) {
-            return;
-        }
-        if (teleportBarrageTimer > 0 || this.target == null) {
-            return;
-        }
-
-        GameSettings.Difficulty difficulty = GameSettings.getCurrentDifficulty();
-        double hpRatio = getHealthPercentage();
-
-        if (difficulty == GameSettings.Difficulty.HARD) {
-            if (!hardTeleportTriggered && hpRatio < HARD_TELEPORT_HP_THRESHOLD) {
-                hardTeleportTriggered = true;
-                executeFarEdgeTeleportAndWideBarrage(this.target);
-            }
-        } else if (difficulty == GameSettings.Difficulty.NIGHTMARE) {
-            if (!nightmareTeleport1Triggered && hpRatio <= NIGHTMARE_FIRST_TELEPORT_HP_THRESHOLD + 1e-9) {
-                nightmareTeleport1Triggered = true;
-                executeFarEdgeTeleportAndWideBarrage(this.target);
-            } else if (nightmareTeleport1Triggered && !nightmareTeleport2Triggered
-                    && hpRatio <= NIGHTMARE_SECOND_TELEPORT_HP_THRESHOLD + 1e-9) {
-                nightmareTeleport2Triggered = true;
-                executeFarEdgeTeleportAndWideBarrage(this.target);
-            }
-        }
-    }
-
-    private void executeFarEdgeTeleportAndWideBarrage(Player targetPlayer) {
+    public void teleportToFarthestGroundEdge(Player targetPlayer) {
         double leftCandidateX = TELEPORT_EDGE_MARGIN;
         double rightCandidateX = Math.max(leftCandidateX, roomWidth - TELEPORT_EDGE_MARGIN - this.width);
         double playerCenterX = (targetPlayer != null) ? targetPlayer.getCenterX() : (roomWidth * 0.5);
@@ -304,110 +231,118 @@ public class CourseBoss extends PlatformEnemy {
         double distIfLeft = Math.abs((leftCandidateX + this.width * 0.5) - playerCenterX);
         double distIfRight = Math.abs((rightCandidateX + this.width * 0.5) - playerCenterX);
 
-        this.x = (distIfRight >= distIfLeft) ? rightCandidateX : leftCandidateX;
-        this.y = this.lastGroundY - this.height;
+        double chosenX = (distIfRight >= distIfLeft) ? rightCandidateX : leftCandidateX;
+        teleportToPosition(chosenX, this.lastGroundY - this.height, false);
+        this.facingDirection = (playerCenterX >= getCenterX()) ? 1 : -1;
+    }
+
+    /**
+     * Dịch chuyển Boss tới tọa độ xác định (trên mặt đất hoặc trên bục cao nhất) và xóa hiệu ứng choáng hiện tại.
+     */
+    public void teleportToPosition(double targetX, double targetY, boolean landedOnPlatform) {
+        double maxX = Math.max(40.0, roomWidth - 40.0 - this.width);
+        this.x = Math.clamp(targetX, 40.0, maxX);
+        this.y = targetY;
         this.vx = 0.0;
         this.vy = 0.0;
         this.onGround = true;
-        this.onPlatform = false;
+        this.onPlatform = landedOnPlatform;
         this.platformDropTimer = 0.0;
         this.stunned = false;
         this.stunTimer = 0.0;
-        this.facingDirection = (playerCenterX >= getCenterX()) ? 1 : -1;
-
-        this.teleportCount++;
-        this.teleportBarrageTimer = TELEPORT_BARRAGE_CHANNEL_DURATION;
-        this.pendingSecondaryBarrageVolley = true;
 
         if (isGuardSummoningHalted()) {
             guardSummoner.haltPendingWave();
         }
-
-        triggerAttackAnimation();
-        fireWideAreaNonStunningBarrage(targetPlayer, false);
     }
 
     /**
-     * Tung loạt đạn đánh xa diện rộng (hình quạt rộng phủ khắp chiều cao phòng đấu) và TUYỆT ĐỐI KHÔNG gây choáng.
+     * Ở 2 mức độ khó cao nhất ({@code HARD} / {@code NIGHTMARE}): cho phép Boss chính hoán đổi vị trí với Boss phụ
+     * (hoặc bản sao / mục tiêu liên kết) ngay khi bị người chơi áp sát đánh dồn!
      */
-    private void fireWideAreaNonStunningBarrage(Player targetPlayer, boolean secondStaggeredWave) {
-        double originX = getCenterX();
-        double originY = getCenterY() - 6.0;
-
-        double baseAngle;
-        if (targetPlayer != null) {
-            double dx = targetPlayer.getCenterX() - originX;
-            double dy = (targetPlayer.getCenterY() - originY) * 0.35;
-            baseAngle = Math.atan2(dy, Math.abs(dx) < 1.0 ? facingDirection : dx);
-        } else {
-            baseAngle = (facingDirection >= 0) ? 0.0 : Math.PI;
+    public boolean trySwapPositionWithSubBoss() {
+        if (!GameSettings.isHighDifficulty() || swapCooldownTimer > 0 || isDead() || !active) {
+            return false;
+        }
+        Enemy partner = invulnerabilityRule.getActiveSwapPartner();
+        if (partner == null || partner.isDead() || !partner.isActive()) {
+            return false;
         }
 
-        int count = secondStaggeredWave ? WIDE_BARRAGE_SECONDARY_PROJECTILE_COUNT : WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT;
-        double halfSpreadDeg = secondStaggeredWave ? 42.0 : 48.0;
-        double bulletSpeed = secondStaggeredWave ? 420.0 : 390.0;
-        Color orbColor = secondStaggeredWave ? BARRAGE_SECONDARY_COLOR : BARRAGE_PRIMARY_COLOR;
-        double stepDeg = (2.0 * halfSpreadDeg) / (count - 1);
+        double bossCenterX = this.getCenterX();
+        double bossBottomY = this.y + this.height;
+        double partnerCenterX = partner.getCenterX();
+        double partnerBottomY = partner.getY() + partner.getHeight();
 
-        for (int i = 0; i < count; i++) {
-            double offsetRad = Math.toRadians(-halfSpreadDeg + i * stepDeg);
-            double angle = baseAngle + offsetRad;
-
-            Projectile wideShot = new Projectile(
-                    originX - 9.0,
-                    originY - 9.0,
-                    18.0, 18.0,
-                    Math.cos(angle) * bulletSpeed,
-                    Math.sin(angle) * bulletSpeed,
-                    this.damage * 0.90,
-                    true,
-                    5.5,
-                    orbColor
-            ).withStunDuration(0.0);
-            spawnProjectile(wideShot);
+        // Tránh hoán đổi nếu 2 thực thể đang đứng trùng sát nhau
+        if (Math.hypot(bossCenterX - partnerCenterX, bossBottomY - partnerBottomY) < 40.0) {
+            return false;
         }
+
+        double maxBossX = Math.max(48.0, roomWidth - 48.0 - this.width);
+        double maxPartnerX = Math.max(48.0, roomWidth - 48.0 - partner.getWidth());
+
+        this.x = Math.clamp(partnerCenterX - this.width * 0.5, 48.0, maxBossX);
+        this.y = Math.min(this.lastGroundY - this.height, partnerBottomY - this.height);
+        this.vx = 0.0;
+        this.vy = 0.0;
+
+        partner.setX(Math.clamp(bossCenterX - partner.getWidth() * 0.5, 48.0, maxPartnerX));
+        if (partner instanceof PlatformEnemy) {
+            partner.setY(Math.min(this.lastGroundY - partner.getHeight(), bossBottomY - partner.getHeight()));
+        }
+
+        this.stunned = false;
+        this.stunTimer = 0.0;
+        this.pressureHitCount = 0;
+        this.pressureWindowTimer = 0.0;
+        this.cornerPressureTimer = 0.0;
+        this.swapCooldownTimer = BASE_SUBBOSS_SWAP_COOLDOWN * GameSettings.getBossCooldownMultiplier();
+        this.swapVisualTimer = 0.85;
+        this.subBossSwapCount++;
+        return true;
     }
 
-    public boolean isMidtermSubBossDefeated() {
-        return subBossSummoned && (midtermSubBoss == null || midtermSubBoss.isDead() || !midtermSubBoss.isActive());
+    private void updatePressureAndSwapTimers(double deltaTime, Player player) {
+        if (deltaTime <= 0) {
+            return;
+        }
+        if (swapCooldownTimer > 0) {
+            swapCooldownTimer = Math.max(0.0, swapCooldownTimer - deltaTime);
+        }
+        if (swapVisualTimer > 0) {
+            swapVisualTimer = Math.max(0.0, swapVisualTimer - deltaTime);
+        }
+        if (pressureWindowTimer > 0) {
+            pressureWindowTimer = Math.max(0.0, pressureWindowTimer - deltaTime);
+            if (pressureWindowTimer <= 0) {
+                pressureHitCount = 0;
+            }
+        }
+
+        if (GameSettings.isHighDifficulty() && player != null && !player.isDead()) {
+            boolean nearCorner = (this.x < 220.0) || (this.x + this.width > roomWidth - 220.0);
+            if (distanceTo(player) <= 175.0 && nearCorner) {
+                cornerPressureTimer += deltaTime;
+                if (cornerPressureTimer >= 0.85) {
+                    trySwapPositionWithSubBoss();
+                }
+            } else {
+                cornerPressureTimer = Math.max(0.0, cornerPressureTimer - deltaTime * 0.5);
+            }
+        }
     }
 
     public boolean isInvulnerableUntilMinionsSpawned() {
-        if (!shieldActive) {
-            return false;
-        }
-        if (!subBossSummoned) {
-            return true;
-        }
-        if (isMidtermSubBossDefeated()) {
-            shieldActive = false;
-            return false;
-        }
-        return true;
+        return invulnerabilityRule.isInvulnerable(this);
     }
 
     public boolean isInvulnerableWhileSubBossAlive() {
         return isInvulnerableUntilMinionsSpawned();
     }
 
-    /**
-     * Tung vùng tròn làm chậm diện rộng hỗ trợ (bán kính gấp đôi = {@code 184px}, chỉ làm chậm chứ không trói chân).
-     */
     public InfiniteLoopZone castSupportCrowdControl(Player targetPlayer) {
-        double zoneX = (targetPlayer != null) ? targetPlayer.getCenterX() : this.getCenterX() - 200.0;
-        double zoneY = (targetPlayer != null) ? targetPlayer.getCenterY() : this.getCenterY();
-
-        InfiniteLoopZone zone = new InfiniteLoopZone(
-                zoneX, zoneY,
-                SUPPORT_SLOW_ZONE_RADIUS, 3.0, 0.42,
-                this.damage * 0.12
-        ).withLabel(trapZoneLabel);
-        spawnLoopZone(zone);
-
-        if (targetPlayer != null && !targetPlayer.isDead()) {
-            zone.applyEffectIfInside(targetPlayer, 0.0);
-        }
-        return zone;
+        return supportZoneBehavior.castSupportSkill(this, targetPlayer);
     }
 
     public double getEffectiveSupportControlInterval() {
@@ -427,16 +362,64 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     public int getTeleportCount() {
-        return teleportCount;
+        return phaseThresholdAction != null ? phaseThresholdAction.getTriggerCount() : 0;
     }
 
     public boolean isTeleportBarraging() {
-        return teleportBarrageTimer > 0;
+        return phaseThresholdAction != null && phaseThresholdAction.blocksStandardMovement();
+    }
+
+    public int getSubBossSwapCount() {
+        return subBossSwapCount;
+    }
+
+    public double getLastGroundY() {
+        return lastGroundY;
+    }
+
+    public String getTrapZoneLabel() {
+        return trapZoneLabel;
+    }
+
+    public InvulnerabilityRule getInvulnerabilityRule() {
+        return invulnerabilityRule;
+    }
+
+    public void setInvulnerabilityRule(InvulnerabilityRule invulnerabilityRule) {
+        if (invulnerabilityRule != null) {
+            this.invulnerabilityRule = invulnerabilityRule;
+        }
+    }
+
+    public SupportZoneBehavior getSupportZoneBehavior() {
+        return supportZoneBehavior;
+    }
+
+    public void setSupportZoneBehavior(SupportZoneBehavior supportZoneBehavior) {
+        if (supportZoneBehavior != null) {
+            this.supportZoneBehavior = supportZoneBehavior;
+        }
+    }
+
+    public PhaseThresholdAction getPhaseThresholdAction() {
+        return phaseThresholdAction;
+    }
+
+    public void setPhaseThresholdAction(PhaseThresholdAction phaseThresholdAction) {
+        this.phaseThresholdAction = phaseThresholdAction;
+    }
+
+    public GuardSquadProfile getGuardSquadProfile() {
+        return guardSummoner.getSquadProfile();
+    }
+
+    public void setGuardSquadProfile(GuardSquadProfile profile) {
+        guardSummoner.setSquadProfile(profile);
     }
 
     @Override
     public void applyStun(double durationSeconds) {
-        if (isInvulnerableUntilMinionsSpawned() || teleportBarrageTimer > 0) {
+        if (isInvulnerableUntilMinionsSpawned() || isTeleportBarraging()) {
             return;
         }
         super.applyStun(durationSeconds);
@@ -444,7 +427,7 @@ public class CourseBoss extends PlatformEnemy {
 
     @Override
     public boolean tryApplyHitStun(double durationSeconds, double resistanceCooldownSeconds) {
-        if (isInvulnerableUntilMinionsSpawned() || teleportBarrageTimer > 0) {
+        if (isInvulnerableUntilMinionsSpawned() || isTeleportBarraging()) {
             return false;
         }
         return super.tryApplyHitStun(durationSeconds, resistanceCooldownSeconds);
@@ -467,13 +450,11 @@ public class CourseBoss extends PlatformEnemy {
             this.target = player;
         }
 
-        // Nếu đang bật khiên đầu trận mà chưa triệu hồi Boss phụ "Kỳ Thi Giữa Kỳ" thì triệu hồi ngay
-        if (shieldActive && !subBossSummoned) {
-            summonMidtermSubBoss();
-        }
+        invulnerabilityRule.update(this, this.target, deltaTime);
+        updatePressureAndSwapTimers(deltaTime, this.target);
 
-        // Trong khi Boss phụ còn sống: Boss chính bất tử, đứng ngoài tung vùng làm chậm hỗ trợ
-        if (isInvulnerableUntilMinionsSpawned()) {
+        // Chế độ đứng yểm trợ phía sau Boss phụ (Màn 1, 2, 3 khi Boss phụ/bản sao còn sống)
+        if (invulnerabilityRule.shouldStandByAsSupport(this)) {
             updatePlatformTimers(deltaTime);
             updateCrowdControlTimers(deltaTime);
             if (attackAnimTimer > 0) {
@@ -495,45 +476,24 @@ public class CourseBoss extends PlatformEnemy {
             return;
         }
 
-        // Kiểm tra kích hoạt Dịch Chuyển + Đánh Xa Diện Rộng cho Boss Ải Năm 3 & Năm 4 (Khó / Ác Mộng)
-        checkAndTriggerSpecialTeleport();
-
-        // Trong nhịp dừng ngắn ngay sau khi dịch chuyển ra xa, Boss đứng tại chỗ xả loạt đạn diện rộng (không gây choáng)
-        if (teleportBarrageTimer > 0) {
-            double channelDt = Math.min(deltaTime, teleportBarrageTimer);
-            double remainingDt = Math.max(0.0, deltaTime - channelDt);
-
-            updatePlatformTimers(channelDt);
-            updateCrowdControlTimers(channelDt);
-            teleportBarrageTimer = Math.max(0.0, teleportBarrageTimer - channelDt);
-            vx = 0;
-            animTimer += channelDt * 5.0;
-            if (attackAnimTimer > 0) {
-                attackAnimTimer = Math.max(0.0, attackAnimTimer - channelDt);
-            }
-            if (this.target != null) {
-                facingDirection = (this.target.getCenterX() >= this.getCenterX()) ? 1 : -1;
-            }
-            if (pendingSecondaryBarrageVolley && teleportBarrageTimer <= TELEPORT_BARRAGE_CHANNEL_DURATION * 0.52) {
-                pendingSecondaryBarrageVolley = false;
-                triggerAttackAnimation();
-                fireWideAreaNonStunningBarrage(this.target, true);
-            }
-            updateGuardSummoning(channelDt);
-
-            if (teleportBarrageTimer > 0) {
+        if (phaseThresholdAction != null) {
+            phaseThresholdAction.checkAndTrigger(this, this.target);
+            boolean consumedMovement = phaseThresholdAction.updateActiveAction(this, this.target, deltaTime);
+            if (consumedMovement) {
+                updatePlatformTimers(deltaTime);
+                updateCrowdControlTimers(deltaTime);
+                animTimer += deltaTime * 5.0;
+                if (attackAnimTimer > 0) {
+                    attackAnimTimer = Math.max(0.0, attackAnimTimer - deltaTime);
+                }
+                if (this.target != null && Math.abs(vx) < 5.0) {
+                    facingDirection = (this.target.getCenterX() >= this.getCenterX()) ? 1 : -1;
+                }
+                updateGuardSummoning(deltaTime);
                 return;
             }
-            checkAndTriggerSpecialTeleport();
-            if (teleportBarrageTimer > 0 || remainingDt <= 0) {
-                return;
-            }
-            super.update(remainingDt, player);
-            updateGuardSummoning(remainingDt);
-            return;
         }
 
-        // Khi Boss phụ "Kỳ Thi Giữa Kỳ" đã bị đánh bại -> Boss chính trực tiếp tham chiến & gọi Lính Gác (giới hạn tối đa 5 con)
         super.update(deltaTime, player);
         updateGuardSummoning(deltaTime);
     }
@@ -546,10 +506,26 @@ public class CourseBoss extends PlatformEnemy {
 
     @Override
     public void takeDamage(double amount) {
+        if (amount <= 0 || isDead()) {
+            return;
+        }
+        // Ghi nhận áp lực bị đánh dồn (kể cả khi đang bật khiên) để kích hoạt Hoán Đổi Vị Trí với Boss phụ ở độ khó cao
+        if (GameSettings.isHighDifficulty()) {
+            pressureHitCount++;
+            pressureWindowTimer = 2.4;
+            if (pressureHitCount >= 2) {
+                trySwapPositionWithSubBoss();
+            }
+        }
+
         if (isInvulnerableUntilMinionsSpawned()) {
             return;
         }
-        super.takeDamage(amount);
+
+        double effectiveAmount = (phaseThresholdAction != null)
+                ? phaseThresholdAction.modifyIncomingDamage(this, amount)
+                : amount;
+        super.takeDamage(effectiveAmount);
     }
 
     @Override
@@ -571,7 +547,9 @@ public class CourseBoss extends PlatformEnemy {
         if (isGuardSummoningHalted()) {
             guardSummoner.haltPendingWave();
         }
-        checkAndTriggerSpecialTeleport();
+        if (phaseThresholdAction != null) {
+            phaseThresholdAction.checkAndTrigger(this, this.target);
+        }
     }
 
     public void evaluatePhaseTransition() {
@@ -623,25 +601,26 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     public MidtermSubBoss getMidtermSubBoss() {
-        return midtermSubBoss;
+        return invulnerabilityRule.getPrimaryMidtermSubBoss();
     }
 
     public int getSummonedMinionCount() {
-        return (subBossSummoned ? 1 : 0) + guardSummoner.getTotalSummonedCount();
+        return invulnerabilityRule.getSummonedSubEntityCount() + guardSummoner.getTotalSummonedCount();
     }
 
     public void setShieldActive(boolean shieldActive) {
-        this.shieldActive = shieldActive;
+        invulnerabilityRule.setForcedShieldState(shieldActive);
     }
 
     public String getPhaseStatusText() {
-        if (isInvulnerableUntilMinionsSpawned()) {
-            double subHpPct = (midtermSubBoss != null) ? (midtermSubBoss.getHealthPercentage() * 100.0) : 100.0;
-            return String.format("BẤT TỬ + LÀM CHẬM HỖ TRỢ (Hạ Boss phụ 'Kỳ Thi Giữa Kỳ' [%.0f%% HP] để Boss chính xuất trận!)",
-                    subHpPct);
+        if (swapVisualTimer > 0) {
+            return "⇄ HOÁN ĐỔI VỊ TRÍ VỚI BOSS PHỤ!";
         }
-        if (teleportBarrageTimer > 0) {
-            return "DỊCH CHUYỂN XA + ĐÁNH XA DIỆN RỘNG!";
+        if (isInvulnerableUntilMinionsSpawned()) {
+            return invulnerabilityRule.getShieldStatusText(this);
+        }
+        if (phaseThresholdAction != null && phaseThresholdAction.isActionActive()) {
+            return phaseThresholdAction.getActiveStatusText();
         }
         String ccSuffix = "";
         if (isStunned()) {
@@ -650,9 +629,9 @@ public class CourseBoss extends PlatformEnemy {
             ccSuffix = " [BỊ LÀM CHẬM!]";
         }
         String basePhase = switch (currentPhase) {
-            case 1 -> "PHASE 1: Liên Tục Di Chuyển & Cận Chiến / Đánh Xa";
-            case 2 -> "PHASE 2: Cuối Kỳ Tăng Tốc & Vùng Làm Chậm Rộng";
-            case 3 -> "PHASE 3: Tuyệt Kỹ Cuối Kỳ & Bão Đạn 360°";
+            case 1 -> "PHASE 1: " + supportZoneBehavior.getSupportSkillName();
+            case 2 -> "PHASE 2: Tăng Tốc & " + supportZoneBehavior.getSupportSkillName();
+            case 3 -> "PHASE 3: Quá Tải Cuối Kỳ";
             default -> "PHASE " + currentPhase;
         };
         return basePhase + ccSuffix;
@@ -664,7 +643,26 @@ public class CourseBoss extends PlatformEnemy {
             return;
         }
 
+        if (phaseThresholdAction != null) {
+            phaseThresholdAction.renderOverlay(this, gc);
+        }
+
+        if (swapVisualTimer > 0) {
+            gc.setFill(SWAP_AURA_COLOR);
+            gc.fillOval(x - 30, y - 22, width + 60, height + 44);
+            gc.setFill(Color.web("#FFD740"));
+            gc.setFont(SWAP_FONT);
+            gc.fillText("⇄ HOÁN ĐỔI VỊ TRÍ!", getCenterX() - 68, y - 28);
+        }
+
         if (sprite != null && !sprite.isError()) {
+            if (isInvulnerableUntilMinionsSpawned()) {
+                gc.setFill(SHIELD_AURA_FILL);
+                gc.fillOval(x - 24, y - 18, width + 48, height + 32);
+                gc.setStroke(SHIELD_AURA_STROKE);
+                gc.setLineWidth(3.0);
+                gc.strokeOval(x - 24, y - 18, width + 48, height + 32);
+            }
             gc.drawImage(sprite, x, y, width, height);
             renderCrowdControlEffects(gc);
             renderBossHud(gc);
@@ -691,15 +689,7 @@ public class CourseBoss extends PlatformEnemy {
         double stride = isStunned() ? 0.0 : Math.sin(animTimer * 1.35) * 9.5;
         double staffRaise = isAttackAnimating() ? -20.0 : 0.0;
 
-        if (teleportBarrageTimer > 0) {
-            gc.setFill(TELEPORT_AURA_FILL);
-            gc.fillOval(x - 28, y - 20, width + 56, height + 36);
-            gc.setStroke(TELEPORT_AURA_STROKE);
-            gc.setLineWidth(3.5);
-            gc.strokeOval(x - 28, y - 20, width + 56, height + 36);
-        }
-
-        if (!isStunned() && !isSlowed() && Math.abs(vx) > 125.0 && !isInvulnerableUntilMinionsSpawned()) {
+        if (!isStunned() && !isSlowed() && Math.abs(vx) > 125.0 && !invulnerabilityRule.shouldStandByAsSupport(this)) {
             gc.setFill(AFTERIMAGE_COLOR);
             gc.fillRoundRect(x - facingDirection * 22 + 8, y + 26, width - 16, height - 50, 16, 16);
         }
@@ -762,19 +752,20 @@ public class CourseBoss extends PlatformEnemy {
 
     private void renderBossHud(GraphicsContext gc) {
         double canvasWidth = gc.getCanvas() != null ? gc.getCanvas().getWidth() : DEFAULT_ROOM_WIDTH;
-        double barWidth = 760.0;
+        double barWidth = 780.0;
         double barHeight = 20.0;
         double barX = (canvasWidth - barWidth) / 2.0;
         double barY = 44.0;
 
-        gc.setFill(HUD_PANEL_BG);
-        gc.fillRoundRect(barX - 20, barY - 30, barWidth + 40, barHeight + 54, 12, 12);
-
         boolean shielded = isInvulnerableUntilMinionsSpawned();
+        double shieldRatio = invulnerabilityRule.getShieldBarRatio(this);
+
+        gc.setFill(HUD_PANEL_BG);
+        gc.fillRoundRect(barX - 20, barY - 30, barWidth + 40, barHeight + (shielded ? 64 : 54), 12, 12);
+
         gc.setFill(shielded ? SHIELD_AURA_STROKE : BORDER_PHASE_2);
         gc.setFont(HUD_TITLE_FONT);
-        String title = String.format("BOSS NĂM %d (%s): %s — %s",
-                academicYear, courseCode, name, getPhaseStatusText());
+        String title = String.format("BOSS (%s) %s — %s", courseCode, name, getPhaseStatusText());
         gc.fillText(title, barX - 6, barY - 9);
 
         gc.setFill(HUD_BAR_BG);
@@ -798,12 +789,24 @@ public class CourseBoss extends PlatformEnemy {
         gc.strokeLine(mark65, barY, mark65, barY + barHeight);
         gc.strokeLine(mark30, barY, mark30, barY + barHeight);
 
-        gc.setStroke(HUD_BORDER_COLOR);
+        gc.setStroke(shielded ? SHIELD_AURA_STROKE : HUD_BORDER_COLOR);
+        gc.setLineWidth(shielded ? 2.4 : 1.5);
         gc.strokeRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+
+        // Thanh tiến trình Khiên Bất Tử bên dưới thanh Máu khi Boss đang bật khiên
+        if (shielded) {
+            double shieldBarY = barY + barHeight + 6.0;
+            gc.setFill(HUD_BAR_BG);
+            gc.fillRoundRect(barX, shieldBarY, barWidth, 8.0, 4, 4);
+            gc.setFill(HUD_SHIELD_OVERLAY_COLOR);
+            gc.fillRoundRect(barX, shieldBarY, barWidth * Math.clamp(shieldRatio, 0.05, 1.0), 8.0, 4, 4);
+        }
 
         gc.setFill(Color.WHITE);
         gc.setFont(HUD_HP_FONT);
-        String hpText = String.format("%.0f / %.0f HP (%.0f%%)", health, maxHealth, getHealthPercentage() * 100.0);
-        gc.fillText(hpText, barX + barWidth / 2.0 - 75, barY + 15);
+        String hpText = String.format("%.0f / %.0f HP (%.0f%%)%s",
+                health, maxHealth, getHealthPercentage() * 100.0,
+                shielded ? " [KHIÊN MIỄN SÁT THƯƠNG]" : "");
+        gc.fillText(hpText, barX + barWidth / 2.0 - (shielded ? 150 : 75), barY + 15);
     }
 }

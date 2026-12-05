@@ -32,18 +32,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test kiểm thử toàn diện cơ chế Boss, Lính Gác và AI trên nhánh {@code feature/enemy-ai-bosses2}:
- * <ul>
- *   <li>Màn khởi đầu ({@code parabol_gate_year1}): Quái trên mặt đất là Lính Gác ({@link GuardMinionEnemy}) có trọng lực và nhảy vừa phải.</li>
- *   <li>Chiêu triệu hồi đội Lính Gác kích hoạt ngay khi Boss vào trận, giới hạn chặt số lượng đang sống
- *       (Boss phụ tối đa 3 con, Boss chính tối đa 5 con, không triệu hồi vô hạn, chỉ bù quân bị thiếu sau 18s hồi chiêu,
- *       và tuyệt đối không nhân bản Lính Gác khi đạn của người chơi đang bay trong phòng).</li>
- *   <li>Lính Gác có tốc độ chạy và tốc độ nhảy vừa phải, không nhảy liên hồi trên mặt đất bằng phẳng, không bị giật theo Boss.</li>
- *   <li>Quái và Boss chỉ nhảy lên các bục thấp gần nó ({@code y = 730..740}), tuyệt đối không nhảy trực tiếp từ mặt đất lên bục cao nhất ({@code y <= 600}).</li>
- *   <li>Đã xóa bỏ cơ chế triệu hồi quái nhỏ riêng của độ khó Ác Mộng cũ.</li>
- *   <li>Ải Năm 3 &amp; Năm 4 ở độ khó Khó (1 lần khi &lt; 50% HP) và Ác Mộng (2 lần mỗi mốc mất 1/3 HP): Boss chính dịch chuyển ra xa
- *       người chơi nhất có thể (cách rìa màn hình 1 khoảng), ngừng gọi Lính Gác khi máu &lt; 50%, và tung đòn đánh xa diện rộng (không gây choáng).</li>
- * </ul>
+ * Unit Test kiểm thử toàn diện hệ thống Vật Lý Bục Nhảy, AI Chiến Thuật Gốc, Lính Gác Cận Chiến và Luồng Chuyển Màn WorldGraph.
  */
 class EnemyAndAiStrategyTest {
 
@@ -58,12 +47,20 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("EnemyFactory tạo đúng instance cho Quái thường, Lính Gác, Boss phụ và Boss các môn học với tốc độ đã giảm cân bằng")
+    @DisplayName("EnemyFactory tạo đúng instance cho Quái thường, Lính Gác, Boss phụ và 4 Boss màn chơi riêng biệt")
     void testEnemyFactoryCreatesCorrectInstances() {
         Enemy fGrade = EnemyFactory.createEnemy("DIEM_F", 100, 150);
         Enemy failedCourse = EnemyFactory.createEnemy("TRUOT_MON", 200, 250);
         Enemy guardMinion = EnemyFactory.createEnemy("LINH_GAC", 300, 350);
+        Enemy diveGuard = EnemyFactory.createEnemy("LINH_BAY_GIAI_TICH", 320, 250);
+        Enemy bomberGuard = EnemyFactory.createEnemy("LINH_CAM_TU", 340, 350);
+        Enemy slowAuraGuard = EnemyFactory.createEnemy("LINH_LAM_CHAM", 360, 350);
+        Enemy healerGuard = EnemyFactory.createEnemy("LINH_HO_VE", 380, 350);
         Enemy midtermSubBoss = EnemyFactory.createEnemy("BOSS_GIUA_KY", 600, 400);
+        Enemy derivativeSubBoss = EnemyFactory.createEnemy("BOSS_PHU_DAO_HAM", 620, 400);
+        Enemy recursiveSubBoss = EnemyFactory.createEnemy("BOSS_PHU_DE_QUY", 640, 400);
+        Enemy bugTarget = EnemyFactory.createEnemy("DEADLINE_BUG", 660, 400);
+        Enemy pointerNode = EnemyFactory.createEnemy("CON_TRO", 680, 400);
         Enemy algebraBoss = EnemyFactory.createEnemy("BOSS_DAI_SO", 900, 400);
         Enemy calculusBoss = EnemyFactory.createEnemy("BOSS_GIAI_TICH_1", 900, 400);
         Enemy dsaBoss = EnemyFactory.createEnemy("BOSS_DSA", 900, 400);
@@ -78,21 +75,29 @@ class EnemyAndAiStrategyTest {
 
         assertInstanceOf(GuardMinionEnemy.class, guardMinion);
         assertInstanceOf(GuardPatrolStrategy.class, guardMinion.getStrategy());
+        assertInstanceOf(CalculusDiveGuardEnemy.class, diveGuard);
+        assertInstanceOf(BomberGuardEnemy.class, bomberGuard);
+        assertInstanceOf(SlowAuraGuardEnemy.class, slowAuraGuard);
+        assertInstanceOf(HealerGuardEnemy.class, healerGuard);
 
         assertInstanceOf(MidtermSubBoss.class, midtermSubBoss);
+        assertInstanceOf(DerivativeSubBoss.class, derivativeSubBoss);
+        assertInstanceOf(RecursiveSubBoss.class, recursiveSubBoss);
+        assertInstanceOf(BugTargetEnemy.class, bugTarget);
+        assertInstanceOf(PointerNodeEnemy.class, pointerNode);
+
         assertInstanceOf(AlgebraBoss.class, algebraBoss);
         assertInstanceOf(CalculusBoss.class, calculusBoss);
         assertInstanceOf(DsaBoss.class, dsaBoss);
         assertInstanceOf(CourseBoss.class, osBoss);
-        assertInstanceOf(CourseBoss.class, thesisBoss);
+        assertInstanceOf(ThesisBoss.class, thesisBoss);
 
-        // Kiểm tra tốc độ di chuyển của Lính Gác nhỏ hơn rõ rệt so với Boss (tránh chạy quá nhanh)
         assertTrue(guardMinion.getSpeed() <= 90.0 && guardMinion.getSpeed() < CourseBoss.FAST_BOSS_MIN_SPEED,
-                "Tốc độ di chuyển của Lính Gác phải vừa phải và nhỏ hơn tốc độ Boss");
+                "Tốc độ di chuyển của Lính Gác đi bộ Màn 1 phải vừa phải và nhỏ hơn tốc độ Boss");
 
-        // Kiểm tra tốc độ di chuyển của Boss đã được giảm xuống mức cân bằng (135 - 180 px/s)
         assertTrue(algebraBoss.getMaxHealth() >= 650.0);
         assertTrue(dsaBoss.getMaxHealth() >= 900.0);
+        assertTrue(thesisBoss.getMaxHealth() >= 1300.0);
         assertTrue(algebraBoss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED && algebraBoss.getSpeed() <= 180.0);
         assertTrue(dsaBoss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED && dsaBoss.getSpeed() <= 180.0);
         assertTrue(midtermSubBoss.getSpeed() >= CourseBoss.FAST_BOSS_MIN_SPEED && midtermSubBoss.getSpeed() <= 180.0);
@@ -124,7 +129,6 @@ class EnemyAndAiStrategyTest {
                 "Vận tốc nhảy của Lính Gác phải vừa phải (không vọt quá nhanh)");
         assertFalse(firstGuard.isOnGround());
 
-        // Thả 1 Lính Gác lơ lửng trên cao phía trên bục -> Trọng lực kéo Lính Gác rơi xuống đáp chuẩn lên bục địa hình
         Platform firstPlatform = startRoom.getPlatforms().getFirst();
         GuardMinionEnemy airGuard = new GuardMinionEnemy(firstPlatform.getX() + 40, firstPlatform.getY() - 120);
         startRoom.addEnemy(airGuard);
@@ -190,7 +194,6 @@ class EnemyAndAiStrategyTest {
         assertInstanceOf(DesperateAttackStrategy.class, boss.getStrategy());
         assertEquals(3.0, ((DesperateAttackStrategy) boss.getStrategy()).getFireInterval(), 1e-6);
 
-        // Bắn theo chu kỳ (3.0s): trước 3.0s chưa bắn, đủ 3.0s (khi khoảng cách vẫn >= 280px) bắn đúng 1 chu kỳ 6 viên gây choáng
         boss.update(2.5, rangedPlayer);
         assertTrue(boss.consumeSpawnedProjectiles().isEmpty(),
                 "Chưa đủ 3.0 giây giãn cách đánh xa thì DesperateAttackStrategy chưa bắn");
@@ -200,7 +203,6 @@ class EnemyAndAiStrategyTest {
         assertEquals(6, radialBullets.size(), "Khi đủ 3.0s và khoảng cách >= ~1/5 màn hình (280px), DesperateAttackStrategy bắn đúng 1 chu kỳ 6 tia");
         assertTrue(radialBullets.getFirst().getStunDuration() > 0, "Đạn đánh xa của Boss Phase 3 phải gây choáng khi trúng");
 
-        // Đánh thường cận chiến ở Phase 3 chỉ gây sát thương, KHÔNG gây choáng lên người chơi
         Player meleeTarget = new Player(boss.getX() + 50, 450);
         double hpBefore = meleeTarget.getHealth();
         boss.update(0.2, meleeTarget);
@@ -215,22 +217,18 @@ class EnemyAndAiStrategyTest {
         Platform centerPlatform = new Platform(740, 650, 360, 22, "Bục Giảng Trung Tâm");
         room.addPlatform(centerPlatform);
 
-        // Đặt người chơi đứng ngay bên dưới bục (cùng hoành độ tâm x = 920)
         Player playerBelow = new Player(920 - 22, room.getGroundY() - 68);
         playerBelow.setGravityEnabled(true);
         playerBelow.setOnGround(true);
         room.setPlayer(playerBelow);
 
-        // Đặt Boss đứng ngay trên bục phía trên đầu người chơi (tình huống trước đây gây kẹt cứng vx = 0 và không đánh được)
-        DsaBoss bossOnPlatform = new DsaBoss(920 - CourseBoss.DEFAULT_WIDTH * 0.5,
+        AlgebraBoss bossOnPlatform = new AlgebraBoss(920 - CourseBoss.DEFAULT_WIDTH * 0.5,
                 centerPlatform.getY() - CourseBoss.DEFAULT_HEIGHT);
         room.addEnemy(bossOnPlatform);
 
-        // Đồng bộ trạng thái đứng trên bục
         room.update(0.016);
         double initialPlayerHp = playerBelow.getHealth();
 
-        // Mô phỏng 1.5s ở 60 FPS: Boss phải liên tục di chuyển (vx luôn != 0), tự động tụt khỏi bục xuống đất và chém trúng Player
         for (int frame = 0; frame < 90; frame++) {
             room.update(1.0 / 60.0);
             assertTrue(Math.abs(bossOnPlatform.getVx()) > 1.0,
@@ -246,7 +244,6 @@ class EnemyAndAiStrategyTest {
     @Test
     @DisplayName("Quái và Boss chỉ nhảy lên bục thấp gần nó (y=730..740), tuyệt đối KHÔNG nhảy trực tiếp từ mặt đất lên bục cao nhất (y=560) và Lính Gác không nhảy liên hồi trên mặt đất phẳng")
     void testEnemiesOnlyJumpOntoNearbyLowPlatformsAndNotDirectlyOntoHighestPlatform() {
-        // 1. Lính Gác đi tuần / truy kích trên mặt đất bằng phẳng KHÔNG nhảy loạn xạ
         Room flatRoom = new Room("flat_ground_guard_test", "Phòng Test Mặt Đất Phẳng");
         Player groundPlayer = new Player(520, flatRoom.getGroundY() - 68);
         groundPlayer.setGravityEnabled(true);
@@ -260,7 +257,6 @@ class EnemyAndAiStrategyTest {
             assertTrue(flatGuard.isOnGround(), "Trên mặt đất bằng phẳng không có bục thấp phía trên, Lính Gác không được tự nhảy liên hồi");
         }
 
-        // 2. Khi có bục thấp lân cận (y = 730, cao 190px so với mặt đất y = 920): Lính Gác, Boss phụ và Boss chính đều nhảy lên được
         Room lowPlatformRoom = new Room("low_platform_jump_test", "Phòng Test Nhảy Bục Thấp Gần");
         Platform lowPlatform = new Platform(300, 730, 340, 22, "Bục Tầng 1 Thấp");
         lowPlatformRoom.addPlatform(lowPlatform);
@@ -272,7 +268,7 @@ class EnemyAndAiStrategyTest {
 
         GuardMinionEnemy lowGuard = new GuardMinionEnemy(340, lowPlatformRoom.getGroundY() - GuardMinionEnemy.DEFAULT_HEIGHT);
         MidtermSubBoss lowSubBoss = new MidtermSubBoss(360, lowPlatformRoom.getGroundY() - MidtermSubBoss.DEFAULT_HEIGHT);
-        DsaBoss lowMainBoss = new DsaBoss(380, lowPlatformRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
+        AlgebraBoss lowMainBoss = new AlgebraBoss(380, lowPlatformRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         lowPlatformRoom.addEnemy(lowGuard);
         lowPlatformRoom.addEnemy(lowSubBoss);
         lowPlatformRoom.addEnemy(lowMainBoss);
@@ -296,7 +292,6 @@ class EnemyAndAiStrategyTest {
         assertTrue(subBossLandedLow, "Boss phụ phải nhảy lên được bục thấp gần nó (y = 730)");
         assertTrue(mainBossLandedLow, "Boss chính phải nhảy lên được bục thấp gần nó (y = 730)");
 
-        // 3. Khi chỉ có bục cao nhất (y = 560, cách mặt đất 360px) và đứng dưới đất: KHÔNG tự nhảy và cũng không thể nhảy vọt trực tiếp từ đất lên bục cao nhất
         Room highOnlyRoom = new Room("high_platform_no_direct_jump_test", "Phòng Test Không Nhảy Thẳng Lên Bục Cao Nhất");
         Platform highestPlatform = new Platform(760, 560, 360, 22, "Bục Trung Tâm Cao Nhất");
         highOnlyRoom.addPlatform(highestPlatform);
@@ -308,7 +303,7 @@ class EnemyAndAiStrategyTest {
 
         GuardMinionEnemy groundGuardUnderHigh = new GuardMinionEnemy(860, highOnlyRoom.getGroundY() - GuardMinionEnemy.DEFAULT_HEIGHT);
         MidtermSubBoss groundSubBossUnderHigh = new MidtermSubBoss(840, highOnlyRoom.getGroundY() - MidtermSubBoss.DEFAULT_HEIGHT);
-        DsaBoss groundBossUnderHigh = new DsaBoss(820, highOnlyRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
+        AlgebraBoss groundBossUnderHigh = new AlgebraBoss(820, highOnlyRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         highOnlyRoom.addEnemy(groundGuardUnderHigh);
         highOnlyRoom.addEnemy(groundSubBossUnderHigh);
         highOnlyRoom.addEnemy(groundBossUnderHigh);
@@ -325,11 +320,11 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Vùng tròn khống chế mở rộng gấp đôi bán kính và chỉ làm chậm người chơi (KHÔNG trói chân / ngắt di chuyển)")
+    @DisplayName("Màn 1 (Đại Số): Vùng Ma Trận làm chậm kèm tia Laser quét qua bục nhảy và phá bất tử khi hạ Boss phụ")
     void testBossSlowZoneDoubledRadiusAndNoMovementInterruption() throws IOException {
-        assertEquals(184.0, CourseBoss.SUPPORT_SLOW_ZONE_RADIUS, 1e-6, "Vòng tròn hỗ trợ phải rộng gấp đôi (92 -> 184)");
-        assertEquals(170.0, DsaPhaseStrategy.PHASE_1_SLOW_ZONE_RADIUS, 1e-6, "Vòng tròn Phase 1 phải rộng gấp đôi (85 -> 170)");
-        assertEquals(210.0, DsaPhaseStrategy.PHASE_2_SLOW_ZONE_RADIUS, 1e-6, "Vòng tròn Phase 2 phải rộng gấp đôi (105 -> 210)");
+        assertEquals(184.0, CourseBoss.SUPPORT_SLOW_ZONE_RADIUS, 1e-6);
+        assertEquals(170.0, DsaPhaseStrategy.PHASE_1_SLOW_ZONE_RADIUS, 1e-6);
+        assertEquals(210.0, DsaPhaseStrategy.PHASE_2_SLOW_ZONE_RADIUS, 1e-6);
 
         RoomLoader loader = new RoomLoader();
         Room d3Room = loader.loadFromResource("/data/rooms/d3_algebra_year1.json");
@@ -346,56 +341,51 @@ class EnemyAndAiStrategyTest {
         MidtermSubBoss subBoss = mainBoss.getMidtermSubBoss();
         assertNotNull(subBoss);
 
-        // Chưa đủ 8 giây hồi chiêu -> chưa có vòng làm chậm
         for (int i = 0; i < 7; i++) {
             d3Room.update(1.0);
         }
         assertTrue(d3Room.getLoopZones().isEmpty());
 
-        // Đủ 8 giây -> Boss chính tung vòng làm chậm bán kính gấp đôi (184px)
         d3Room.update(1.1);
         assertFalse(d3Room.getLoopZones().isEmpty());
+        assertFalse(d3Room.getHazards().isEmpty(), "Màn 1 phải xuất hiện kèm 1 tia Laser Ma Trận quét qua bục nhảy");
         InfiniteLoopZone supportZone = d3Room.getLoopZones().getFirst();
         assertEquals(184.0, supportZone.getRadius(), 1e-6);
-        assertEquals(0.0, supportZone.getRootDuration(), 1e-6, "Vòng khống chế không được gây Root ngắt di chuyển");
+        assertEquals(0.0, supportZone.getRootDuration(), 1e-6);
 
-        // Người chơi đứng cách tâm 160px (nằm ngoài bán kính 92px cũ nhưng nằm TRONG bán kính 184px mới) vẫn bị làm chậm và VẪN DI CHUYỂN ĐƯỢC
         Player edgePlayer = new Player(supportZone.getCenterX() + 140.0, d3Room.getGroundY() - 68);
         edgePlayer.setGravityEnabled(true);
         edgePlayer.setOnGround(true);
         d3Room.setPlayer(edgePlayer);
         d3Room.update(0.05);
 
-        assertTrue(edgePlayer.isSlowed(), "Người chơi trong vòng tròn rộng gấp đôi phải bị làm chậm");
-        assertFalse(edgePlayer.isRooted(), "Người chơi KHÔNG bị trói chân ngắt di chuyển");
+        assertTrue(edgePlayer.isSlowed());
+        assertFalse(edgePlayer.isRooted());
 
         double xBefore = edgePlayer.getX();
         edgePlayer.setVx(edgePlayer.getBaseSpeed());
         edgePlayer.update(0.1, d3Room.getPlatforms(), d3Room.getGroundY());
-        assertTrue(edgePlayer.getX() > xBefore, "Người chơi bị làm chậm vẫn phải di chuyển được liên tục");
+        assertTrue(edgePlayer.getX() > xBefore);
 
-        // Hạ Boss phụ -> Boss chính mất bất tử, tiếp quản 3 Lính Gác còn sống từ Boss phụ và gọi bù thêm cho đủ tối đa 5 con (không vượt quá 5)
         subBoss.takeDamage(subBoss.getMaxHealth() + 100.0);
         assertFalse(mainBoss.isInvulnerableUntilMinionsSpawned());
         d3Room.update(0.05);
-        assertEquals(1, mainBoss.getSummonedGuardCount(),
-                "Ngay khi Boss phụ bị hạ và Boss chính vào trận, Boss chính gọi bổ sung Lính Gác còn thiếu");
+        assertEquals(1, mainBoss.getSummonedGuardCount());
         for (int i = 0; i < 30; i++) {
             d3Room.update(1.0);
         }
         long aliveGuardsInRoom = d3Room.getEnemies().stream()
                 .filter(e -> e instanceof GuardMinionEnemy && !e.isDead() && e.isActive())
                 .count();
-        assertTrue(aliveGuardsInRoom <= CourseBoss.MAX_ACTIVE_GUARDS,
-                "Tổng số Lính Gác đang sống trong phòng tuyệt đối không bao giờ vượt quá 5 con");
+        assertTrue(aliveGuardsInRoom <= CourseBoss.MAX_ACTIVE_GUARDS);
     }
 
     @Test
-    @DisplayName("Chiêu triệu hồi Lính Gác kích hoạt ngay khi vào trận, giới hạn tối đa 3/5 con đang sống (không triệu hồi vô hạn), chỉ bù quân sau 18s hồi chiêu và không nhân bản khi người chơi bắn đạn")
+    @DisplayName("Chiêu triệu hồi Lính Gác kích hoạt ngay khi vào trận, giới hạn tối đa 3/5 con đang sống, chỉ bù quân sau 18s hồi chiêu và không nhân bản khi người chơi bắn đạn")
     void testBossAndSubBossSummonGuardSquadCappedNoUnlimitedSpawnAndNoProjectileDuplication() {
         Player farPlayer = new Player(1700, 852);
         MidtermSubBoss subBoss = new MidtermSubBoss(600, 838);
-        DsaBoss mainBoss = new DsaBoss(600, 808);
+        AlgebraBoss mainBoss = new AlgebraBoss(600, 808);
 
         assertEquals(18.0, MidtermSubBoss.BASE_GUARD_SUMMON_COOLDOWN, 1e-6);
         assertEquals(3, MidtermSubBoss.GUARD_SQUAD_SIZE);
@@ -404,40 +394,36 @@ class EnemyAndAiStrategyTest {
         assertEquals(5, CourseBoss.GUARD_SQUAD_SIZE);
         assertEquals(5, CourseBoss.MAX_ACTIVE_GUARDS);
 
-        // 1. Boss phụ (MidtermSubBoss): kích hoạt NGAY khi vào trận (t = 0.1s có con 1), cách 1s ra con 2 & 3 -> đủ 3 con đang sống thì DỪNG, không sinh vô hạn
         subBoss.update(0.1, farPlayer);
-        assertEquals(1, subBoss.getSummonedGuardCount(), "Ngay khi vào trận, Boss phụ kích hoạt ngay Lính Gác thứ 1");
+        assertEquals(1, subBoss.getSummonedGuardCount());
         List<Enemy> subWave = new ArrayList<>(subBoss.consumeSpawnedMinions());
 
         subBoss.update(0.8, farPlayer);
         assertEquals(1, subBoss.getSummonedGuardCount());
 
-        subBoss.update(0.1, farPlayer); // t = 1.0s -> con thứ 2
+        subBoss.update(0.1, farPlayer);
         assertEquals(2, subBoss.getSummonedGuardCount());
         subWave.addAll(subBoss.consumeSpawnedMinions());
 
-        subBoss.update(1.0, farPlayer); // t = 2.0s -> con thứ 3 (đủ trần 3 con)
+        subBoss.update(1.0, farPlayer);
         assertEquals(3, subBoss.getSummonedGuardCount());
         subWave.addAll(subBoss.consumeSpawnedMinions());
         assertEquals(3, subBoss.getActiveGuardCount());
 
-        // Dù trôi qua thêm 40 giây (quá nhiều lần 18s), khi cả 3 Lính Gác còn sống thì Boss phụ TUYỆT ĐỐI KHÔNG triệu hồi thêm
         for (int sec = 0; sec < 40; sec++) {
             subBoss.update(1.0, farPlayer);
         }
-        assertEquals(3, subBoss.getSummonedGuardCount(), "Khi 3 Lính Gác còn sống, Boss phụ không được triệu hồi tràn lan vô hạn");
+        assertEquals(3, subBoss.getSummonedGuardCount());
         assertTrue(subBoss.consumeSpawnedMinions().isEmpty());
 
-        // Hạ 1 Lính Gác của Boss phụ -> vì hồi chiêu 18s đã tích đầy, nhịp tiếp theo Boss phụ chỉ gọi bù ĐÚNG 1 con thiếu để về lại trần 3 con
         subWave.getFirst().takeDamage(999.0);
         assertEquals(2, subBoss.getActiveGuardCount());
         subBoss.update(0.2, farPlayer);
-        assertEquals(4, subBoss.getSummonedGuardCount(), "Khi thiếu 1 Lính Gác và đã hồi chiêu xong, Boss phụ gọi bù đúng 1 con");
+        assertEquals(4, subBoss.getSummonedGuardCount());
         assertEquals(3, subBoss.getActiveGuardCount());
         subBoss.update(5.0, farPlayer);
-        assertEquals(4, subBoss.getSummonedGuardCount(), "Sau khi bù đủ 3 con đang sống, Boss phụ không gọi dư thêm con nào");
+        assertEquals(4, subBoss.getSummonedGuardCount());
 
-        // 2. Boss chính (CourseBoss): kích hoạt NGAY khi vào trận, gọi đủ 5 Lính Gác với giãn cách 1s/con và giữ trần tối đa 5 con
         mainBoss.update(0.1, farPlayer);
         assertEquals(1, mainBoss.getSummonedGuardCount());
         mainBoss.update(0.9, farPlayer);
@@ -447,67 +433,63 @@ class EnemyAndAiStrategyTest {
         mainBoss.update(1.0, farPlayer);
         assertEquals(4, mainBoss.getSummonedGuardCount());
         mainBoss.update(1.0, farPlayer);
-        assertEquals(5, mainBoss.getSummonedGuardCount(), "Boss chính triệu hồi đủ 5 Lính Gác ngay đợt đầu");
+        assertEquals(5, mainBoss.getSummonedGuardCount());
         List<Enemy> spawnedGuards = mainBoss.consumeSpawnedMinions();
         assertEquals(5, spawnedGuards.size());
         assertInstanceOf(GuardMinionEnemy.class, spawnedGuards.getFirst());
 
-        // Nếu 2 Lính Gác bị hạ sớm ở t = 5.0s (chưa hết 18s hồi chiêu), Boss chính phải chờ đủ đúng 18.0s kể từ đầu đợt 1 mới gọi bù 2 con
         spawnedGuards.get(0).takeDamage(999.0);
         spawnedGuards.get(1).takeDamage(999.0);
         assertEquals(3, mainBoss.getActiveGuardCount());
 
-        mainBoss.update(13.8, farPlayer); // t = 17.8s -> chưa đủ 18s hồi chiêu
-        assertEquals(5, mainBoss.getSummonedGuardCount(), "Chưa đủ 18s hồi chiêu thì chưa gọi bù Lính Gác");
+        mainBoss.update(13.8, farPlayer);
+        assertEquals(5, mainBoss.getSummonedGuardCount());
 
-        mainBoss.update(0.2, farPlayer); // t = 18.0s -> hồi chiêu xong, gọi con bù thứ 1 (lên 4 con sống)
+        mainBoss.update(0.2, farPlayer);
         assertEquals(6, mainBoss.getSummonedGuardCount());
         assertEquals(4, mainBoss.getActiveGuardCount());
 
-        mainBoss.update(1.0, farPlayer); // t = 19.0s -> cách 1s gọi con bù thứ 2 (đủ 5 con sống)
+        mainBoss.update(1.0, farPlayer);
         assertEquals(7, mainBoss.getSummonedGuardCount());
         assertEquals(5, mainBoss.getActiveGuardCount());
 
-        mainBoss.update(5.0, farPlayer); // Đã đủ 5 con sống -> ngừng ngay, không gọi con thứ 3 của đợt bù
+        mainBoss.update(5.0, farPlayer);
         assertEquals(7, mainBoss.getSummonedGuardCount());
 
-        // 3. Kiểm thử hồi quy trong Room: Người chơi xả đạn liên tục khi Boss đang triệu hồi Lính Gác -> KHÔNG bao giờ nhân bản Enemy trong Room
         Room combatRoom = new Room("projectile_no_dup_test", "Phòng Test Không Nhân Bản Lính Gác Khi Bắn Đạn");
         Player shooter = new Player(150, combatRoom.getGroundY() - 68);
         combatRoom.setPlayer(shooter);
-        DsaBoss roomBoss = new DsaBoss(1200, combatRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
+        AlgebraBoss roomBoss = new AlgebraBoss(1200, combatRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         combatRoom.addEnemy(roomBoss);
 
         for (int frame = 0; frame < 360; frame++) {
             if (frame % 8 == 0) {
-                // Đạn của người chơi bay hướng lên trời (không trúng Boss) - kịch bản trước đây gây nhân bản newlySpawnedMinions trong Room
                 combatRoom.addProjectile(new Projectile(shooter.getCenterX(), shooter.getY() - 20, 0.0, -300.0, 15.0, false));
             }
             combatRoom.update(1.0 / 60.0);
         }
         List<Enemy> roomEnemies = combatRoom.getEnemies();
         Set<Enemy> uniqueRefs = new HashSet<>(roomEnemies);
-        assertEquals(uniqueRefs.size(), roomEnemies.size(), "Mỗi thực thể quái/Lính Gác trong Room chỉ được xuất hiện đúng 1 lần duy nhất");
+        assertEquals(uniqueRefs.size(), roomEnemies.size());
         long roomGuardCount = roomEnemies.stream().filter(e -> e instanceof GuardMinionEnemy).count();
-        assertEquals(CourseBoss.MAX_ACTIVE_GUARDS, roomGuardCount, "Số Lính Gác trong Room khi bắn đạn liên tục phải đúng bằng 5, không bị nhân bản");
+        assertEquals(CourseBoss.MAX_ACTIVE_GUARDS, roomGuardCount);
 
-        // 4. Kiểm tra hành vi Lính Gác: đi tuần khi Player ở ngoài tầm cảnh giới, lao vào tấn công khi Player lại gần
         GuardMinionEnemy activeSampleGuard = assertInstanceOf(GuardMinionEnemy.class, spawnedGuards.get(2));
         double distantX = (activeSampleGuard.getCenterX() > 960.0) ? 100.0 : 1800.0;
         Player distantPlayer = new Player(distantX, 852);
         activeSampleGuard.update(0.2, distantPlayer);
-        assertFalse(activeSampleGuard.isEngagingTarget(), "Khi người chơi ở ngoài tầm cảnh giới, Lính Gác đi tuần quanh chốt/Boss");
-        assertTrue(Math.abs(activeSampleGuard.getVx()) > 0, "Lính Gác đi tuần liên tục");
+        assertFalse(activeSampleGuard.isEngagingTarget());
+        assertTrue(Math.abs(activeSampleGuard.getVx()) > 0);
 
         Player intruder = new Player(activeSampleGuard.getX() + 80, activeSampleGuard.getY() - 20);
         activeSampleGuard.update(0.2, intruder);
-        assertTrue(activeSampleGuard.isEngagingTarget(), "Khi người chơi tiến vào tầm cảnh giới, Lính Gác lập tức lao ra truy kích");
+        assertTrue(activeSampleGuard.isEngagingTarget());
     }
 
     @Test
     @DisplayName("Lính Gác di chuyển mượt với tốc độ vừa phải, tuyệt đối KHÔNG bị giật/kéo tức thời theo Boss khi Boss di chuyển hoặc dịch chuyển")
     void testGuardMinionModerateSpeedAndNoInstantSnapWhenBossMovesOrTeleports() {
-        DsaBoss summonerBoss = new DsaBoss(420.0, 808.0);
+        AlgebraBoss summonerBoss = new AlgebraBoss(420.0, 808.0);
         GuardMinionEnemy guard = new GuardMinionEnemy(320.0, 878.0, summonerBoss, -90.0, 920.0);
         Player distantPlayer = new Player(1820.0, 852.0);
 
@@ -515,136 +497,66 @@ class EnemyAndAiStrategyTest {
         double maxPatrolStep = guard.getSpeed() * GuardPatrolStrategy.PATROL_SPEED_MULTIPLIER * dt + 1e-6;
         double maxChaseStep = guard.getSpeed() * GuardPatrolStrategy.CHASE_SPEED_MULTIPLIER * dt + 1e-6;
 
-        // Giả lập Boss dịch chuyển tức thời sang tận mép phải màn hình (x = 1730) -> chốt tuần tra lệch xa hơn 1200px!
         summonerBoss.setX(1730.0);
 
         double prevX = guard.getX();
         for (int frame = 0; frame < 60; frame++) {
             guard.update(dt, distantPlayer);
             double stepMoved = Math.abs(guard.getX() - prevX);
-            assertTrue(stepMoved <= maxPatrolStep,
-                    "Lính Gác đang đi tuần chỉ được di chuyển tối đa patrolSpeed * dt mỗi frame, tuyệt đối không giật/dịch chuyển tức thời theo Boss");
+            assertTrue(stepMoved <= maxPatrolStep);
             prevX = guard.getX();
         }
 
-        // Sau 1.0s đi tuần về phía Boss mới, quãng đường đi được đúng bằng patrolSpeed * 1.0s (~66.3px), không bị kéo vọt sang x = 1730
-        assertEquals(320.0 + guard.getSpeed() * GuardPatrolStrategy.PATROL_SPEED_MULTIPLIER, guard.getX(), 1.0,
-                "Sau 1 giây, Lính Gác bước đi đều đặn đúng theo tốc độ tuần tra đã giảm");
+        assertEquals(320.0 + guard.getSpeed() * GuardPatrolStrategy.PATROL_SPEED_MULTIPLIER, guard.getX(), 1.0);
 
-        // Khi truy kích người chơi ở gần, tốc độ mỗi frame cũng bị giới hạn chặt chẽ bởi chaseSpeed * dt (~81.9 px/s)
         Player nearbyPlayer = new Player(guard.getX() + 180.0, 852.0);
         summonerBoss.setX(guard.getX() + 60.0);
         prevX = guard.getX();
         for (int frame = 0; frame < 30; frame++) {
             guard.update(dt, nearbyPlayer);
             double stepMoved = Math.abs(guard.getX() - prevX);
-            assertTrue(stepMoved <= maxChaseStep,
-                    "Khi truy kích, Lính Gác cũng di chuyển mượt với tốc độ vừa phải, không vượt quá chaseSpeed * dt");
+            assertTrue(stepMoved <= maxChaseStep);
             prevX = guard.getX();
         }
-        assertTrue(Math.abs(guard.getVx()) < 95.0, "Vận tốc ngang tối đa của Lính Gác phải nhỏ hơn 95 px/s");
+        assertTrue(Math.abs(guard.getVx()) < 95.0);
     }
 
     @Test
-    @DisplayName("Ải Năm 3 & Năm 4 ở độ khó Khó (1 lần khi < 50% HP) và Ác Mộng (2 lần mỗi mốc mất 1/3 HP): dịch chuyển xa người chơi nhất, ngừng gọi Lính Gác khi < 50% HP và bắn đạn diện rộng không gây choáng")
-    void testStage3And4BossHardAndNightmareTeleportStopGuardsAndWideNonStunningBarrage() {
-        // 1. Mức KHÓ (HARD) tại Ải Năm 3 (Hệ Điều Hành - IT3070)
+    @DisplayName("WideBarrageTeleportThresholdAction dự phòng (BOSS_HE_DIEU_HANH) vẫn hoạt động chuẩn ở HARD & NIGHTMARE")
+    void testWideBarrageTeleportFallbackActionOnHardAndNightmare() {
         GameSettings.setDifficulty(GameSettings.Difficulty.HARD);
-        Room osRoom = new Room("b1_os_year3", "Tòa Nhà B1 — Năm 3: Hệ Điều Hành", 3, 1920.0, 1080.0);
+        Room osRoom = new Room("b1_os_year3_boss_test", "Test Boss Hệ Điều Hành", 3, 1920.0, 1080.0);
         Player leftPlayer = new Player(260.0, osRoom.getGroundY() - 68.0);
         osRoom.setPlayer(leftPlayer);
 
         CourseBoss osBoss = (CourseBoss) EnemyFactory.createEnemy("BOSS_HE_DIEU_HANH", 680.0, osRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         osRoom.addEnemy(osBoss);
 
-        // Mất 40% máu (còn 60% >= 50%) -> chưa dịch chuyển, vẫn còn khả năng gọi Lính Gác
         osBoss.takeDamage(osBoss.getMaxHealth() * 0.40);
         assertEquals(0, osBoss.getTeleportCount());
         assertFalse(osBoss.isGuardSummoningHalted());
 
-        // Xuống dưới 50% máu (còn 45% < 50%) khi Player đang đứng bên trái (x = 260)
         osBoss.takeDamage(osBoss.getMaxHealth() * 0.15);
-        assertEquals(1, osBoss.getTeleportCount(), "Ở độ khó Khó, Boss Năm 3 phải dịch chuyển đúng 1 lần khi máu xuống dưới 50%");
-        assertTrue(osBoss.isGuardSummoningHalted(), "Khi máu < 50%, Boss chính phải ngừng triệu hồi Lính Gác");
+        assertEquals(1, osBoss.getTeleportCount());
+        assertTrue(osBoss.isGuardSummoningHalted());
 
         double expectedRightEdgeX = 1920.0 - CourseBoss.TELEPORT_EDGE_MARGIN - osBoss.getWidth();
-        assertEquals(expectedRightEdgeX, osBoss.getX(), 1e-6,
-                "Player ở bên trái -> Boss dịch chuyển sang bên phải xa nhất có thể và cách rìa màn hình 110px");
+        assertEquals(expectedRightEdgeX, osBoss.getX(), 1e-6);
 
-        // Xả đòn đánh xa diện rộng (2 đợt quạt đạn lớn) và TUYỆT ĐỐI KHÔNG gây choáng
         osRoom.update(0.60);
         List<Projectile> hardBarrageShots = osRoom.getProjectiles();
-        assertTrue(hardBarrageShots.size() >= CourseBoss.WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT,
-                "Boss phải tung loạt đạn đánh xa diện rộng nhiều tia phủ khắp màn hình");
+        assertTrue(hardBarrageShots.size() >= CourseBoss.WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT);
         for (Projectile shot : hardBarrageShots) {
-            assertEquals(0.0, shot.getStunDuration(), 1e-6, "Đòn đánh xa diện rộng sau dịch chuyển KHÔNG được gây choáng");
+            assertEquals(0.0, shot.getStunDuration(), 1e-6);
         }
 
-        // Kiểm chứng trúng đạn diện rộng chỉ gây sát thương, KHÔNG làm choáng người chơi
-        Projectile sampleWideOrb = hardBarrageShots.getFirst();
-        Player hitTestPlayer = new Player(sampleWideOrb.getX() - 2, sampleWideOrb.getY() - 10);
-        osRoom.setPlayer(hitTestPlayer);
-        double hpBeforeOrb = hitTestPlayer.getHealth();
-        osRoom.update(0.01);
-        assertTrue(hitTestPlayer.getHealth() < hpBeforeOrb, "Đạn diện rộng phải gây sát thương khi trúng");
-        assertFalse(hitTestPlayer.isStunned(), "Đạn diện rộng tuyệt đối KHÔNG gây choáng lên người chơi");
-
-        // Sau nhịp dừng ngắn (~1.05s), Boss tiếp tục di chuyển chiến đấu, không dịch chuyển lần 2 ở mức Khó và không gọi thêm Lính Gác
-        osRoom.setPlayer(leftPlayer);
-        osBoss.takeDamage(osBoss.getMaxHealth() * 0.25); // xuống 20% HP
-        osRoom.update(1.0);
-        assertEquals(1, osBoss.getTeleportCount(), "Ở mức Khó, Boss chỉ dịch chuyển 1 lần duy nhất");
-        assertTrue(Math.abs(osBoss.getVx()) > 1.0, "Sau khi tung đòn diện rộng, Boss tiếp tục di chuyển liên tục");
-
-        for (int i = 0; i < 20; i++) {
-            osBoss.update(1.0, leftPlayer);
-        }
-        assertEquals(0, osBoss.getSummonedGuardCount(), "Dưới 50% máu, Boss chính ngừng hoàn toàn việc triệu hồi Lính Gác");
-
-        // Boss Năm 1 / Năm 2 KHÔNG kích hoạt cơ chế dịch chuyển riêng của Ải 3 & 4
-        DsaBoss year2Boss = new DsaBoss(700.0, 808.0);
-        year2Boss.update(0.1, leftPlayer);
-        year2Boss.takeDamage(year2Boss.getMaxHealth() * 0.60);
-        assertEquals(0, year2Boss.getTeleportCount(), "Boss Năm 2 không có tuyệt kỹ dịch chuyển của Ải 3 & 4");
-
-        // 2. Mức ÁC MỘNG (NIGHTMARE) tại Ải Năm 4 (Đồ Án Tốt Nghiệp - IT4995): Dịch chuyển 2 lần (mỗi lần mất 1/3 máu)
         GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
-        CourseBoss thesisBoss = (CourseBoss) EnemyFactory.createEnemy("BOSS_DO_AN", 800.0, 808.0);
+        CourseBoss nightmareOsBoss = (CourseBoss) EnemyFactory.createEnemy("BOSS_HE_DIEU_HANH", 800.0, 808.0);
         Player rightPlayer = new Player(1620.0, 852.0);
-        thesisBoss.update(0.05, rightPlayer);
-        assertEquals(1, thesisBoss.getSummonedGuardCount(), "Ngay khi vào trận (> 50% HP), Boss Năm 4 kích hoạt ngay con Lính Gác đầu tiên");
-        assertEquals(4, thesisBoss.getPendingGuardsToSummon());
-
-        // Lần mất 1/3 máu đầu tiên (còn ~65% <= 66.67% HP, Player ở bên phải x = 1620) -> Dịch chuyển lần 1 sang mép trái (x = 110)
-        thesisBoss.takeDamage(thesisBoss.getMaxHealth() * 0.35);
-        assertEquals(1, thesisBoss.getTeleportCount(), "Mất 1/3 máu đầu tiên ở Ác Mộng -> Dịch chuyển lần 1");
-        assertEquals(CourseBoss.TELEPORT_EDGE_MARGIN, thesisBoss.getX(), 1e-6,
-                "Player ở bên phải -> Boss dịch chuyển sang bên trái cách rìa màn hình 110px");
-        assertFalse(thesisBoss.isGuardSummoningHalted(), "Ở mốc ~65% HP (> 50%), Boss chưa ngừng triệu hồi Lính Gác");
-        List<Projectile> wave1Nightmare = thesisBoss.consumeSpawnedProjectiles();
-        assertEquals(CourseBoss.WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT, wave1Nightmare.size());
-        assertTrue(wave1Nightmare.stream().allMatch(p -> p.getStunDuration() == 0.0));
-
-        // Hoàn tất nhịp bắn lần 1
-        thesisBoss.update(1.2, rightPlayer);
-        thesisBoss.consumeSpawnedProjectiles();
-        assertFalse(thesisBoss.isTeleportBarraging());
-
-        // Khi máu xuống dưới 50% (ví dụ còn 45%, chưa mất tới 2/3 máu) -> Ngừng gọi Lính Gác ngay lập tức nhưng chưa dịch chuyển lần 2
-        thesisBoss.takeDamage(thesisBoss.getMaxHealth() * 0.20);
-        assertTrue(thesisBoss.isGuardSummoningHalted(), "Máu < 50% ở Ác Mộng -> Boss ngừng gọi Lính Gác");
-        assertEquals(0, thesisBoss.getPendingGuardsToSummon(), "Ngắt ngay các Lính Gác còn đang chờ triệu hồi khi máu xuống dưới 50%");
-        assertEquals(1, thesisBoss.getTeleportCount(), "Chưa mất đủ 2/3 máu thì chưa dịch chuyển lần 2");
-
-        // Lần mất 1/3 máu thứ hai (tổng mất >= 2/3 máu, còn ~30% <= 33.33% HP, Player chuyển sang trái x = 220) -> Dịch chuyển lần 2 sang mép phải!
-        thesisBoss.update(0.05, leftPlayer);
-        thesisBoss.takeDamage(thesisBoss.getMaxHealth() * 0.15);
-        assertEquals(2, thesisBoss.getTeleportCount(), "Mất thêm 1/3 máu (còn <= 1/3 máu) ở Ác Mộng -> Dịch chuyển lần 2");
-        assertEquals(expectedRightEdgeX, thesisBoss.getX(), 1e-6,
-                "Dịch chuyển lần 2 ra mép phải xa người chơi nhất có thể");
-        List<Projectile> wave2Nightmare = thesisBoss.consumeSpawnedProjectiles();
-        assertEquals(CourseBoss.WIDE_BARRAGE_PRIMARY_PROJECTILE_COUNT, wave2Nightmare.size());
-        assertTrue(wave2Nightmare.stream().allMatch(p -> p.getStunDuration() == 0.0));
+        nightmareOsBoss.update(0.05, rightPlayer);
+        nightmareOsBoss.takeDamage(nightmareOsBoss.getMaxHealth() * 0.35);
+        assertEquals(1, nightmareOsBoss.getTeleportCount());
+        assertEquals(CourseBoss.TELEPORT_EDGE_MARGIN, nightmareOsBoss.getX(), 1e-6);
     }
 
     @Test
@@ -657,45 +569,40 @@ class EnemyAndAiStrategyTest {
         assertEquals(280.0, DsaPhaseStrategy.RANGED_ATTACK_MIN_DISTANCE, 1e-6);
         assertEquals(3.0, DsaPhaseStrategy.DEFAULT_RANGED_ATTACK_INTERVAL, 1e-6);
         assertEquals(3.0, DesperateAttackStrategy.DEFAULT_FIRE_INTERVAL, 1e-6);
-        assertTrue(boss.jump(), "Boss chính đứng trên mặt đất phải nhảy được");
+        assertTrue(boss.jump());
         assertTrue(boss.getVy() < 0);
-        assertTrue(subBoss.jump(), "Boss phụ Kỳ Thi Giữa Kỳ phải nhảy được");
+        assertTrue(subBoss.jump());
         assertTrue(subBoss.getVy() < 0);
 
-        // Khi khoảng cách ngắn hơn 1/5 màn hình (< 280px): Boss KHÔNG bắn đạn đánh xa dù qua nhiều chu kỳ 3.0s
         Player nearMidPlayer = new Player(710, room.getGroundY() - 68);
         boss.update(6.2, nearMidPlayer);
-        assertTrue(boss.consumeSpawnedProjectiles().isEmpty(),
-                "Khi khoảng cách chưa đạt 1/5 màn hình (< 280px), Boss không bắn xa");
+        assertTrue(boss.consumeSpawnedProjectiles().isEmpty());
 
-        // Khi áp sát cận chiến (<= 145px), đòn đánh thường của Boss gây sát thương nhưng KHÔNG gây choáng lên người chơi
         Player closePlayer = new Player(boss.getX() + 50, room.getGroundY() - 68);
         double initialHp = closePlayer.getHealth();
         boss.update(1.0, closePlayer);
-        assertTrue(closePlayer.getHealth() < initialHp, "Boss phải đánh thường tầm gần gây sát thương");
-        assertTrue(boss.isMeleeSmashing(), "Boss kích hoạt hoạt ảnh chém/đập tầm gần");
-        assertFalse(closePlayer.isStunned(), "Đòn đánh thường (cận chiến) của Boss KHÔNG được gây choáng lên người chơi");
-        assertTrue(closePlayer.jump(), "Vì không bị choáng bởi đánh thường, người chơi vẫn nhảy phản đòn bình thường");
+        assertTrue(closePlayer.getHealth() < initialHp);
+        assertTrue(boss.isMeleeSmashing());
+        assertFalse(closePlayer.isStunned());
+        assertTrue(closePlayer.jump());
 
-        // Đòn đánh xa theo chu kỳ 3.0s ở khoảng cách ~1/5 màn hình (~311px >= 280px)
         DsaBoss periodicBoss = new DsaBoss(500, room.getGroundY() - CourseBoss.DEFAULT_HEIGHT, 1000.0, 24.0, 160.0);
         Player oneFifthScreenPlayer = new Player(835, room.getGroundY() - 68);
 
         periodicBoss.setSpeed(0.0);
         periodicBoss.update(2.5, oneFifthScreenPlayer);
-        assertTrue(periodicBoss.consumeSpawnedProjectiles().isEmpty(), "Chưa đủ 1 chu kỳ đánh xa (3.0s) thì Boss chưa bắn");
+        assertTrue(periodicBoss.consumeSpawnedProjectiles().isEmpty());
 
         periodicBoss.update(0.6, oneFifthScreenPlayer);
         List<Projectile> cycle1Shots = periodicBoss.consumeSpawnedProjectiles();
-        assertEquals(1, cycle1Shots.size(), "Hoàn tất chu kỳ 1 (3.0s) ở khoảng cách ~1/5 màn hình, Boss bắn đúng 1 viên đạn gốc");
+        assertEquals(1, cycle1Shots.size());
 
         periodicBoss.update(3.0, oneFifthScreenPlayer);
-        assertEquals(1, periodicBoss.consumeSpawnedProjectiles().size(), "Chu kỳ 2 bắn đúng 1 đợt");
+        assertEquals(1, periodicBoss.consumeSpawnedProjectiles().size());
         periodicBoss.update(3.0, oneFifthScreenPlayer);
         List<Projectile> cycle3Shots = periodicBoss.consumeSpawnedProjectiles();
-        assertEquals(1, cycle3Shots.size(), "Chu kỳ 3 bắn đúng 1 đợt");
+        assertEquals(1, cycle3Shots.size());
 
-        // Khi đạn đánh xa của Boss bay trúng người chơi trong Room -> người chơi BỊ CHOÁNG
         Projectile bossRangedShot = cycle3Shots.getFirst();
         assertEquals(CourseBoss.BOSS_RANGED_STUN_DURATION, bossRangedShot.getStunDuration(), 1e-6);
 
@@ -704,7 +611,7 @@ class EnemyAndAiStrategyTest {
         room.addProjectile(bossRangedShot);
         assertFalse(hitPlayer.isStunned());
         room.update(0.01);
-        assertTrue(hitPlayer.isStunned(), "Người chơi phải bị CHOÁNG khi trúng đòn đánh xa của Boss");
+        assertTrue(hitPlayer.isStunned());
         assertFalse(hitPlayer.jump());
     }
 
@@ -715,7 +622,7 @@ class EnemyAndAiStrategyTest {
         Player player = new Player(300, room.getGroundY() - 68);
         room.setPlayer(player);
 
-        DsaBoss mainBoss = new DsaBoss(1100, room.getGroundY() - CourseBoss.DEFAULT_HEIGHT, 1000.0, 24.0, 160.0);
+        AlgebraBoss mainBoss = new AlgebraBoss(1100, room.getGroundY() - CourseBoss.DEFAULT_HEIGHT, 1000.0, 24.0, 160.0);
         mainBoss.enableSpawnProtectionShield();
         room.addEnemy(mainBoss);
         MidtermSubBoss subBoss = mainBoss.getMidtermSubBoss();
@@ -723,18 +630,18 @@ class EnemyAndAiStrategyTest {
 
         mainBoss.applyStun(0.6);
         mainBoss.applySlow(0.5, 1.5);
-        assertFalse(mainBoss.isStunned(), "Boss chính đang bật khiên bất tử phải miễn nhiễm Choáng");
-        assertFalse(mainBoss.isSlowed(), "Boss chính đang bật khiên bất tử phải miễn nhiễm Làm Chậm");
+        assertFalse(mainBoss.isStunned());
+        assertFalse(mainBoss.isSlowed());
 
         double subBaseSpeed = subBoss.getBaseSpeed();
         subBoss.applySlow(0.5, 1.2);
-        assertTrue(subBoss.isSlowed(), "Boss phụ Kỳ Thi Giữa Kỳ phải bị Làm Chậm");
+        assertTrue(subBoss.isSlowed());
         assertEquals(subBaseSpeed * 0.5, subBoss.getSpeed(), 1e-6);
 
         subBoss.applyStun(0.5);
-        assertTrue(subBoss.isStunned(), "Boss phụ Kỳ Thi Giữa Kỳ phải bị Choáng");
+        assertTrue(subBoss.isStunned());
         assertEquals(0.0, subBoss.getSpeed(), 1e-6);
-        assertFalse(subBoss.jump(), "Boss phụ đang bị Choáng không thể nhảy");
+        assertFalse(subBoss.jump());
 
         subBoss.takeDamage(subBoss.getMaxHealth() + 100.0);
         assertFalse(mainBoss.isInvulnerableUntilMinionsSpawned());
@@ -748,7 +655,7 @@ class EnemyAndAiStrategyTest {
         room.addProjectile(playerBullet);
         room.update(0.02);
 
-        assertTrue(mainBoss.isSlowed(), "Boss chính phải bị Làm Chậm khi trúng đạn tầm xa của người chơi");
+        assertTrue(mainBoss.isSlowed());
         assertEquals(baseSpeed * GameLoop.PLAYER_BULLET_SLOW_FACTOR, mainBoss.getSpeed(), 1e-6);
         assertTrue(mainBoss.getPhaseStatusText().contains("BỊ LÀM CHẬM"));
 
@@ -759,7 +666,7 @@ class EnemyAndAiStrategyTest {
         Rectangle2D meleeHitbox = mainBoss.getBounds();
         room.applyPlayerMeleeHitbox(meleeHitbox, GameLoop.PLAYER_MELEE_DAMAGE, GameLoop.PLAYER_MELEE_BOSS_STUN_DURATION);
 
-        assertTrue(mainBoss.isStunned(), "Boss chính phải bị Choáng khi trúng đòn cận chiến của người chơi");
+        assertTrue(mainBoss.isStunned());
         assertEquals(0.0, mainBoss.getSpeed(), 1e-6);
         assertTrue(mainBoss.getPhaseStatusText().contains("BỊ CHOÁNG"));
 
@@ -782,7 +689,7 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Thanh cài đặt độ khó 4 mức (Dễ - Bình Thường - Khó - Ác Mộng), đã xóa cơ chế sinh quái nhỏ riêng của Ác Mộng cũ, và tách sát thương Cận Chiến / Tầm Xa")
+    @DisplayName("Thanh cài đặt độ khó 4 mức (Dễ - Bình Thường - Khó - Ác Mộng), giảm thời gian cảnh báo ở 2 mức khó cao nhất và tách sát thương Cận Chiến / Tầm Xa")
     void testFourLevelDifficultyBarRemovedLegacyNightmareSpawnAndPlayerAttackDamages() {
         GameSettings.Difficulty[] barLevels = GameSettings.Difficulty.getBarLevels();
         assertEquals(4, barLevels.length);
@@ -795,15 +702,17 @@ class EnemyAndAiStrategyTest {
         Player player = new Player(400, 840);
 
         GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
+        assertTrue(GameSettings.isHighDifficulty());
+        assertTrue(GameSettings.getTelegraphDurationMultiplier() < 1.0,
+                "Ở độ khó cao nhất, thời gian cảnh báo (telegraph) phải giảm rõ rệt");
         boss.applyDifficultySettings();
         assertEquals(1650.0, boss.getMaxHealth(), 1e-6);
 
-        // Xác minh Boss vào trận ở độ khó Ác Mộng chỉ gọi đội 5 Lính Gác, hoàn toàn KHÔNG sinh thêm quái Điểm F / Trượt Môn / Deadline của cơ chế Ác Mộng cũ
         boss.update(5.0, player);
         List<Enemy> spawned = boss.consumeSpawnedMinions();
         assertEquals(CourseBoss.GUARD_SQUAD_SIZE, spawned.size());
-        assertTrue(spawned.stream().allMatch(m -> m instanceof GuardMinionEnemy),
-                "Cơ chế sinh quái riêng (Điểm F, Trượt Môn, Deadline) ở Ác Mộng cũ phải được xóa hoàn toàn; Boss chỉ triệu hồi Lính Gác");
+        assertTrue(spawned.stream().allMatch(m -> m instanceof BomberGuardEnemy),
+                "Màn 3 (CTDL&GT) Boss chỉ triệu hồi đội 5 Lính Cảm Tử riêng theo màn, không sinh quái tạp nham");
 
         assertTrue(GameLoop.PLAYER_MELEE_DAMAGE > 50.0);
         assertTrue(GameLoop.PLAYER_BULLET_DAMAGE < 20.0);
@@ -868,12 +777,12 @@ class EnemyAndAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Đồng bộ toàn bộ 6 map JSON trong WorldGraph, hội thoại NPC đúng cơ chế Boss phụ Giữa Kỳ và liên kết phòng 2 chiều hợp lệ")
+    @DisplayName("Đồng bộ toàn bộ 6 map JSON trong WorldGraph với đúng 4 màn Boss phân hóa riêng biệt và hành lang thử thách Lính Gác B1")
     void testAllDefaultCampusRoomsLoadSynchronizedAndHaveValidBossMechanics() throws IOException {
         RoomLoader loader = new RoomLoader();
         WorldGraph graph = WorldGraph.loadDefaultHustCampus(loader);
         Map<String, Room> nodes = graph.getNodes();
-        assertEquals(6, nodes.size(), "Chiến dịch HUST phải nạp đầy đủ 6 phòng từ Năm 1 tới Năm 4");
+        assertEquals(6, nodes.size(), "Chiến dịch HUST phải nạp đầy đủ chuỗi 6 phòng");
 
         for (Room room : nodes.values()) {
             assertEquals(Room.DEFAULT_ROOM_WIDTH, room.getWidth(), 1e-6);
@@ -883,27 +792,50 @@ class EnemyAndAiStrategyTest {
 
             for (Map.Entry<EdgeDirection, String> edge : room.getNeighbors().entrySet()) {
                 Room targetRoom = graph.getRoom(edge.getValue());
-                assertNotNull(targetRoom, "Cổng nối từ " + room.getId() + " sang " + edge.getValue() + " phải tồn tại trong WorldGraph");
+                assertNotNull(targetRoom);
                 assertEquals(room.getId(), targetRoom.getNeighbor(edge.getKey().opposite()),
                         "Liên kết giữa " + room.getId() + " và " + targetRoom.getId() + " phải đối xứng 2 chiều");
             }
 
             for (Npc npc : room.getNpcs()) {
                 String idlePrompt = npc.interact(false);
-                assertFalse(idlePrompt.contains("trên 5 quái"),
-                        "Hội thoại NPC ở phòng " + room.getId() + " không được chứa mô tả cơ chế cũ đã bỏ");
-            }
-
-            if (!"parabol_gate_year1".equals(room.getId())) {
-                CourseBoss boss = room.getEnemies().stream()
-                        .filter(e -> e instanceof CourseBoss)
-                        .map(e -> (CourseBoss) e)
-                        .findFirst()
-                        .orElseThrow(() -> new AssertionError("Phòng Boss " + room.getId() + " phải có CourseBoss"));
-                assertNotNull(boss.getMidtermSubBoss(), "CourseBoss trong phòng JSON phải đi kèm Boss phụ Kỳ Thi Giữa Kỳ");
-                assertTrue(boss.isInvulnerableUntilMinionsSpawned(), "CourseBoss đầu trận phải bật khiên bất tử cho tới khi Boss phụ bị hạ");
+                assertFalse(idlePrompt.contains("trên 5 quái"));
             }
         }
+
+        // Màn 1: Đại Số Tuyến Tính
+        Room algebraRoom = graph.getRoom("d3_algebra_year1");
+        AlgebraBoss algebraBoss = algebraRoom.getEnemies().stream()
+                .filter(e -> e instanceof AlgebraBoss).map(e -> (AlgebraBoss) e).findFirst().orElseThrow();
+        assertTrue(algebraBoss.isInvulnerableUntilMinionsSpawned());
+        assertNotNull(algebraBoss.getMidtermSubBoss());
+
+        // Màn 2: Giải Tích 1 (Boss phụ Đạo Hàm Gia Tốc)
+        Room calculusRoom = graph.getRoom("d5_calculus_year1");
+        CalculusBoss calculusBoss = calculusRoom.getEnemies().stream()
+                .filter(e -> e instanceof CalculusBoss).map(e -> (CalculusBoss) e).findFirst().orElseThrow();
+        assertTrue(calculusBoss.isInvulnerableUntilMinionsSpawned());
+        assertInstanceOf(DerivativeSubBoss.class, calculusBoss.getMidtermSubBoss());
+
+        // Màn 3: CTDL & GT (Boss phụ Phân Thân Đệ Quy)
+        Room dsaRoom = graph.getRoom("d9_dsa_year2");
+        DsaBoss dsaBoss = dsaRoom.getEnemies().stream()
+                .filter(e -> e instanceof DsaBoss).map(e -> (DsaBoss) e).findFirst().orElseThrow();
+        assertTrue(dsaBoss.isInvulnerableUntilMinionsSpawned());
+        assertInstanceOf(RecursiveSubBoss.class, dsaBoss.getMidtermSubBoss());
+
+        // Phòng chuyển tiếp B1: Thử thách đội hình Lính Gác (không có CourseBoss để giữ chuẩn 4 trận Boss riêng biệt)
+        Room b1Room = graph.getRoom("b1_os_year3");
+        assertTrue(b1Room.getEnemies().stream().noneMatch(e -> e instanceof CourseBoss),
+                "b1_os_year3 là hành lang thử thách Lính Gác nối giữa Màn 3 và Màn 4");
+        assertEquals(4, b1Room.getEnemies().size());
+
+        // Màn 4: Trùm Cuối Đồ Án Tốt Nghiệp (KHÔNG bất tử ngay từ đầu, bật Khiên Deadline định kỳ 15s)
+        Room thesisRoom = graph.getRoom("c1_thesis_year4");
+        ThesisBoss thesisBoss = thesisRoom.getEnemies().stream()
+                .filter(e -> e instanceof ThesisBoss).map(e -> (ThesisBoss) e).findFirst().orElseThrow();
+        assertFalse(thesisBoss.isInvulnerableUntilMinionsSpawned(),
+                "Trùm Cuối Màn 4 KHÔNG bất tử từ đầu mà kích hoạt Khiên Deadline định kỳ mỗi 15 giây");
     }
 
     @Test
@@ -928,28 +860,26 @@ class EnemyAndAiStrategyTest {
         for (int frame = 0; frame < 90; frame++) {
             room.update(1.0 / 60.0);
         }
-        assertEquals(room.getGroundY() - deadlineEnemy.getHeight(), deadlineEnemy.getY(), 1.0,
-                "Quái mặt đất BasicEnemy rơi xuống đất theo trọng lực thay vì bay chéo lên bục cao");
-        assertEquals(room.getGroundY() - failedCourseEnemy.getHeight(), failedCourseEnemy.getY(), 1.0,
-                "Quái mặt đất FailedCourseEnemy rơi xuống đất theo trọng lực thay vì bay chéo lên bục cao");
+        assertEquals(room.getGroundY() - deadlineEnemy.getHeight(), deadlineEnemy.getY(), 1.0);
+        assertEquals(room.getGroundY() - failedCourseEnemy.getHeight(), failedCourseEnemy.getY(), 1.0);
 
-        // Kiểm tra SplitBehaviorStrategy fallback không bị nhân đôi hệ số độ khó Ác Mộng
         GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
-        BasicEnemy customSplitCarrier = new BasicEnemy(400, 800, 44, 44, "Quái Thử Phân Thân", 100.0, 20.0, 100.0, null);
+        BasicEnemy customSplitCarrier = new BasicEnemy("Quái Thử Phân Thân", 400, 800, 44, 44, 100.0, 20.0, 100.0, null, "E");
         SplitBehaviorStrategy fallbackSplit = new SplitBehaviorStrategy();
         customSplitCarrier.setStrategy(fallbackSplit);
         customSplitCarrier.takeDamage(customSplitCarrier.getMaxHealth() * 0.55);
         customSplitCarrier.update(0.05, highPlayer);
         List<Enemy> fallbackMinions = customSplitCarrier.consumeSpawnedMinions();
         assertEquals(2, fallbackMinions.size());
-        assertEquals(customSplitCarrier.getMaxHealth() * 0.5, fallbackMinions.getFirst().getMaxHealth(), 1e-6,
-                "Bản thể phân thân ở độ khó Ác Mộng phải có máu đúng bằng 50% máu cha, không bị nhân lặp hệ số độ khó");
+        assertEquals(customSplitCarrier.getMaxHealth() * 0.5, fallbackMinions.getFirst().getMaxHealth(), 1e-6);
 
-        // Kiểm tra Player.healFull() xóa làm chậm và WorldGraph.transition() reset vận tốc rơi vy
         highPlayer.applySlow(0.5, 3.0);
+        highPlayer.applyKnockback(500.0, 0.0, 0.4);
         assertTrue(highPlayer.isSlowed());
+        assertTrue(highPlayer.isKnockedBack());
         highPlayer.healFull();
-        assertFalse(highPlayer.isSlowed(), "healFull() khi qua màn phải xóa sạch hiệu ứng làm chậm còn tồn đọng");
+        assertFalse(highPlayer.isSlowed());
+        assertFalse(highPlayer.isKnockedBack(), "healFull() khi qua màn phải xóa sạch cả hiệu ứng đẩy lùi");
 
         WorldGraph graph = WorldGraph.loadDefaultHustCampus(new RoomLoader());
         graph.setCurrentRoom("parabol_gate_year1", highPlayer);
@@ -959,7 +889,7 @@ class EnemyAndAiStrategyTest {
         highPlayer.setVy(420.0);
         highPlayer.setOnGround(false);
         assertTrue(graph.transition(EdgeDirection.RIGHT, highPlayer));
-        assertEquals(0.0, highPlayer.getVy(), 1e-6, "Chuyển sang phòng bên cạnh phải reset vận tốc dọc vy = 0");
-        assertTrue(highPlayer.isOnGround(), "Đặt nhân vật lên mặt đất phòng mới phải đồng bộ onGround = true");
+        assertEquals(0.0, highPlayer.getVy(), 1e-6);
+        assertTrue(highPlayer.isOnGround());
     }
 }

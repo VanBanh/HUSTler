@@ -1,6 +1,6 @@
 {
   "id": "b1_os_year3",
-  "name": "Tòa Nhà B1 — Năm 3: Hệ Điều Hành & Mạng (IT3070)",
+  "name": "Hành Lang Lab B1 — Thử Thách Đội Hình Lính Gác Chuyên Ngành",
   "academicYear": 3,
   "width": 1920,
   "height": 1080,
@@ -20,17 +20,32 @@
       "title": "Tòa B1",
       "x": 220,
       "y": 852,
-      "questTitle": "Xử lý Deadlock và vượt qua Boss Hệ Điều Hành (IT3070)",
-      "dialogueIdle": "Boss Hệ Điều Hành có Khiên Bất Tử bảo vệ! Hãy hạ Boss phụ Kỳ Thi Giữa Kỳ để mở khóa giao tranh, và cảnh giác tuyệt kỹ dịch chuyển bắn diện rộng ở mức Khó/Ác Mộng!",
-      "dialogueInProgress": "Cẩn thận vùng làm chậm DEADLOCK!, đội Lính Gác tuần tra và loạt đạn diện rộng khi Boss xuống máu thấp!",
-      "dialogueCompleted": "Chúc mừng hoàn thành Năm 3! Tiến qua cổng PHẢI về Tòa C1 bảo vệ Đồ Án Tốt Nghiệp!"
+      "questTitle": "Vượt qua Hành Lang Lính Gác B1 trước kỳ Bảo Vệ Đồ Án",
+      "dialogueIdle": "Đây là phòng thực hành tổng hợp trước Trùm Cuối! Hãy dọn sạch đội Lính Gác cận chiến, Lính Bay bổ nhào, Lính Cảm Tử và Lính Hào Quang Chậm để mở cổng vào Hội Trường C1!",
+      "dialogueInProgress": "Tận dụng bục nhảy để tách đội hình lính áp sát và né vụ nổ cảm tử trước khi bước vào Màn 4 Trùm Cuối!",
+      "dialogueCompleted": "Hành lang B1 đã thông suốt! Tiến qua cổng PHẢI về Tòa C1 đối đầu Trùm Cuối Đồ Án Tốt Nghiệp!"
     }
   ],
   "enemies": [
     {
-      "type": "BOSS_HE_DIEU_HANH",
-      "x": 1400,
-      "y": 808
+      "type": "LINH_GAC",
+      "x": 760,
+      "y": 878
+    },
+    {
+      "type": "LINH_BAY_GIAI_TICH",
+      "x": 980,
+      "y": 250
+    },
+    {
+      "type": "LINH_CAM_TU",
+      "x": 1220,
+      "y": 878
+    },
+    {
+      "type": "LINH_LAM_CHAM",
+      "x": 1460,
+      "y": 878
     }
   ]
 }

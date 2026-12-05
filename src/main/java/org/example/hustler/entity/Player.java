@@ -17,7 +17,7 @@ import java.util.List;
  *   <li>Di chuyển Side-Scrolling trên mặt đất và nhảy lên các địa hình ({@link Platform}).</li>
  *   <li>Có hình dạng nhân vật cụ thể (đầu, thân áo Bách Khoa, tay chân chuyển động khi bước đi, vung vũ khí khi đánh).</li>
  *   <li>Hỗ trợ đòn chém cận chiến (Chuột trái / J) và bắn đạn tầm xa (Chuột phải / K).</li>
- *   <li>Có trạng thái bị choáng nhẹ (Stun) khi bị Boss hoặc Boss phụ đánh trúng.</li>
+ *   <li>Hỗ trợ hiệu ứng bị choáng nhẹ (Stun), làm chậm (Slow) và bị đẩy lùi (Knockback) không phá vỡ va chạm bản đồ.</li>
  * </ul>
  */
 public class Player extends Entity implements Damageable {
@@ -52,6 +52,10 @@ public class Player extends Entity implements Damageable {
     private boolean stunned = false;
     private double stunTimer = 0.0;
     private double invulnerableTimer = 0.0;
+
+    // Xung lực đẩy lùi (Knockback) độc lập với vận tốc phím bấm vx
+    private double knockbackVx = 0.0;
+    private double knockbackTimer = 0.0;
 
     private boolean onGround = false;
     private boolean gravityEnabled = false;
@@ -119,6 +123,16 @@ public class Player extends Entity implements Damageable {
         }
 
         double prevBottom = y + height;
+
+        if (knockbackTimer > 0) {
+            double kbStepDt = Math.min(deltaTime, knockbackTimer);
+            x += knockbackVx * kbStepDt;
+            knockbackVx *= Math.max(0.0, 1.0 - 4.0 * kbStepDt);
+            knockbackTimer = Math.max(0.0, knockbackTimer - deltaTime);
+            if (knockbackTimer <= 0) {
+                knockbackVx = 0.0;
+            }
+        }
 
         if (!rooted && !stunned) {
             x += vx * speedMultiplier * deltaTime;
@@ -191,6 +205,29 @@ public class Player extends Entity implements Damageable {
     }
 
     /**
+     * Áp dụng hiệu ứng đẩy lùi (Knockback) mượt về phía rìa màn hình mà không làm hỏng giới hạn bản đồ.
+     */
+    public void applyKnockback(double impulseVx, double impulseVy, double durationSeconds) {
+        if (isDead() || durationSeconds <= 0) {
+            return;
+        }
+        this.knockbackVx = impulseVx;
+        this.knockbackTimer = Math.max(this.knockbackTimer, durationSeconds);
+        if (impulseVy < 0 && gravityEnabled) {
+            this.vy = Math.min(this.vy, impulseVy);
+            this.onGround = false;
+        }
+    }
+
+    public boolean isKnockedBack() {
+        return knockbackTimer > 0 && Math.abs(knockbackVx) > 5.0;
+    }
+
+    public double getKnockbackVx() {
+        return knockbackTimer > 0 ? knockbackVx : 0.0;
+    }
+
+    /**
      * Kích hoạt hoạt ảnh vung vũ khí tấn công và trả về vùng hitbox cận chiến phía trước mặt nhân vật.
      */
     public Rectangle2D triggerAttackAnimation() {
@@ -246,6 +283,8 @@ public class Player extends Entity implements Damageable {
         this.rootTimer = 0.0;
         this.slowTimer = 0.0;
         this.speedMultiplier = 1.0;
+        this.knockbackVx = 0.0;
+        this.knockbackTimer = 0.0;
     }
 
     public void addCredits(int credits) {

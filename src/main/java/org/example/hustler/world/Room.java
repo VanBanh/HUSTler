@@ -5,6 +5,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import org.example.hustler.combat.CombatHazard;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.Renderable;
@@ -63,6 +64,7 @@ public class Room implements Updatable, Renderable {
     private final List<Platform> platforms = new ArrayList<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<InfiniteLoopZone> loopZones = new ArrayList<>();
+    private final List<CombatHazard> hazards = new ArrayList<>();
     private final Map<EdgeDirection, String> neighbors = new EnumMap<>(EdgeDirection.class);
 
     public Room(String id, String name) {
@@ -110,6 +112,10 @@ public class Room implements Updatable, Renderable {
             for (EnemySpawnData spawn : data.getEnemies()) {
                 if (spawn != null && spawn.getType() != null && !spawn.getType().isBlank()) {
                     Enemy enemy = EnemyFactory.createEnemy(spawn.getType(), spawn.getX(), spawn.getY());
+                    enemy.setRoomWidth(room.getWidth());
+                    if (enemy instanceof PlatformEnemy platformEnemy) {
+                        platformEnemy.setKnownPlatforms(room.getPlatforms());
+                    }
                     if (enemy instanceof CourseBoss courseBoss) {
                         courseBoss.enableSpawnProtectionShield();
                     }
@@ -157,9 +163,6 @@ public class Room implements Updatable, Renderable {
         return npc;
     }
 
-    /**
-     * Đồng bộ lại máu và sát thương của toàn bộ Quái/Boss đang có trong phòng theo cài đặt {@link org.example.hustler.core.GameSettings}.
-     */
     public void refreshDifficultyForAllEnemies() {
         for (Enemy enemy : enemies) {
             enemy.applyDifficultySettings();
@@ -239,11 +242,11 @@ public class Room implements Updatable, Renderable {
             enemy.setY(groundY - enemy.getHeight());
         }
         enemies.add(enemy);
-        // Nếu Boss chính đã triệu hồi sẵn Boss phụ (Kỳ Thi Giữa Kỳ) khi khởi tạo, đưa luôn vào phòng
         List<Enemy> initialMinions = enemy.consumeSpawnedMinions();
         for (Enemy minion : initialMinions) {
             addEnemy(minion);
         }
+        hazards.addAll(enemy.consumeSpawnedHazards());
     }
 
     public void addNpc(Npc npc) {
@@ -264,10 +267,17 @@ public class Room implements Updatable, Renderable {
         }
     }
 
+    public void addHazard(CombatHazard hazard) {
+        if (hazard != null) {
+            hazards.add(hazard);
+        }
+    }
+
     private void collectEnemySpawns(Enemy enemy, List<Enemy> minionOut, List<Projectile> projectileOut) {
         minionOut.addAll(enemy.consumeSpawnedMinions());
         projectileOut.addAll(enemy.consumeSpawnedProjectiles());
         loopZones.addAll(enemy.consumeSpawnedLoopZones());
+        hazards.addAll(enemy.consumeSpawnedHazards());
     }
 
     @Override
@@ -281,7 +291,6 @@ public class Room implements Updatable, Renderable {
             npc.update(deltaTime);
         }
 
-        // Cập nhật các vùng khống chế đang tồn tại trước, sau đó mới thu nhận vùng khống chế mới do Boss vừa tung ra
         Iterator<InfiniteLoopZone> zoneIterator = loopZones.iterator();
         while (zoneIterator.hasNext()) {
             InfiniteLoopZone zone = zoneIterator.next();
@@ -292,6 +301,18 @@ public class Room implements Updatable, Renderable {
             }
             if (player != null) {
                 zone.applyEffectIfInside(player, deltaTime);
+                player.clampToRoom(width, height, 6.0);
+            }
+        }
+
+        Iterator<CombatHazard> hazardIterator = hazards.iterator();
+        while (hazardIterator.hasNext()) {
+            CombatHazard hazard = hazardIterator.next();
+            hazard.update(deltaTime, platforms, groundY, width, player);
+            if (!hazard.isActive()) {
+                hazardIterator.remove();
+            } else if (player != null) {
+                player.clampToRoom(width, height, 6.0);
             }
         }
 
@@ -305,7 +326,6 @@ public class Room implements Updatable, Renderable {
                 continue;
             }
             enemy.update(deltaTime, player);
-            // Cập nhật vật lý trọng lực, nhảy & đáp bục địa hình (Platform) cho toàn bộ Quái mặt đất, Lính Gác và Boss
             if (enemy instanceof PlatformEnemy platformEnemy) {
                 platformEnemy.updateVerticalPhysics(deltaTime, platforms, groundY);
             } else if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
@@ -378,9 +398,6 @@ public class Room implements Updatable, Renderable {
         applyPlayerMeleeHitbox(hitbox, meleeDamage, DEFAULT_MELEE_STUN_DURATION);
     }
 
-    /**
-     * Xử lý đòn chém cận chiến của người chơi lên Quái / Boss: gây sát thương và gây choáng (có kháng choáng liên hoàn).
-     */
     public void applyPlayerMeleeHitbox(Rectangle2D hitbox, double meleeDamage, double stunDuration) {
         if (hitbox == null || meleeDamage <= 0) {
             return;
@@ -420,6 +437,9 @@ public class Room implements Updatable, Renderable {
 
         for (InfiniteLoopZone zone : loopZones) {
             zone.render(gc);
+        }
+        for (CombatHazard hazard : hazards) {
+            hazard.render(gc);
         }
         for (Npc npc : npcs) {
             npc.render(gc);
@@ -468,6 +488,7 @@ public class Room implements Updatable, Renderable {
     public void clearTransientCombatEntities() {
         projectiles.clear();
         loopZones.clear();
+        hazards.clear();
     }
 
     public boolean isCleared() {
@@ -523,5 +544,9 @@ public class Room implements Updatable, Renderable {
 
     public List<InfiniteLoopZone> getLoopZones() {
         return Collections.unmodifiableList(loopZones);
+    }
+
+    public List<CombatHazard> getHazards() {
+        return Collections.unmodifiableList(hazards);
     }
 }
