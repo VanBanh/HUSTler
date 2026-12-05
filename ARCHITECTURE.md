@@ -1,108 +1,289 @@
 # HUSTler: Con Đường Bách Khoa — Bản Thiết Kế Kiến Trúc & Tiêu Chuẩn Phát Triển
 > **Tài liệu chuẩn kiến trúc (Single Source of Truth) dành cho 5 thành viên nhóm và các trợ lý AI (Antigravity, Cursor, GitHub Copilot, ChatGPT...)**
-> 
+>
 > *Dự án: Đồ án Lập trình Hướng đối tượng (OOP) — Đại học Bách Khoa Hà Nội (HUST)*  
-> *Phiên bản: 1.0 — Cập nhật: 2026-11-20*
+> *Phiên bản: 2.0 — Cập nhật: 2026-12-04*
 
 ---
 
-## 1. Mục tiêu & Nguyên lý thiết kế cốt lõi
+## 1. Mục tiêu, Độ phân giải chuẩn & Nguyên lý thiết kế cốt lõi
 
-1. **Thể loại**: 2D Action Side-Scrolling / Beat 'em up kết hợp ARPG nhẹ. Nhân vật là sinh viên HUST chiến đấu vượt qua các môn học (Giải Tích, Đại Số, Triết Học...).
-2. **Cơ chế chuyển cảnh Đồ thị (Screen-to-Screen Graph Transition)**:
-   - Bản đồ game tổ chức theo cấu trúc **Đồ thị (Graph)**: mỗi đỉnh (Node) là một căn phòng/map cố định kích thước chuẩn $1280 \times 720$ (hoặc $1920 \times 1080$).
-   - Mép trái, phải, trên, dưới là các **Cổng ranh giới (Portal / Edge Trigger Zone)**. Chạm vào mép sẽ kích hoạt chuyển sang phòng kế tiếp (fade hoặc dịch chuyển tức thời sang mép đối diện).
-3. **Tiêu chuẩn lập trình OOP (Bắt buộc tuân thủ)**:
-   - **SOLID**: Mỗi lớp chỉ có một lý do để thay đổi (SRP); phân tách rõ ràng tầng View/UI, Model/Entity, và Controller/Engine.
-   - **Tuyệt đối KHÔNG viết "God Class"**: Không được nhồi nhét xử lý bàn phím, vẽ UI, cập nhật va chạm vào [`App.java`](src/main/java/org/example/hustler/App.java).
-   - **Đa hình (Polymorphism)**: Mọi đối tượng trong phòng đều kế thừa từ [`Entity`](src/main/java/org/example/hustler/entity/Entity.java) để duyệt cập nhật (`update`) và vẽ (`render`) tập trung.
+1. **Thể loại**: 2D Action Side-Scrolling / Beat 'em up kết hợp ARPG nhẹ. Nhân vật là sinh viên HUST chiến đấu vượt qua các thử thách môn học (Đại Số Tuyến Tính, Giải Tích, Cấu trúc Dữ liệu & Giải thuật...).
+2. **Độ phân giải logic chuẩn (Cố định duy nhất)**:
+   - Toàn bộ bản đồ, tọa độ sàn/platform, kích thước nhân vật, quái, boss và UI **BẮT BUỘC** thiết kế trên hệ tọa độ logic **`1280 × 720` (tỷ lệ 16:9)**.
+   - Không dùng hệ tọa độ `1920 × 1080` trong bất kỳ file map hay class thực thể nào. Khi người dùng thay đổi kích thước cửa sổ hoặc bật toàn màn hình, `core/GameWindow` chịu trách nhiệm tự co giãn giữ đúng tỷ lệ 16:9 (letterbox).
+3. **Cơ chế chuyển cảnh Đồ thị (Screen-to-Screen Graph Transition)**:
+   - Bản đồ game tổ chức theo cấu trúc **Đồ thị (Graph)**: mỗi đỉnh (Node) là một căn phòng cố định kích thước `1280 × 720` cấu hình bằng JSON; mỗi cạnh (Edge) là liên kết chuyển cảnh qua **Cổng (`Portal`)** có hỗ trợ mở khóa theo tiến trình cốt truyện.
+   - Hệ bản đồ chuẩn gồm **5 phòng cốt truyện**: `cong_parabol` (Cổng trường Parabol) → `khuon_vien_c1` (Khuôn viên C1) → `thu_vien_tqb` (Thư viện TQB) → `stadium_hust` (Sân vận động) → `toa_nha_b1` (Tòa nhà B1).
+4. **Tiêu chuẩn lập trình OOP & Design Patterns (Bắt buộc tuân thủ)**:
+   - **SOLID (đặc biệt SRP)**: Tách biệt rõ ràng tầng Điều phối (`core/`, `state/`), Tầng Dữ liệu & Thế giới (`data/`, `world/`), Tầng Thực thể & Chiến đấu (`entity/`, `combat/`, `item/`), Tầng Đồ họa (`graphics/`), Tầng Giao diện (`ui/`) và Tầng Âm thanh (`audio/`).
+   - **Tuyệt đối KHÔNG viết "God Class"**: [`App.java`](src/main/java/org/example/hustler/App.java) chỉ khởi tạo cửa sổ và chạy engine (< 60 dòng); tránh để bất kỳ class nghiệp vụ nào vượt ~500 dòng hoặc ôm nhiều trách nhiệm (I/O JSON, vẽ hình, xử lý combat).
+   - **Đa hình (Polymorphism)**: Mọi thực thể kế thừa `Entity`; mọi thực thể tham gia chiến đấu implement `Combatable`; mọi đối tượng tương tác bằng `[E]` implement `Interactable`.
+   - **Design Patterns áp dụng chuẩn**:
+     - **State Pattern**: `state/GameState` + `GameStateManager` quản lý chuyển đổi màn hình (`MainMenuState`, `PlayingState`, `PauseMenuState`, `GameOverState`).
+     - **Strategy Pattern**: `entity/enemy/ai/EnemyAIStrategy` tách rời hành vi AI của từng loại quái/boss.
+     - **Factory Pattern**: `entity/enemy/EnemyFactory` khởi tạo quái/boss theo chuỗi loại (`type`) đọc từ JSON.
+     - **Singleton Pattern**: `audio/SoundManager`, `graphics/AssetManager` quản lý tập trung tài nguyên âm thanh & hình ảnh.
 
 ---
 
 ## 2. Sơ đồ cấu trúc thư mục & Phân lớp Package
 
-```
+### 2.1. Mã nguồn Java (`src/main/java/org/example/hustler/`)
+
+```text
 src/main/java/org/example/hustler/
 │
-├── core/                               # [TẦNG LÕI ĐIỀU PHỐI - ENGINE & INPUT]
-│   ├── GameEngine.java                 # Quản lý vòng lặp AnimationTimer, trạng thái game (PLAYING, PAUSE, GAME_OVER)
-│   ├── InputManager.java               # Quản lý sự kiện bàn phím, active keys, bộ đệm phím combo linh hoạt
-│   └── GameState.java                  # Enum các trạng thái của trò chơi
+├── core/                               # [TẦNG LÕI ĐIỀU PHỐI - WINDOW, ENGINE, INPUT & SETTINGS]
+│   ├── GameWindow.java                 # Khởi tạo Stage/Scene/Canvas, khóa tỷ lệ 16:9 (1280x720) & auto-scale
+│   ├── GameEngine.java                 # Vòng lặp AnimationTimer duy nhất, kết nối InputManager, SoundManager & GameStateManager
+│   ├── InputManager.java               # Quản lý phím đang nhấn, bộ đệm combo và chuyển tiếp sự kiện chuột/phím
+│   └── GameSettings.java               # Cấu hình độ khó, hệ số máu/sát thương quái, âm lượng
 │
-├── world/                              # [TẦNG THẾ GIỚI & CHUYỂN PHÒNG ĐỒ THỊ]
-│   ├── WorldGraph.java                 # Đồ thị các phòng (Graph: Quản lý Node, Edge, tìm đường, chuyển phòng)
-│   ├── Room.java                       # Một căn phòng đơn vị: chứa danh sách Entity, Portals, Sàn đấu, Vật phẩm rơi
-│   ├── Portal.java                     # Cổng ranh giới mép màn hình (Trigger Zone chuyển sang phòng kề)
-│   └── Direction.java                  # Enum hướng chuyển cảnh (LEFT, RIGHT, UP, DOWN)
+├── state/                              # [TẦNG TRẠNG THÁI MÀN HÌNH - STATE PATTERN]
+│   ├── GameState.java                  # Interface trạng thái màn hình (enter, handleInput, update, render, exit)
+│   ├── GameStateManager.java           # Quản lý chuyển đổi giữa các màn hình (Stack/Active State)
+│   ├── MainMenuState.java              # Màn hình Menu chính, hướng dẫn, cài đặt
+│   ├── PlayingState.java               # Màn hình chơi game chính (điều phối Room, Player, Combat, HUD, Dialogue)
+│   ├── PauseMenuState.java             # Màn hình Tạm dừng (Tiếp tục, Cài đặt, Về Menu)
+│   └── GameOverState.java              # Màn hình Thất bại / Chiến thắng (Chơi lại, Về Menu)
+│
+├── world/                              # [TẦNG THẾ GIỚI & ĐỒ THỊ PHÒNG]
+│   ├── WorldGraph.java                 # Đồ thị các phòng (Node, Edge, điều kiện mở khóa, chuyển phòng)
+│   ├── Room.java                       # Một căn phòng đơn vị: Platforms, Portals, Entities, floorY, pendingSpawns
+│   ├── Portal.java                     # Cổng chuyển cảnh (vùng kích hoạt, phòng đích, tọa độ đích, trạng thái khóa)
+│   ├── Platform.java                   # Sàn đứng & bệ nhảy nhiều tầng trong phòng
+│   └── Direction.java                  # Enum hướng duy nhất (LEFT, RIGHT, UP, DOWN) — KHÔNG tạo EdgeDirection
 │
 ├── entity/                             # [TẦNG THỰC THỂ TRÒ CHƠI]
-│   ├── Entity.java                     # LỚP CƠ SỞ TRỪU TƯỢNG (x, y, w, h, vx, vy, update, render, getHitbox)
-│   ├── Player.java                     # Nhân vật sinh viên Bách Khoa (Kế thừa Entity, implements Combatable)
+│   ├── Entity.java                     # LỚP CƠ SỞ TRỪU TƯỢNG (x, y, w, h, vx, vy, alive, update, render, getHitbox)
+│   ├── Player.java                     # Nhân vật sinh viên HUST (kế thừa Entity, implements Combatable)
+│   ├── Interactable.java               # Interface chung cho mọi đối tượng tương tác [E] (NPC, Vật phẩm, Cổng)
 │   │
 │   ├── enemy/                          # Phân hệ Quái vật & Boss môn học
-│   │   ├── Enemy.java                  # Lớp cơ sở trừu tượng cho quái (kế thừa Entity, implements Combatable)
-│   │   ├── TrainingDummy.java          # Bù nhìn rơm luyện tập
-│   │   ├── CalculusBoss.java           # Boss Môn Giải Tích 1 (Tích phân, Đạo hàm)
-│   │   ├── AlgebraBoss.java            # Boss Môn Đại Số Tuyến Tính (Ma trận, Định thức)
-│   │   └── BossState.java              # State Machine hành vi của Boss (Tuần tra, Tấn công, Nộ)
+│   │   ├── Enemy.java                  # Lớp trừu tượng gốc cho quái/boss (kế thừa Entity, implements Combatable)
+│   │   ├── EnemyFactory.java           # Factory khởi tạo quái/boss từ mã loại trong JSON
+│   │   ├── TrainingDummy.java          # Bù nhìn luyện tập
+│   │   ├── BasicEnemy.java             # Quái cơ bản
+│   │   ├── FGradeEnemy.java            # Quái bay "Điểm F"
+│   │   ├── FailedCourseEnemy.java      # Quái "Học Phần Rớt" (tách đôi khi chết)
+│   │   ├── MiniFailedCourseEnemy.java  # Phân thân nhỏ từ FailedCourseEnemy
+│   │   ├── PlatformEnemy.java          # Quái tuần tra trên bệ nhảy (Platform)
+│   │   ├── GuardMinionEnemy.java       # Đệ tử cận vệ được triệu hồi
+│   │   ├── GuardSquadSummoner.java     # Kẻ triệu hồi đội cận vệ
+│   │   ├── MidtermSubBoss.java         # Boss phụ Giữa Kỳ
+│   │   ├── CourseBoss.java             # Lớp cha cho các Boss môn học
+│   │   ├── AlgebraBoss.java            # Boss Môn Đại Số Tuyến Tính
+│   │   ├── CalculusBoss.java           # Boss Môn Giải Tích
+│   │   ├── DsaBoss.java                # Boss Môn Cấu Trúc Dữ Liệu & Giải Thuật
+│   │   │
+│   │   └── ai/                         # Strategy Pattern cho AI quái & boss (thay cho BossState v1.0)
+│   │       ├── EnemyAIStrategy.java    # Interface chiến lược hành vi AI
+│   │       ├── ChaseStrategy.java      # Chiến lược đuổi theo mục tiêu
+│   │       ├── ZigZagDiveStrategy.java # Chiến lược bay zic-zac lao xuống
+│   │       ├── SplitBehaviorStrategy.java # Chiến lược phân thân
+│   │       ├── GuardPatrolStrategy.java   # Chiến lược tuần tra bảo vệ trên sàn
+│   │       ├── DsaPhaseStrategy.java      # Chiến lược chuyển pha Boss DSA
+│   │       └── DesperateAttackStrategy.java # Chiến lược tấn công cuồng nộ khi thấp máu
 │   │
-│   └── npc/                            # Phân hệ Nhân vật tương tác
-│       ├── Interactable.java           # Interface cho mọi đối tượng có thể bấm [E] để tương tác
-│       ├── NPC.java                    # Lớp trừu tượng cho NPC (hộp thoại, bán kính nhận diện)
-│       └── GiangVienHuongDan.java      # Thầy Hướng Dẫn KLTN (nhiệm vụ, truyền lore HUST)
+│   └── npc/                            # Phân hệ Nhân vật NPC
+│       ├── NPC.java                    # Lớp NPC thống nhất (kế thừa Entity, implements Interactable) — bỏ Npc/QuestNpc
+│       └── GiangVienHuongDan.java      # NPC đặc thù (giảng viên hướng dẫn / nhiệm vụ cốt truyện)
 │
-├── combat/                             # [TẦNG CHIẾN ĐẤU & VA CHẠM ĐÒN ĐÁNH]
-│   ├── Hitbox.java                     # Hộp va chạm AABB hình học và thuật toán intersects()
-│   ├── AttackHitbox.java               # Vùng sát thương đòn đánh: damage, knockback, duration, type
-│   ├── AttackType.java                 # Phân loại chiêu: Thường [J], Nặng [K], Xoay [U], Super [I], Combo [W/S]
-│   ├── Combatable.java                 # Interface cho thực thể có máu, phòng ngự, nhận sát thương
-│   └── CombatManager.java              # Bộ máy tính toán sát thương trừ giáp, knockback và i-frames
+├── combat/                             # [TẦNG CHIẾN ĐẤU & VA CHẠM]
+│   ├── Hitbox.java                     # Hộp va chạm AABB hình học & thuật toán intersects()
+│   ├── AttackHitbox.java               # Vùng sát thương đòn đánh: damage, knockback, duration, AttackType
+│   ├── AttackType.java                 # Enum phân loại chiêu: Thường [J], Nặng [K], Xoay [U], Super [I]...
+│   ├── Combatable.java                 # Interface chiến đấu duy nhất (nhận sát thương, i-frames, CC) — KHÔNG tạo Damageable
+│   ├── CombatManager.java              # Bộ máy tính sát thương, trừ giáp/đỡ đòn, knockback, CC & i-frames
+│   ├── Projectile.java                 # Đạn / vật thể bay gây sát thương
+│   └── InfiniteLoopZone.java           # Vùng bẫy gây hiệu ứng / sát thương theo thời gian
 │
 ├── item/                               # [TẦNG VẬT PHẨM & TÚI ĐỒ]
-│   ├── Item.java                       # Lớp trừu tượng: tên, mô tả, ký hiệu, độ hiếm
-│   ├── ConsumableItem.java             # Vật phẩm dùng 1 lần (BanhMiD3, LonBoHuc...)
-│   ├── EquipmentItem.java              # Trang bị tăng chỉ số (ButChi2B, TheSinhVien...)
-│   ├── Inventory.java                  # Túi đồ 6-8 ô cố định, không bị dồn ô khi sử dụng
-│   └── ItemDropManager.java            # Quản lý vật phẩm rơi trên sàn, nhặt thủ công bằng [E]
+│   ├── Item.java                       # Lớp trừu tượng gốc của vật phẩm
+│   ├── ConsumableItem.java             # Vật phẩm tiêu hao (hồi HP/MP)
+│   ├── EquipmentItem.java              # Trang bị tăng chỉ số
+│   ├── BanhMiD3.java                   # Vật phẩm hồi HP
+│   ├── LonBoHuc.java                   # Vật phẩm hồi MP
+│   ├── ButChi2B.java                   # Trang bị tăng sát thương
+│   ├── TheSinhVien.java                # Trang bị tăng phòng thủ / máu tối đa
+│   ├── Inventory.java                  # Túi đồ cố định ô (không bị dồn ô khi sử dụng)
+│   └── ItemDropManager.java            # Quản lý vật phẩm rơi trên sàn & nhặt bằng [E]
 │
-├── ui/                                 # [TẦNG GIAO DIỆN HIỂN THỊ - HUD & POPUPS]
-│   ├── GameHUD.java                    # Vẽ thanh máu HP, Năng lượng, Trạng thái Dash, Đỡ đòn [S], Hotbar túi đồ
-│   ├── DamagePopup.java                # Chữ số sát thương bay lên khi đánh trúng
-│   ├── DialogueOverlay.java            # Khung hiển thị lời thoại NPC chuẩn RPG
-│   └── MainMenu.java                   # Màn hình Menu bắt đầu / Tạm dừng
+├── graphics/                           # [TẦNG ĐỒ HỌA, SPRITE & RENDER CẢNH]
+│   ├── AssetManager.java               # Singleton nạp & cache hình ảnh (hỗ trợ PNG & WebP)
+│   ├── SpriteAnimation.java            # Bộ chạy hoạt ảnh cắt frame từ Sprite Sheet
+│   ├── PlayerSpriteSet.java            # Tập hoạt ảnh các trạng thái của Player
+│   ├── EnemySpriteSet.java             # Tập hoạt ảnh các loại Quái & Boss
+│   ├── VfxSpriteSet.java               # Tập hiệu ứng kỹ năng, đạn, khiên, choáng
+│   ├── HustWorldRenderer.java          # Vẽ nền bản đồ 5 khu vực HUST & cổng dịch chuyển
+│   └── HustCharacterRenderer.java      # Vẽ nhân vật/NPC dự phòng (procedural fallback khi thiếu sprite)
 │
-├── audio/                              # [TẦNG ÂM THANH & HIỆU ỨNG]
-│   └── AudioManager.java               # Singleton/Service nạp và phát AudioClip BGM và SFX
+├── ui/                                 # [TẦNG GIAO DIỆN NGƯỜI DÙNG - HUD, HỘI THOẠI & POPUPS]
+│   ├── GameHUD.java                    # Thanh máu HP, năng lượng MP, trạng thái Dash/Block, thanh túi đồ
+│   ├── DamagePopup.java                # Chữ số sát thương bay lên khi đánh trúng (KHÔNG đặt ở combat/)
+│   ├── DialogueBox.java                # Khung hiển thị lời thoại phân nhánh kiểu RPG
+│   ├── DialogueNode.java               # Nút nội dung một lượt thoại
+│   ├── DialogueOption.java             # Lựa chọn trả lời & hành động kích hoạt (action)
+│   └── StoryBanner.java                # Biểu ngữ giới thiệu tên chương & địa điểm khi vào phòng
 │
-├── data/                               # [TẦNG DỮ LIỆU & LƯU TRỮ]
-│   ├── LevelLoader.java                # Nạp cấu hình phòng, quái, chướng ngại vật từ file JSON
-│   └── SaveManager.java                # Lưu/Tải tiến độ người chơi (Jackson Databind)
+├── audio/                              # [TẦNG ÂM THANH]
+│   └── SoundManager.java               # Singleton quản lý BGM (MediaPlayer) & SFX (AudioClip), an toàn headless
 │
-├── App.java                            # Điểm neo JavaFX Application (CHỈ khởi tạo Stage, Canvas & chuyển quyền cho GameEngine)
-└── Main.java                           # Bootstrap launcher (tránh lỗi JavaFX module path trên đa nền tảng)
+├── data/                               # [TẦNG DỮ LIỆU JSON & LƯU TRỮ]
+│   ├── LevelLoader.java                # Đọc tập trung world_graph.json, rooms/*.json & dialogues.json bằng Jackson
+│   ├── WorldGraphData.java             # DTO cấu trúc đồ thị phòng
+│   ├── RoomData.java                   # DTO cấu hình một phòng
+│   ├── PlatformData.java               # DTO bệ nhảy / sàn
+│   ├── PortalData.java                 # DTO cổng chuyển cảnh
+│   ├── EnemySpawnData.java             # DTO điểm xuất hiện quái/boss
+│   ├── NpcData.java                    # DTO điểm xuất hiện NPC
+│   ├── DialogueData.java               # DTO danh sách nút hội thoại
+│   └── SaveManager.java                # [OPTIONAL — Mở rộng sau] Lưu/Tải tiến độ người chơi ra JSON
+│
+├── App.java                            # Điểm neo JavaFX Application (< 60 dòng: dựng GameWindow & chạy GameEngine)
+└── Main.java                           # Bootstrap launcher (tránh lỗi JavaFX module path trên Windows/Linux)
 ```
+
+> **Lưu ý về luồng chạy duy nhất:**
+> `Main` → `App` → `core/GameWindow` + `core/GameEngine` (`AnimationTimer`, `InputManager`, `SoundManager`) → `state/GameStateManager` → `MainMenuState` / `PlayingState` / `PauseMenuState` / `GameOverState`.  
+> **Không** tạo thêm `core/GameLoop.java` hay `AnimationTimer` trực tiếp trong `App.java`.
+
+---
+
+### 2.2. Cấu trúc thư mục tài nguyên (`src/main/resources/`)
+
+Tất cả tên file tài nguyên **bắt buộc viết chữ thường `snake_case`** (không dấu, không khoảng trắng, không chữ hoa):
+
+```text
+src/main/resources/
+├── audio/
+│   ├── bgm/                            # Nhạc nền (.mp3) — phát bằng MediaPlayer
+│   │   └── bgm_menu.mp3                # (và các file bgm_* khác)
+│   └── sfx/                            # Hiệu ứng âm thanh ngắn (.mp3 / .wav) — phát bằng AudioClip
+│       ├── sfx_punch_normal.mp3
+│       ├── sfx_punch_hard.mp3
+│       ├── sfx_kick.mp3
+│       ├── sfx_whoosh.mp3
+│       ├── sfx_energy_shield.mp3
+│       ├── sfx_force_field.mp3
+│       ├── sfx_pick_up.mp3
+│       └── sfx_collectable.mp3
+│
+├── data/                               # Bộ dữ liệu bản đồ & hội thoại chuẩn (5 map cốt truyện)
+│   ├── world_graph.json                # Đồ thị liên kết 5 phòng & startRoom
+│   ├── dialogues.json                  # Toàn bộ cây hội thoại phân nhánh NPC
+│   └── rooms/                          # Chi tiết từng phòng (1280x720) — bỏ bộ 6 file *_year*.json cũ
+│       ├── cong_parabol.json           # Cổng trường Parabol (Màn mở đầu)
+│       ├── khuon_vien_c1.json          # Khuôn viên C1
+│       ├── thu_vien_tqb.json           # Thư viện Tạ Quang Bửu
+│       ├── stadium_hust.json           # Sân vận động Bách Khoa
+│       └── toa_nha_b1.json             # Tòa nhà B1
+│
+└── images/                             # Thống nhất dùng images/ (không dùng sprites/)
+    ├── characters/                     # Sprite nhân vật chính (player_*.png)
+    ├── enemies/                        # Sprite quái & boss (enemy_*.png, boss_*.png)
+    ├── items/                          # Biểu tượng vật phẩm (book_*.png, ...)
+    ├── maps/                           # Ảnh nền 5 bản đồ 1280x720 (.webp / .png)
+    └── vfx/                            # Hiệu ứng kỹ năng, đạn, khiên, choáng (vfx_*.png)
+```
+
+---
+
+### 2.3. Cấu trúc kiểm thử tự động (`src/test/java/org/example/hustler/`)
+
+```text
+src/test/java/org/example/hustler/
+├── SmokeTest.java                      # Kiểm tra khởi tạo cơ bản
+├── WorldGraphTest.java                 # Kiểm thử đồ thị phòng & chuyển cảnh Portal
+├── Member2FeaturesTest.java            # Kiểm thử Player, CombatManager, Inventory, ItemDrop
+├── AudioAndAssetsTest.java             # Kiểm thử SoundManager & nạp ảnh/sprite an toàn headless
+├── MenuAndLevelDesignTest.java         # Kiểm thử State, DialogueBox & đọc dữ liệu 5 map JSON
+└── entity/
+    └── enemy/
+        └── EnemyAndAiStrategyTest.java # Kiểm thử EnemyFactory, Boss & các chiến lược AI
+```
+
+---
+
+### 2.4. Chuẩn Schema JSON (Tầng `data/`)
+
+Mọi file JSON trong `src/main/resources/data/` được nạp duy nhất qua `data/LevelLoader` và tuân theo cấu trúc chuẩn sau:
+
+1. **`world_graph.json`**:
+   ```json
+   {
+     "startRoom": "cong_parabol",
+     "rooms": [
+       { "id": "cong_parabol", "file": "data/rooms/cong_parabol.json", "neighbors": ["khuon_vien_c1"] },
+       { "id": "khuon_vien_c1", "file": "data/rooms/khuon_vien_c1.json", "neighbors": ["cong_parabol", "thu_vien_tqb"] }
+     ]
+   }
+   ```
+2. **`rooms/<room_id>.json`** (tọa độ luôn theo khung `1280 × 720`):
+   ```json
+   {
+     "id": "khuon_vien_c1",
+     "name": "Khuôn viên C1 - Màn 1/4",
+     "width": 1280,
+     "height": 720,
+     "safeZone": false,
+     "bgm": "corridor_action",
+     "spawnPoint": { "x": 130, "y": 544 },
+     "platforms": [
+       { "x": 0, "y": 620, "width": 1280, "height": 100 }
+     ],
+     "npcs": [
+       { "id": "npc_sv_tinh_nguyen", "name": "SV Tình Nguyện K69", "x": 220, "y": 540, "action": "UNLOCK_TQB", "dialogueId": "dialogue_sv_tinh_nguyen" }
+     ],
+     "enemies": [
+       { "type": "DiemF", "x": 540, "y": 310 },
+       { "type": "BOSS_DAI_SO", "x": 860, "y": 510 }
+     ],
+     "portals": [
+       { "id": "portal_c1_to_tqb", "x": 1165, "y": 515, "width": 65, "height": 105, "targetRoom": "thu_vien_tqb", "targetX": 130, "targetY": 544 }
+     ]
+   }
+   ```
+3. **`dialogues.json`**:
+   ```json
+   {
+     "nodes": [
+       {
+         "id": "dialogue_cong_parabol",
+         "speaker": "SV Tình Nguyện K69",
+         "text": "Nội dung lời thoại...",
+         "options": [
+           { "label": "Lựa chọn trả lời", "nextNodeId": "parabol_minh_agree", "action": "UNLOCK_C1" }
+         ]
+       }
+     ]
+   }
+   ```
 
 ---
 
 ## 3. Ma trận phân công trách nhiệm nhóm 5 người (5-Member Delegation Matrix)
 
-Mỗi thành viên sở hữu các package riêng biệt để tránh xung đột mã nguồn (Git Conflict) khi làm việc đồng thời:
+Mỗi thành viên sở hữu rõ phạm vi package để giảm tối đa xung đột Git khi làm việc song song:
 
-| Thành viên | Vai trò & Nhiệm vụ chính | Package phụ trách | File bàn giao cốt lõi |
+| Thành viên | Vai trò & Nhiệm vụ chính | Package & Thư mục phụ trách | File bàn giao cốt lõi |
 | :--- | :--- | :--- | :--- |
-| **Thành viên 1** *(Lead / Core)* | **Hệ thống Lõi & Đồ thị phòng**<br>- Vòng lặp `GameEngine`, GameState<br>- `WorldGraph`, `Room`, chuyển cảnh `Portal`<br>- Hệ thống lưu game | `org.example.hustler.core`<br>`org.example.hustler.world`<br>`org.example.hustler.data` | `GameEngine.java`<br>`WorldGraph.java`<br>`Room.java`<br>`Portal.java` |
-| **Thành viên 2** *(Combat & Player)* | **Nhân vật, Chiến đấu & Túi đồ**<br>- Điều khiển Player (Vật lý, Dash, Đỡ đòn, Combo)<br>- Hệ thống va chạm `CombatManager`<br>- Túi đồ `Inventory`, `ItemDropManager` | `org.example.hustler.combat`<br>`org.example.hustler.item`<br>`org.example.hustler.entity.Player` | `Player.java`<br>`CombatManager.java`<br>`Inventory.java`<br>`Hitbox.java` |
-| **Thành viên 3** *(AI & Monsters)* | **Trí tuệ nhân tạo Quái & Boss môn học**<br>- Kế thừa `Entity` & `Combatable`<br>- State Machine cho Boss Giải Tích, Đại Số<br>- NPC & Hệ thống hội thoại | `org.example.hustler.entity.enemy`<br>`org.example.hustler.entity.npc` | `Enemy.java`<br>`CalculusBoss.java`<br>`AlgebraBoss.java`<br>`NPC.java` |
-| **Thành viên 4** *(Audio & VFX)* | **Âm thanh & Hoạt họa Sprite**<br>- Quản lý SFX (chém, dash, đỡ đòn) & BGM<br>- Sprite Sheet Animation pipeline<br>- Hiệu ứng hạt bụi, tàn ảnh xé gió | `org.example.hustler.audio`<br>`src/main/resources/audio`<br>`src/main/resources/sprites` | `AudioManager.java`<br>`Animation.java`<br>Thư mục Assets |
-| **Thành viên 5** *(UI & Level Design)* | **Giao diện người dùng & Dữ liệu Map**<br>- Thiết kế Menu, Bảng điểm, Bảng chết (Game Over)<br>- Vẽ HUD máu/nội năng sắc nét<br>- Viết file JSON mô tả đồ thị phòng & quái | `org.example.hustler.ui`<br>`src/main/resources/data/rooms/` | `GameHUD.java`<br>`MainMenu.java`<br>`room_d3_101.json`<br>`world_map.json` |
+| **Thành viên 1** *(Lead / Core, Combat Integration & Merge)* | **Hệ thống Lõi, Tương tác Player ↔ Quái & Tích hợp**<br>- Khởi tạo khung interface nền trên `main` (`Entity`, `Combatable`, `Interactable`)<br>- `GameWindow`, `GameEngine`, `InputManager`, `WorldGraph`, `Room`, `LevelLoader`<br>- Đấu nối & điều phối toàn bộ tương tác `Player` ↔ `Enemy`/`Boss`/`Projectile`/`InfiniteLoopZone` ↔ `ItemDrop`/`Portal`/`Audio`/`VFX` qua `CombatManager` và `PlayingState` (va chạm, sát thương, CC Stun/Slow, khiên boss, rơi đồ, mở khóa phòng)<br>- Rà soát PR, giải quyết xung đột & kiểm soát merge về `main` | `org.example.hustler.core`<br>`org.example.hustler.world`<br>`org.example.hustler.data`<br>`entity/{Entity,Interactable}`<br>`combat/{Combatable,CombatManager}`<br>`state/PlayingState.java` | `GameEngine.java`<br>`WorldGraph.java`<br>`Room.java`<br>`CombatManager.java`<br>`PlayingState.java`<br>`LevelLoader.java` |
+| **Thành viên 2** *(Player Mechanics & Items)* | **Nhân vật, Cấu trúc Đòn đánh & Túi đồ**<br>- Vật lý, điều khiển & bộ kỹ năng `Player` (Jump, Dash, Block, Combo)<br>- Định nghĩa hình học va chạm & đòn đánh (`Hitbox`, `AttackHitbox`, `AttackType`)<br>- Hệ thống vật phẩm, `Inventory`, `ItemDropManager` | `org.example.hustler.item`<br>`entity/Player.java`<br>`combat/{Hitbox,AttackHitbox,AttackType}` | `Player.java`<br>`Hitbox.java`<br>`AttackHitbox.java`<br>`Inventory.java`<br>`ItemDropManager.java` |
+| **Thành viên 3** *(Enemy AI, Bosses & NPC Entity)* | **Quái vật, Boss môn học & Thực thể NPC**<br>- Quái, Boss phụ, Boss môn học kế thừa `Enemy` (`Combatable`)<br>- Hệ Strategy AI trong `entity/enemy/ai/` & `EnemyFactory`<br>- Đạn & vùng bẫy của quái/boss (`Projectile`, `InfiniteLoopZone`)<br>- Thực thể `NPC` trong phòng (không viết khung UI hội thoại) | `org.example.hustler.entity.enemy`<br>`org.example.hustler.entity.enemy.ai`<br>`org.example.hustler.entity.npc`<br>`combat/{Projectile,InfiniteLoopZone}` | `Enemy.java`<br>`EnemyFactory.java`<br>`CourseBoss.java`<br>`EnemyAIStrategy.java`<br>`NPC.java` |
+| **Thành viên 4** *(Audio, Sprites & VFX)* | **Âm thanh & Hoạt họa Đồ họa**<br>- `SoundManager` (BGM `MediaPlayer` + SFX `AudioClip`)<br>- `AssetManager`, `SpriteAnimation`, bộ SpriteSet nhân vật/quái/VFX<br>- Quản lý thư mục tài nguyên âm thanh & hình ảnh | `org.example.hustler.audio`<br>`org.example.hustler.graphics` *(trừ World/CharacterRenderer)*<br>`resources/audio/`<br>`resources/images/{characters,enemies,items,vfx}/` | `SoundManager.java`<br>`AssetManager.java`<br>`SpriteAnimation.java`<br>`PlayerSpriteSet.java`<br>`EnemySpriteSet.java` |
+| **Thành viên 5** *(UI, States & Level Design)* | **Giao diện, Trạng thái màn hình & Thiết kế 5 Map**<br>- State Pattern màn hình (`MainMenuState`, `PauseMenuState`, `GameOverState`)<br>- HUD, `DamagePopup`, `DialogueBox` (hội thoại phân nhánh), `StoryBanner`<br>- Renderer cảnh HUST & thiết kế 5 file map JSON + `dialogues.json` + ảnh nền map | `org.example.hustler.ui`<br>`org.example.hustler.state` *(Menu/Pause/GameOver)*<br>`graphics/Hust*Renderer.java`<br>`resources/data/`<br>`resources/images/maps/` | `GameStateManager.java`<br>`MainMenuState.java`<br>`GameHUD.java`<br>`DialogueBox.java`<br>`world_graph.json` & 5 map |
 
 ---
 
 ## 4. Các Interface & Abstract Class nền tảng (Interface Contracts)
 
-Bất kỳ thành viên nào (hoặc AI nào) viết code mở rộng **BẮT BUỘC** phải tuân theo các hợp đồng giao tiếp sau:
+Mọi thành viên (và trợ lý AI) khi viết hoặc mở rộng code **BẮT BUỘC** tuân thủ đúng chữ ký các hợp đồng sau:
 
 ### 4.1. Lớp cơ sở thực thể: `Entity`
+Chỉ dùng **1 cờ sống duy nhất (`alive`)** và thống nhất vùng va chạm bằng **`Hitbox`**:
+
 ```java
 package org.example.hustler.entity;
 
@@ -115,71 +296,125 @@ public abstract class Entity {
     protected double vx, vy;
     protected boolean alive = true;
 
+    protected Entity(double x, double y, double width, double height) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+    }
+
     public abstract void update(double deltaTime);
     public abstract void render(GraphicsContext gc);
 
     public Hitbox getHitbox() {
         return new Hitbox(x, y, width, height);
     }
-    // getters & setters...
+
+    public boolean isAlive() { return alive; }
+    public void setAlive(boolean alive) { this.alive = alive; }
+    // getters & setters (x, y, width, height, vx, vy)...
 }
 ```
 
-### 4.2. Giao diện chiến đấu: `Combatable`
+### 4.2. Giao diện chiến đấu duy nhất: `Combatable`
+Thay thế hoàn toàn `Damageable`. Trả về sát thương thực tế (`double`) để hiển thị `DamagePopup` và cung cấp sẵn hook khống chế (CC):
+
 ```java
 package org.example.hustler.combat;
 
 public interface Combatable {
-    void takeDamage(double damage, double knockbackX, double knockbackY);
+    double takeDamage(double incomingDamage, double knockbackX, double knockbackY);
     boolean isAlive();
     boolean isInvincible();
     Hitbox getHitbox();
     double getHp();
     double getMaxHp();
+
+    default void applySlow(double duration, double slowFactor) {}
+    default void applyStun(double duration) {}
+    default boolean isSlowed() { return false; }
+    default boolean isStunned() { return false; }
 }
 ```
 
-### 4.3. Giao diện tương tác: `Interactable`
+### 4.3. Giao diện tương tác dùng chung: `Interactable`
+Đặt tại `org.example.hustler.entity` để cả `entity/npc/NPC`, `item/ItemDropManager` và `world/Portal` đều sử dụng được mà không phụ thuộc chéo package; dùng `renderPrompt(...)` để tránh trùng tên với `Entity.render(gc)`:
+
 ```java
-package org.example.hustler.entity.npc;
+package org.example.hustler.entity;
 
 import javafx.scene.canvas.GraphicsContext;
 import org.example.hustler.combat.Hitbox;
-import org.example.hustler.entity.Player;
 
 public interface Interactable {
     Hitbox getInteractionBounds();
     boolean isPlayerInRange(Player player);
     void onInteract(Player player);
-    String getPromptText(); // Gợi ý: "[E] Nói chuyện", "[E] Nhặt đồ"
-    void render(GraphicsContext gc, Player player);
+    String getPromptText(); // Ví dụ: "[E] Nói chuyện", "[E] Nhặt đồ", "[E] Qua cổng"
+    void renderPrompt(GraphicsContext gc, Player player);
 }
 ```
 
-### 4.4. Đơn vị phòng chơi: `Room`
+### 4.4. Giao diện trạng thái màn hình: `GameState`
+```java
+package org.example.hustler.state;
+
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+
+public interface GameState {
+    void enter();
+    void handleKeyPressed(KeyEvent e);
+    default void handleKeyReleased(KeyEvent e) {}
+    default void handleMouseMoved(MouseEvent e) {}
+    void handleMouseClicked(MouseEvent e);
+    void update(double deltaTime);
+    void render(GraphicsContext gc);
+    void exit();
+}
+```
+
+### 4.5. Đơn vị phòng chơi: `Room`
+Hỗ trợ nhiều tầng sàn (`Platform`) và hàng đợi sinh thực thể (`pendingSpawns`) giúp Boss triệu hồi quái/đạn an toàn ngay trong lúc `update()` mà không gây `ConcurrentModificationException`:
+
 ```java
 package org.example.hustler.world;
 
 import javafx.scene.canvas.GraphicsContext;
 import org.example.hustler.entity.Entity;
 import org.example.hustler.entity.Player;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Room {
     private final String id;
-    private final String name; // Ví dụ: "Giảng đường D3-201"
-    private final List<Entity> entities;
-    private final List<Portal> portals;
+    private final String name;
     private final double floorY;
+    private final List<Platform> platforms = new ArrayList<>();
+    private final List<Portal> portals = new ArrayList<>();
+    private final List<Entity> entities = new ArrayList<>();
+    private final List<Entity> pendingSpawns = new ArrayList<>();
+
+    public void spawnEntity(Entity entity) {
+        if (entity != null) pendingSpawns.add(entity);
+    }
 
     public void update(double dt, Player player) {
-        // Cập nhật đa hình toàn bộ quái vật, NPC, vật phẩm trong phòng
-        for (Entity e : entities) e.update(dt);
+        for (Entity e : entities) {
+            if (e.isAlive()) e.update(dt);
+        }
+        if (!pendingSpawns.isEmpty()) {
+            entities.addAll(pendingSpawns);
+            pendingSpawns.clear();
+        }
+        entities.removeIf(e -> !e.isAlive());
     }
 
     public void render(GraphicsContext gc, Player player) {
-        // Vẽ sàn, bối cảnh, quái, NPC
-        for (Entity e : entities) e.render(gc);
+        for (Entity e : entities) {
+            if (e.isAlive()) e.render(gc);
+        }
     }
 }
 ```
@@ -188,12 +423,19 @@ public class Room {
 
 ## 5. Quy chuẩn bắt buộc cho Người và AI Coder
 
-1. **Không sửa đổi `App.java` ngoài nhiệm vụ khởi tạo**:
-   - `App.java` chỉ được phép chứa dưới **60 dòng code**. Toàn bộ logic bàn phím phải đưa vào `InputManager`, logic vẽ đưa vào `GameHUD`/`Room`, logic lặp đưa vào `GameEngine`.
-2. **Không dùng tọa độ tuyệt đối "Hardcode"**:
-   - Sử dụng các hằng số hoặc lấy từ cấu hình phòng (`Room.getFloorY()`).
+1. **Chống God Class (`App.java` & các lớp nghiệp vụ)**:
+   - `App.java` chỉ được chứa **dưới 60 dòng code** (khởi tạo `GameWindow` + `GameEngine`). Không viết `AnimationTimer`, xử lý phím hay logic vẽ vào `App.java`.
+   - Khuyến nghị tách class phụ ngay khi một class vượt **~500 dòng** hoặc ôm quá 2 trách nhiệm (ví dụ: không để `PlayingState` tự parse JSON — phải gọi `data/LevelLoader`; không để `ui/` vẽ bản đồ — phải gọi `graphics/HustWorldRenderer`).
+2. **Không hardcode tọa độ ngoài chuẩn `1280 × 720`**:
+   - Mọi vị trí sàn, bệ nhảy, cổng, điểm spawn phải đọc từ file JSON qua `LevelLoader` hoặc hằng số logic của `GameWindow` / `Room.getFloorY()`.
 3. **Cross-Platform Parity (Linux & Windows)**:
-   - Linux phân biệt hoa thường (`Case-Sensitive`), Windows thì không. Mọi đường dẫn file và tên tài nguyên trong code Java phải viết chính xác từng chữ hoa/thường.
-   - Nạp file qua classpath: `getClass().getResourceAsStream("/audio/...")`, tuyệt đối không dùng đường dẫn tuyệt đối như `C:\Users\...` hay `/home/...`.
-4. **Giữ vững kiểm thử tự động (Unit Test)**:
-   - Mỗi tính năng chiến đấu, túi đồ, chuyển phòng mới được thêm vào đều phải có test case trong `src/test/java/org/example/hustler/` và đảm bảo lệnh `./mvnw test` luôn **BUILD SUCCESS**.
+   - Tên file trong `src/main/resources/` phải là chữ thường `snake_case` và khớp chính xác từng chữ hoa/thường trong code Java.
+   - Luôn nạp tài nguyên qua classpath (`getClass().getResourceAsStream("/images/...")`, `getResource("/audio/...")`); tuyệt đối không dùng đường dẫn tuyệt đối OS (`C:\...`, `/home/...`) hay `new File(...)`.
+4. **Cấm đưa file Demo/Showcase vào `src/main/java/` khi merge**:
+   - Không merge các file thử nghiệm riêng như `*Demo*`, `*Showcase*`, `PlayingDemoState.java`, `AudioAssetsDemoLauncher.java`, `AudioAssetsShowcaseApp.java` vào nhánh tích hợp hoặc `main`. Nếu cần màn hình test nhanh, đặt ở nhánh cá nhân hoặc trong `src/test/`.
+5. **Thống nhất Dependency trong `pom.xml`**:
+   - Nền tảng chuẩn: **Java 21 LTS**, Maven Wrapper (`mvnw` / `mvnw.cmd`).
+   - Bộ thư viện chuẩn: `javafx-controls`, `javafx-fxml`, `javafx-media` (cho BGM `MediaPlayer`), `jackson-databind` (đọc JSON), `webp-imageio` (đọc ảnh map `.webp`), `junit-jupiter` (Unit Test). Không tự ý thêm/đổi phiên bản thư viện khi chưa thống nhất nhóm.
+6. **Quy trình nhánh Git & Kiểm thử tự động (Unit Test)**:
+   - Mọi nhánh tính năng mới phải tách từ `main` (sau khi đã cập nhật `ARCHITECTURE.md` v2.0); dọn dẹp các nhánh cũ bị thay thế sau khi đồng bộ xong.
+   - Mọi tính năng mới đều phải có Unit Test tương ứng trong `src/test/java/org/example/hustler/` và đảm bảo `./mvnw test` (Linux/macOS) hoặc `.\mvnw.cmd test` (Windows) luôn **BUILD SUCCESS**.
