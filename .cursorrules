@@ -1,0 +1,33 @@
+# AI Coding Guidelines for HUSTler Project
+
+You are an AI assistant working on "HUSTler: Con Đường Bách Khoa" - an OOP 2D Action Side-Scrolling / ARPG course project at Hanoi University of Science and Technology (HUST).
+
+## Core Architecture Rules (MANDATORY)
+1. **Single Source of Truth**: Always read and strictly adhere to `ARCHITECTURE.md` (v2.0).
+2. **Fixed Logical Resolution**:
+   - All maps, platforms, portals, entities, bosses, and UI MUST use the fixed `1280 x 720` (16:9) logical coordinate space.
+   - Window resizing and 16:9 auto-scaling belong in `org.example.hustler.core.GameWindow`.
+3. **Single Game Loop & No God Classes**:
+   - `App.java` must stay under **60 lines** and only initialize `GameWindow` and start `GameEngine`.
+   - The single `AnimationTimer` belongs in `org.example.hustler.core.GameEngine` (do NOT create a duplicate `GameLoop` or raw `AnimationTimer` in `App.java`).
+   - Screen transitions follow State Pattern in `org.example.hustler.state` (`GameState` interface + `GameStateManager`: `MainMenuState`, `PlayingState`, `PauseMenuState`, `GameOverState`).
+   - Input handling belongs in `org.example.hustler.core.InputManager`.
+   - JSON loading (`world_graph.json`, `rooms/*.json`, `dialogues.json`) belongs in `org.example.hustler.data.LevelLoader` (do NOT parse raw JSON inside `PlayingState`).
+   - Sprite/animation/world/character rendering belongs in `org.example.hustler.graphics`.
+   - HUD, dialogue box, story banner, and `DamagePopup` belong in `org.example.hustler.ui` (do NOT put `DamagePopup` in `combat/`).
+   - Audio playback (BGM via `MediaPlayer`, SFX via `AudioClip`) belongs in `org.example.hustler.audio.SoundManager`.
+   - Keep classes cohesive and avoid God Classes (split responsibilities when a class grows past ~500 lines).
+4. **OOP & Contract Rules**:
+   - Every room entity must inherit from `org.example.hustler.entity.Entity` (use the single `alive` flag and `Hitbox getHitbox()`).
+   - Every combat entity must implement `org.example.hustler.combat.Combatable` (`double takeDamage(...)` + CC defaults; do NOT create a duplicate `Damageable`).
+   - Every `[E]` interactive object (NPC, item drop, portal) must implement `org.example.hustler.entity.Interactable` (`renderPrompt(gc, player)`).
+   - Enemy AI uses Strategy Pattern under `org.example.hustler.entity.enemy.ai` (`EnemyAIStrategy`); place `TrainingDummy` in `entity/enemy/` and `NPC` / `GiangVienHuongDan` in `entity/npc/`.
+   - World transitions follow `org.example.hustler.world.WorldGraph`, `Room` (with `Platform` and safe `pendingSpawns`), `Portal`, and `Direction` (do NOT create a duplicate `EdgeDirection`).
+5. **Cross-Platform Parity & Resources**:
+   - Development is done across Linux and Windows.
+   - Resource paths live under `src/main/resources/{audio,data,images}/` (use `images/`, NOT `sprites/`).
+   - All resource filenames must be lowercase `snake_case`, matched case-sensitively, and loaded via classpath (`getClass().getResourceAsStream(...)` / `getResource(...)`). Never use hardcoded OS paths or `new File(...)`.
+   - Only maintain the 5 story maps (`cong_parabol`, `khuon_vien_c1`, `thu_vien_tqb`, `stadium_hust`, `toa_nha_b1`) plus `world_graph.json` and `dialogues.json`.
+6. **Repository Hygiene & Testing**:
+   - Do NOT put `*Demo*` or `*Showcase*` classes in `src/main/java/` on integration or `main` branches.
+   - Keep all unit tests in `src/test/java/org/example/hustler/` passing (`./mvnw test` or `.\mvnw.cmd test`).
