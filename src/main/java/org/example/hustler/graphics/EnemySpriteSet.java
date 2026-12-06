@@ -28,6 +28,12 @@ public final class EnemySpriteSet {
                 "enemies/boss_algebra_attack.png", 192, 160, 4, 10.0,
                 false
         ),
+        THESIS_BOSS(
+                "Trùm Cuối Đồ Án (ĐATN)",
+                "enemies/boss_thesis_walk.png", 160, 160, 4, 7.0,
+                "enemies/boss_thesis_attack.png", 192, 160, 4, 10.0,
+                false
+        ),
         F_GRADE(
                 "Điểm F (Bay)",
                 "enemies/enemy_f_grade_fly.png", 128, 128, 4, 9.0,
@@ -39,6 +45,12 @@ public final class EnemySpriteSet {
                 "enemies/enemy_failed_course_walk.png", 128, 128, 4, 8.0,
                 "enemies/enemy_failed_course_attack.png", 160, 128, 4, 12.0,
                 false
+        ),
+        BUG_TARGET(
+                "Bug Mục Tiêu (Màn 4)",
+                "enemies/enemy_bug_target.png", 64, 64, 4, 10.0,
+                "enemies/enemy_bug_target.png", 64, 64, 4, 14.0,
+                true
         );
 
         private final String displayName;

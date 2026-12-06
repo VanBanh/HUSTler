@@ -62,6 +62,10 @@ public class AudioAssetsShowcaseApp extends Application {
     private final SpriteAnimation bossSmashAnim = VfxSpriteSet.createAnimation(Effect.BOSS_SMASH);
     private final SpriteAnimation splitPoofAnim = VfxSpriteSet.createAnimation(Effect.SPLIT_POOF);
     private final SpriteAnimation bossEnrageAnim = VfxSpriteSet.createAnimation(Effect.BOSS_ENRAGE);
+    private final SpriteAnimation laserSweepAnim = VfxSpriteSet.createAnimation(Effect.LASER_SWEEP);
+    private final SpriteAnimation integralRainAnim = VfxSpriteSet.createAnimation(Effect.INTEGRAL_RAIN);
+    private final SpriteAnimation rewindGlitchAnim = VfxSpriteSet.createAnimation(Effect.REWIND_GLITCH);
+    private final SpriteAnimation shockwaveAnim = VfxSpriteSet.createAnimation(Effect.SHOCKWAVE);
 
     private double charX = 520;
     private double charY = GROUND_Y - CHAR_H;
@@ -96,6 +100,11 @@ public class AudioAssetsShowcaseApp extends Application {
     private boolean splitPoofPreview = false;
     private boolean enemyBulletPreview = false;
     private double enemyBulletX = 1040;
+    private double laserPreviewTimer = 0.0;
+    private double integralRainTimer = 0.0;
+    private double integralRainY = 120.0;
+    private boolean rewindPreview = false;
+    private boolean shockwavePreview = false;
 
     private String lastEventText = "Giữ A/D để chạy, bấm SPACE để nhảy, bấm J/K/S/U/I/L để thử bộ chiêu + SFX!";
 
@@ -110,7 +119,8 @@ public class AudioAssetsShowcaseApp extends Application {
         sound.preloadSfx(
                 "sfx_punch_normal", "sfx_punch_hard", "sfx_kick",
                 "sfx_whoosh", "sfx_energy_shield", "sfx_force_field",
-                "sfx_collectable", "sfx_pick_up"
+                "sfx_energyblast", "sfx_collectable", "sfx_pick_up",
+                "sfx_explosion", "sfx_laserbeam", "sfx_rewind", "sfx_shieldbreak"
         );
         sound.playBgm("bgm_menu");
 
@@ -236,7 +246,7 @@ public class AudioAssetsShowcaseApp extends Application {
             beamAnim.update(dt);
             if (beamAnim.isFinished()) {
                 beamActive = false;
-                sound.stopSfx("sfx_force_field");
+                sound.stopSfx("sfx_energyblast");
             }
         }
         if (stunTimer > 0) {
@@ -270,6 +280,25 @@ public class AudioAssetsShowcaseApp extends Application {
             enemyBulletAnim.update(dt);
             enemyBulletX -= 460 * dt;
             if (enemyBulletX < 60) enemyBulletPreview = false;
+        }
+        if (laserPreviewTimer > 0) {
+            laserPreviewTimer = Math.max(0.0, laserPreviewTimer - dt);
+            laserSweepAnim.update(dt);
+            if (laserPreviewTimer <= 0) sound.stopSfx("sfx_laserbeam");
+        }
+        if (integralRainTimer > 0) {
+            integralRainTimer = Math.max(0.0, integralRainTimer - dt);
+            integralRainAnim.update(dt);
+            integralRainY += 420 * dt;
+            if (integralRainY > GROUND_Y) integralRainY = 120.0;
+        }
+        if (rewindPreview) {
+            rewindGlitchAnim.update(dt);
+            if (rewindGlitchAnim.isFinished()) rewindPreview = false;
+        }
+        if (shockwavePreview) {
+            shockwaveAnim.update(dt);
+            if (shockwaveAnim.isFinished()) shockwavePreview = false;
         }
     }
 
@@ -328,7 +357,8 @@ public class AudioAssetsShowcaseApp extends Application {
                 enemyAttacking = true;
                 enemyAttackAnim.reset();
                 double atkDuration = enemyAttackAnim.getTotalDuration();
-                if (kind == EnemyKind.DSA_BOSS || kind == EnemyKind.CALCULUS_BOSS || kind == EnemyKind.ALGEBRA_BOSS) {
+                if (kind == EnemyKind.DSA_BOSS || kind == EnemyKind.CALCULUS_BOSS
+                        || kind == EnemyKind.ALGEBRA_BOSS || kind == EnemyKind.THESIS_BOSS) {
                     bossSmashPreview = true;
                     bossSmashAnim.reset();
                     enemyBulletPreview = true;
@@ -339,12 +369,37 @@ public class AudioAssetsShowcaseApp extends Application {
                 } else if (kind == EnemyKind.FAILED_COURSE) {
                     splitPoofPreview = true;
                     splitPoofAnim.reset();
-                    sound.playSfx("sfx_punch_hard");
-                    lastEventText = "[T] Trượt Môn lao húc + Hiệu ứng phân thân tím!";
+                    sound.playSfx("sfx_explosion");
+                    lastEventText = "[T] Trượt Môn lao húc + Hiệu ứng phân thân tím + sfx_explosion!";
                 } else {
                     sound.playSfxForDuration("sfx_whoosh", atkDuration);
-                    lastEventText = "[T] Điểm F lao bổ nhào (Dive Attack + sfx_whoosh)!";
+                    lastEventText = "[T] " + kind.getDisplayName() + " tấn công!";
                 }
+            }
+            case Z -> {
+                laserPreviewTimer = 0.85;
+                laserSweepAnim.reset();
+                sound.playSfxForDuration("sfx_laserbeam", 0.85);
+                lastEventText = "[Z] Laser Sweep (vfx_laser_sweep + sfx_laserbeam 0.85s)";
+            }
+            case X -> {
+                shockwavePreview = true;
+                shockwaveAnim.reset();
+                sound.playSfx("sfx_explosion");
+                lastEventText = "[X] Shockwave AoE (vfx_shockwave + sfx_explosion)";
+            }
+            case V -> {
+                rewindPreview = true;
+                rewindGlitchAnim.reset();
+                sound.playSfx("sfx_rewind");
+                lastEventText = "[V] Rewind Loop Màn 3 (vfx_rewind_glitch + sfx_rewind)";
+            }
+            case N -> {
+                integralRainTimer = 1.4;
+                integralRainY = 120.0;
+                integralRainAnim.reset();
+                sound.playSfx("sfx_shieldbreak");
+                lastEventText = "[N] Mưa Tích Phân (vfx_integral_rain) + Phá Khiên (sfx_shieldbreak)";
             }
             case DIGIT6 -> {
                 enemyBulletPreview = true;
@@ -428,8 +483,8 @@ public class AudioAssetsShowcaseApp extends Application {
                 beamAnim.reset();
                 stunTimer = 2.5;
                 stunAnim.reset();
-                sound.playSfxForDuration("sfx_force_field", beamAnim.getTotalDuration());
-                lastEventText = "[I] Chưởng lực 2.5× + Làm choáng 2.5s (hết chưởng tự ngắt SFX)";
+                sound.playSfxForDuration("sfx_energyblast", beamAnim.getTotalDuration());
+                lastEventText = "[I] Chưởng lực 2.5× + Làm choáng 2.5s (sfx_energyblast)";
             }
             case L -> {
                 disableShield();
@@ -561,8 +616,9 @@ public class AudioAssetsShowcaseApp extends Application {
 
         // Quái / Boss TV3 thật bên phải (quay mặt sang trái về phía Player) + VFX Stun/Enrage/Smash/Split
         EnemyKind curEnemy = enemyKinds[enemyKindIndex];
-        boolean isBoss = curEnemy == EnemyKind.DSA_BOSS || curEnemy == EnemyKind.CALCULUS_BOSS || curEnemy == EnemyKind.ALGEBRA_BOSS;
-        double enemyH = isBoss ? 210 : 140;
+        boolean isBoss = curEnemy == EnemyKind.DSA_BOSS || curEnemy == EnemyKind.CALCULUS_BOSS
+                || curEnemy == EnemyKind.ALGEBRA_BOSS || curEnemy == EnemyKind.THESIS_BOSS;
+        double enemyH = isBoss ? 210 : (curEnemy == EnemyKind.BUG_TARGET ? 84 : 140);
         SpriteAnimation activeEnemyAnim = enemyAttacking ? enemyAttackAnim : enemyMoveAnim;
         double enemyW = enemyH * ((double) activeEnemyAnim.getFrameWidth() / activeEnemyAnim.getFrameHeight());
         double enemyCenterX = 1040;
@@ -597,6 +653,19 @@ public class AudioAssetsShowcaseApp extends Application {
         }
         if (enemyBulletPreview) {
             enemyBulletAnim.renderOrFallback(gc, enemyBulletX - 28, enemyY + enemyH * 0.45, 56, 56, false, null);
+        }
+        if (laserPreviewTimer > 0) {
+            laserSweepAnim.renderOrFallback(gc, 80, GROUND_Y - 78, 920, 72, false, null);
+        }
+        if (shockwavePreview) {
+            shockwaveAnim.renderOrFallback(gc, enemyCenterX - 150, GROUND_Y - 220, 300, 300, false, null);
+        }
+        if (rewindPreview) {
+            rewindGlitchAnim.renderOrFallback(gc, charX + 20, charY + 20, 160, 160, false, null);
+        }
+        if (integralRainTimer > 0) {
+            integralRainAnim.renderOrFallback(gc, 680, integralRainY, 54, 108, false, null);
+            integralRainAnim.renderOrFallback(gc, 820, (integralRainY + 90) % (GROUND_Y - 80) + 80, 54, 108, false, null);
         }
 
         double centerX = charX + CHAR_W / 2.0;

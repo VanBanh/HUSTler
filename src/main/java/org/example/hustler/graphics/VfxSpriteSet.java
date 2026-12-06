@@ -26,7 +26,11 @@ public final class VfxSpriteSet {
         LOOP_ZONE("vfx/vfx_loop_zone.png", 192, 192, 4, 8.0, true),
         BOSS_SMASH("vfx/vfx_boss_smash.png", 160, 128, 4, 14.0, false),
         SPLIT_POOF("vfx/vfx_split_poof.png", 128, 128, 4, 12.0, false),
-        BOSS_ENRAGE("vfx/vfx_boss_enrage.png", 160, 160, 4, 10.0, true);
+        BOSS_ENRAGE("vfx/vfx_boss_enrage.png", 160, 160, 4, 10.0, true),
+        LASER_SWEEP("vfx/vfx_laser_sweep.png", 256, 64, 4, 14.0, true),
+        INTEGRAL_RAIN("vfx/vfx_integral_rain.png", 64, 128, 4, 12.0, true),
+        REWIND_GLITCH("vfx/vfx_rewind_glitch.png", 128, 128, 4, 12.0, false),
+        SHOCKWAVE("vfx/vfx_shockwave.png", 192, 192, 5, 12.5, false);
 
         private final String resourcePath;
         private final int frameWidth;

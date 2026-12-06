@@ -96,8 +96,13 @@ class AudioAndAssetsTest {
         assertTrue(sm.hasSfxResource("sfx_whoosh"), "Phải có /audio/sfx/sfx_whoosh.mp3");
         assertTrue(sm.hasSfxResource("sfx_energy_shield"), "Phải có /audio/sfx/sfx_energy_shield.mp3");
         assertTrue(sm.hasSfxResource("sfx_force_field"), "Phải có /audio/sfx/sfx_force_field.mp3");
+        assertTrue(sm.hasSfxResource("sfx_energyblast"), "Phải có /audio/sfx/sfx_energyblast.mp3");
         assertTrue(sm.hasSfxResource("sfx_collectable"), "Phải có /audio/sfx/sfx_collectable.mp3");
         assertTrue(sm.hasSfxResource("sfx_pick_up"), "Phải có /audio/sfx/sfx_pick_up.mp3");
+        assertTrue(sm.hasSfxResource("sfx_explosion"), "Phải có /audio/sfx/sfx_explosion.wav");
+        assertTrue(sm.hasSfxResource("sfx_laserbeam"), "Phải có /audio/sfx/sfx_laserbeam.wav");
+        assertTrue(sm.hasSfxResource("sfx_rewind"), "Phải có /audio/sfx/sfx_rewind.wav");
+        assertTrue(sm.hasSfxResource("sfx_shieldbreak"), "Phải có /audio/sfx/sfx_shieldbreak.wav");
     }
 
     @Test
@@ -149,6 +154,7 @@ class AudioAndAssetsTest {
 
         String[] extraImages = {
                 "characters/player_portrait.png",
+                "characters/npc_teacher_idle.png",
                 "items/book_algebra.png",
                 "items/book_calculus.png"
         };
