@@ -27,7 +27,7 @@ public abstract class CombatHazard extends Entity {
 
     @Override
     public void update(double deltaTime) {
-        update(deltaTime, List.of(), 920.0, 1920.0, null);
+        update(deltaTime, List.of(), 620.0, 1280.0, null);
     }
 
     public void update(double deltaTime, List<Platform> platforms, double groundY, double roomWidth, Player player) {

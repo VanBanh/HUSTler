@@ -1,6 +1,5 @@
 package org.example.hustler.combat;
 
-import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -26,6 +25,7 @@ public class ShockwaveHazard extends CombatHazard {
     private final double waveDamage;
     private final double waveWidth = 46.0;
     private final double waveHeight = 48.0;
+    private double lastRoomWidth = 1280.0;
     private boolean hitPlayerLeft = false;
     private boolean hitPlayerRight = false;
 
@@ -41,6 +41,9 @@ public class ShockwaveHazard extends CombatHazard {
     @Override
     protected void onActiveUpdate(double deltaTime, List<Platform> platforms,
                                   double groundY, double roomWidth, Player player) {
+        if (roomWidth > 0) {
+            this.lastRoomWidth = roomWidth;
+        }
         this.y = groundY - waveHeight;
         double activeTime = Math.max(0.0, elapsed - telegraphDuration);
         double travel = activeTime * waveSpeed;
@@ -48,20 +51,20 @@ public class ShockwaveHazard extends CombatHazard {
         double leftX = originX - travel - waveWidth;
         double rightX = originX + travel;
 
-        if (player != null && !player.isDead()) {
-            Rectangle2D pBounds = player.getBounds();
+        if (player != null && player.isAlive()) {
+            Hitbox pBounds = player.getHitbox();
             if (!hitPlayerLeft && leftX > 20.0) {
-                Rectangle2D leftWave = new Rectangle2D(leftX, y, waveWidth, waveHeight);
+                Hitbox leftWave = new Hitbox(leftX, y, waveWidth, waveHeight);
                 if (leftWave.intersects(pBounds)) {
                     hitPlayerLeft = true;
-                    player.takeDamage(waveDamage);
+                    player.takeDamage(waveDamage, 0.0, 0.0);
                 }
             }
             if (!hitPlayerRight && rightX + waveWidth < roomWidth - 20.0) {
-                Rectangle2D rightWave = new Rectangle2D(rightX, y, waveWidth, waveHeight);
+                Hitbox rightWave = new Hitbox(rightX, y, waveWidth, waveHeight);
                 if (rightWave.intersects(pBounds)) {
                     hitPlayerRight = true;
-                    player.takeDamage(waveDamage);
+                    player.takeDamage(waveDamage, 0.0, 0.0);
                 }
             }
         }
@@ -97,7 +100,7 @@ public class ShockwaveHazard extends CombatHazard {
                 gc.fillRoundRect(leftX, y, waveWidth, waveHeight, 10, 10);
                 gc.strokeRoundRect(leftX, y, waveWidth, waveHeight, 10, 10);
             }
-            if (rightX < 1880.0) {
+            if (rightX + waveWidth < lastRoomWidth - 16.0) {
                 gc.fillRoundRect(rightX, y, waveWidth, waveHeight, 10, 10);
                 gc.strokeRoundRect(rightX, y, waveWidth, waveHeight, 10, 10);
             }

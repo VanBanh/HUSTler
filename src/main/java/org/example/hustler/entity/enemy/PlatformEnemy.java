@@ -15,7 +15,7 @@ import java.util.List;
  */
 public abstract class PlatformEnemy extends Enemy {
 
-    public static final double DEFAULT_GROUND_Y = 920.0;
+    public static final double DEFAULT_GROUND_Y = 620.0;
 
     private final double gravity;
     private final double jumpVelocity;
@@ -40,6 +40,23 @@ public abstract class PlatformEnemy extends Enemy {
     protected double meleeAnimTimer = 0.0;
     protected boolean managedByRoomPhysics = false;
     protected List<Platform> knownPlatforms = null;
+
+    public double getLastGroundY() {
+        return lastGroundY;
+    }
+
+    /**
+     * Đồng bộ mặt sàn {@code groundY} của phòng hiện tại vào thực thể mặt đất
+     * và cập nhật lại trạng thái {@code onGround} ban đầu khi vừa đưa vào phòng.
+     */
+    public void setGroundY(double groundY) {
+        if (groundY > 0) {
+            this.lastGroundY = groundY;
+            if (!onPlatform) {
+                this.onGround = (y + height) >= (this.lastGroundY - 2.0);
+            }
+        }
+    }
 
     protected PlatformEnemy(String name, double x, double y, double width, double height,
                             double maxHealth, double damage, double speed, EnemyAIStrategy strategy,

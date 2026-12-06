@@ -1,6 +1,5 @@
 package org.example.hustler.combat;
 
-import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -99,10 +98,10 @@ public class LaserSweepHazard extends CombatHazard {
             }
         }
 
-        if (player != null && !player.isDead() && getBounds().intersects(player.getBounds())) {
+        if (player != null && player.isAlive() && getHitbox().intersects(player.getHitbox())) {
             if (damageTickCooldown <= 0) {
-                player.takeDamage(damagePerSecond * 0.25);
-                player.applySlow(0.70, 0.35);
+                player.takeDamage(damagePerSecond * 0.25, 0.0, 0.0);
+                player.applySlow(0.35, 0.70);
                 damageTickCooldown = 0.22;
             }
         }
@@ -126,38 +125,38 @@ public class LaserSweepHazard extends CombatHazard {
         if (!active || gc == null) {
             return;
         }
-        Rectangle2D rect = getBounds();
+        Hitbox rect = getHitbox();
         if (isTelegraphing()) {
             double pulse = 0.5 + 0.5 * Math.sin(elapsed * 22.0);
             gc.setFill(TELEGRAPH_FILL);
-            gc.fillRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+            gc.fillRect(rect.x(), rect.y(), rect.width(), rect.height());
 
             gc.setStroke(TELEGRAPH_STROKE.deriveColor(0, 1.0, 1.0, 0.55 + 0.45 * pulse));
             gc.setLineWidth(2.5);
             gc.setLineDashes(12.0, 8.0);
-            gc.strokeRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+            gc.strokeRect(rect.x(), rect.y(), rect.width(), rect.height());
             gc.setLineDashes(null);
 
             gc.setFill(WARNING_TEXT_COLOR);
             gc.setFont(WARNING_FONT);
             double tx = (mode == SweepMode.VERTICAL_COLUMN)
-                    ? Math.clamp(rect.getMinX() - 120.0, 40.0, 1460.0)
-                    : rect.getMinX() + rect.getWidth() * 0.34;
+                    ? Math.clamp(rect.x() - 120.0, 40.0, 960.0)
+                    : rect.x() + rect.width() * 0.34;
             double ty = (mode == SweepMode.VERTICAL_COLUMN)
                     ? 130.0
-                    : Math.max(115.0, rect.getMinY() - 8.0);
+                    : Math.max(115.0, rect.y() - 8.0);
             gc.fillText(String.format("%s (%.1fs)", getWarningLabel(), getTelegraphRemaining()), tx, ty);
         } else {
             gc.setFill(BEAM_OUTER_COLOR);
-            gc.fillRect(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+            gc.fillRect(rect.x(), rect.y(), rect.width(), rect.height());
 
             gc.setFill(BEAM_CORE_COLOR);
             if (mode == SweepMode.VERTICAL_COLUMN) {
-                gc.fillRect(rect.getMinX() + rect.getWidth() * 0.28, rect.getMinY(),
-                        rect.getWidth() * 0.44, rect.getHeight());
+                gc.fillRect(rect.x() + rect.width() * 0.28, rect.y(),
+                        rect.width() * 0.44, rect.height());
             } else {
-                gc.fillRect(rect.getMinX(), rect.getMinY() + rect.getHeight() * 0.28,
-                        rect.getWidth(), rect.getHeight() * 0.44);
+                gc.fillRect(rect.x(), rect.y() + rect.height() * 0.28,
+                        rect.width(), rect.height() * 0.44);
             }
         }
     }

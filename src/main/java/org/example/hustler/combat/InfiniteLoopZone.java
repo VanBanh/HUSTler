@@ -64,15 +64,15 @@ public class InfiniteLoopZone extends Entity {
     }
 
     public boolean applyEffectIfInside(Player player, double deltaTime) {
-        if (!active || player == null || player.isDead()) {
+        if (!isAlive() || player == null || !player.isAlive()) {
             return false;
         }
         double dist = distanceTo(player);
         if (dist <= radius + Math.max(player.getWidth(), player.getHeight()) * 0.35) {
-            // Chỉ làm chậm người chơi, KHÔNG trói chân / ngắt di chuyển
-            player.applySlow(slowFactor, 0.55);
+            // Chỉ làm chậm người chơi, KHÔNG trói chân / ngắt di chuyển (chuẩn Combatable: duration, slowFactor)
+            player.applySlow(0.55, slowFactor);
             if (tickDamage > 0 && deltaTime > 0) {
-                player.takeDamage(tickDamage * deltaTime);
+                player.takeDamage(tickDamage * deltaTime, 0.0, 0.0);
             }
             return true;
         }

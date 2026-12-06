@@ -41,11 +41,11 @@ public class SlowAuraGuardEnemy extends GuardMinionEnemy {
     @Override
     protected void onAfterStrategyUpdate(double deltaTime, Player player) {
         super.onAfterStrategyUpdate(deltaTime, player);
-        if (isDead() || !active || isStunned() || player == null || player.isDead()) {
+        if (isDead() || !isAlive() || isStunned() || player == null || !player.isAlive()) {
             return;
         }
         if (distanceTo(player) <= SLOW_AURA_RADIUS) {
-            player.applySlow(AURA_SLOW_FACTOR, 0.45);
+            player.applySlow(0.45, AURA_SLOW_FACTOR);
         }
     }
 

@@ -42,7 +42,7 @@ public class AsymptoteZone extends InfiniteLoopZone {
 
     @Override
     public boolean applyEffectIfInside(Player player, double deltaTime) {
-        if (!isActive() || player == null || player.isDead()) {
+        if (!isAlive() || player == null || !player.isAlive()) {
             return false;
         }
         double dist = distanceTo(player);
@@ -55,7 +55,7 @@ public class AsymptoteZone extends InfiniteLoopZone {
                     player.setX(player.getX() + Math.signum(dx) * pullStep);
                 }
                 if (tickDamage > 0) {
-                    player.takeDamage(tickDamage * deltaTime);
+                    player.takeDamage(tickDamage * deltaTime, 0.0, 0.0);
                 }
             }
             return true;

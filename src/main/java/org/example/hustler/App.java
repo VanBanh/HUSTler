@@ -26,7 +26,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Side-Scrolling Action & Boss AI (1920x1080)");
+        primaryStage.setTitle("HUSTler: Con Đường Bách Khoa — Side-Scrolling Action & Boss AI (1280x720)");
 
         Canvas canvas = new Canvas(LOGIC_WIDTH, LOGIC_HEIGHT);
         canvas.setFocusTraversable(true);
@@ -46,7 +46,7 @@ public class App extends Application {
 
         Scene scene = new Scene(root, initialW, initialH, Color.web("#0E101A"));
 
-        // Tự động co giãn khung vẽ 16:9 (1920x1080) theo kích thước cửa sổ và màn hình DPI scaling
+        // Tự động co giãn khung vẽ 16:9 (1280x720) theo kích thước cửa sổ và màn hình DPI scaling
         NumberBinding viewportScale = Bindings.min(
                 scene.widthProperty().divide(LOGIC_WIDTH),
                 scene.heightProperty().divide(LOGIC_HEIGHT)

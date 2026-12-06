@@ -29,7 +29,7 @@ public class IntegralRainHazard extends CombatHazard {
     private final double damagePerSecond;
     private double tickCooldown = 0.0;
     private List<Platform> lastPlatforms = List.of();
-    private double lastGroundY = 920.0;
+    private double lastGroundY = 620.0;
 
     public IntegralRainHazard(double roomWidth, double groundY,
                               double baseTelegraphSeconds, double activeDurationSeconds,
@@ -58,10 +58,10 @@ public class IntegralRainHazard extends CombatHazard {
             tickCooldown = Math.max(0.0, tickCooldown - deltaTime);
         }
 
-        if (player != null && !player.isDead() && !isShelteredUnderPlatform(player, this.lastPlatforms)) {
+        if (player != null && player.isAlive() && !isShelteredUnderPlatform(player, this.lastPlatforms)) {
             if (tickCooldown <= 0) {
-                player.takeDamage(damagePerSecond * 0.25);
-                player.applySlow(0.75, 0.30);
+                player.takeDamage(damagePerSecond * 0.25, 0.0, 0.0);
+                player.applySlow(0.30, 0.75);
                 tickCooldown = 0.22;
             }
         }

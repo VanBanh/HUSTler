@@ -32,5 +32,6 @@ public class AlgebraBoss extends CourseBoss {
                 new MatrixLaserSupportBehavior(),
                 new KnockbackAoEThresholdAction(),
                 GuardSquadProfile.algebraWalkingMelee());
+        loadSpriteFromResource("/images/enemies/boss_algebra_walk.png");
     }
 }

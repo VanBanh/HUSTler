@@ -1,15 +1,19 @@
-package org.example.hustler.entity;
+package org.example.hustler.entity.npc;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import org.example.hustler.combat.Hitbox;
+import org.example.hustler.entity.Entity;
+import org.example.hustler.entity.Interactable;
+import org.example.hustler.entity.Player;
 
 /**
  * Thực thể NPC trong khuôn viên Bách Khoa (Cố vấn học tập, Giảng viên, Đàn anh K65...).
- * Đứng trên mặt đất với hình dáng cụ thể để giao Quest cho Sinh viên.
+ * Kế thừa {@link Entity} và implement {@link Interactable} theo chuẩn ARCHITECTURE.md v2.1.
  */
-public class Npc extends Entity {
+public class NPC extends Entity implements Interactable {
 
     private static final Color LEG_COLOR = Color.web("#263238");
     private static final Color COAT_COLOR = Color.web("#00897B");
@@ -23,6 +27,7 @@ public class Npc extends Entity {
 
     private static final Font QUEST_ICON_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 20);
     private static final Font NAME_FONT = Font.font("SansSerif", FontWeight.BOLD, 12);
+    private static final Font PROMPT_FONT = Font.font("SansSerif", FontWeight.BOLD, 11);
 
     private final String id;
     private final String name;
@@ -35,7 +40,7 @@ public class Npc extends Entity {
     private boolean questCompleted = false;
     private double idleTimer = 0.0;
 
-    public Npc(String id, String name, String title, double x, double y,
+    public NPC(String id, String name, String title, double x, double y,
                String questTitle, String dialogueIdle, String dialogueInProgress, String dialogueCompleted) {
         super(x, y, 44, 68);
         this.id = id;
@@ -50,6 +55,44 @@ public class Npc extends Entity {
     @Override
     public void update(double deltaTime) {
         idleTimer += deltaTime * 2.5;
+    }
+
+    @Override
+    public Hitbox getInteractionBounds() {
+        double range = 55.0;
+        return new Hitbox(x - range, y - 20.0, width + range * 2.0, height + 40.0);
+    }
+
+    @Override
+    public boolean isPlayerInRange(Player player) {
+        if (player == null || !player.isAlive()) {
+            return false;
+        }
+        return getInteractionBounds().intersects(player.getHitbox());
+    }
+
+    @Override
+    public void onInteract(Player player) {
+        interact(false);
+    }
+
+    @Override
+    public String getPromptText() {
+        return getCurrentPrompt(false);
+    }
+
+    @Override
+    public void renderPrompt(GraphicsContext gc, Player player) {
+        if (!isAlive() || gc == null || !isPlayerInRange(player)) {
+            return;
+        }
+        double bob = Math.sin(idleTimer) * 2.0;
+        String prompt = getPromptText();
+        gc.setFont(PROMPT_FONT);
+        gc.setFill(Color.rgb(18, 22, 34, 0.85));
+        gc.fillRoundRect(x - 36, y - 50 + bob, Math.max(120, prompt.length() * 6.5), 22, 6, 6);
+        gc.setFill(Color.web("#50E3C2"));
+        gc.fillText(prompt, x - 30, y - 35 + bob);
     }
 
     public String interact(boolean roomCleared) {
@@ -111,7 +154,7 @@ public class Npc extends Entity {
 
     @Override
     public void render(GraphicsContext gc) {
-        if (!active || gc == null) {
+        if (!isAlive() || gc == null) {
             return;
         }
 

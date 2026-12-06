@@ -2,6 +2,7 @@ package org.example.hustler.entity;
 
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
+import org.example.hustler.combat.Hitbox;
 import org.example.hustler.core.Renderable;
 import org.example.hustler.core.Updatable;
 
@@ -16,6 +17,7 @@ public abstract class Entity implements Updatable, Renderable {
     protected double height;
     protected double vx;
     protected double vy;
+    protected boolean alive = true;
     protected boolean active = true;
 
     public Entity(double x, double y, double width, double height) {
@@ -26,7 +28,14 @@ public abstract class Entity implements Updatable, Renderable {
     }
 
     /**
-     * Trả về hộp giới hạn (bounding box) phục vụ kiểm tra va chạm.
+     * Lấy vùng va chạm chuẩn AABB ({@link Hitbox}) theo hợp đồng ARCHITECTURE.md v2.1.
+     */
+    public Hitbox getHitbox() {
+        return new Hitbox(x, y, width, height);
+    }
+
+    /**
+     * Trả về hộp giới hạn (bounding box) phục vụ kiểm tra va chạm JavaFX.
      */
     public Rectangle2D getBounds() {
         return new Rectangle2D(x, y, width, height);
@@ -36,7 +45,7 @@ public abstract class Entity implements Updatable, Renderable {
      * Kiểm tra va chạm (AABB) trực tiếp không cấp phát đối tượng tạm giúp tối ưu bộ nhớ ở 60 FPS.
      */
     public boolean intersects(Entity other) {
-        if (other == null || !this.active || !other.active
+        if (other == null || !this.isAlive() || !other.isAlive()
                 || this.width <= 0 || this.height <= 0
                 || other.width <= 0 || other.height <= 0) {
             return false;
@@ -115,12 +124,22 @@ public abstract class Entity implements Updatable, Renderable {
         this.vy = vy;
     }
 
+    public boolean isAlive() {
+        return alive && active;
+    }
+
+    public void setAlive(boolean alive) {
+        this.alive = alive;
+        this.active = alive;
+    }
+
     public boolean isActive() {
-        return active;
+        return active && alive;
     }
 
     public void setActive(boolean active) {
         this.active = active;
+        this.alive = active;
     }
 
     @Override

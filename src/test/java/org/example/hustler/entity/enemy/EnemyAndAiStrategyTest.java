@@ -1,13 +1,16 @@
 package org.example.hustler.entity.enemy;
 
 import javafx.geometry.Rectangle2D;
+import org.example.hustler.combat.Combatable;
+import org.example.hustler.combat.Hitbox;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.GameLoop;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.data.RoomLoader;
-import org.example.hustler.entity.Npc;
+import org.example.hustler.entity.Interactable;
 import org.example.hustler.entity.Player;
+import org.example.hustler.entity.npc.NPC;
 import org.example.hustler.entity.enemy.ai.DesperateAttackStrategy;
 import org.example.hustler.entity.enemy.ai.DsaPhaseStrategy;
 import org.example.hustler.entity.enemy.ai.GuardPatrolStrategy;
@@ -214,15 +217,15 @@ class EnemyAndAiStrategyTest {
     @DisplayName("Boss liên tục di chuyển không ngừng nghỉ và tự động tụt xuống khỏi bục địa hình khi người chơi đứng ngay bên dưới")
     void testBossContinuousMovementAndDropDownFromPlatformWhenPlayerBelow() {
         Room room = new Room("platform_drop_test", "Phòng Test Boss Liên Tục Di Chuyển & Xuống Bục");
-        Platform centerPlatform = new Platform(740, 650, 360, 22, "Bục Giảng Trung Tâm");
+        Platform centerPlatform = new Platform(460, room.getGroundY() - 200, 360, 22, "Bục Giảng Trung Tâm");
         room.addPlatform(centerPlatform);
 
-        Player playerBelow = new Player(920 - 22, room.getGroundY() - 68);
+        Player playerBelow = new Player(640 - 22, room.getGroundY() - 68);
         playerBelow.setGravityEnabled(true);
         playerBelow.setOnGround(true);
         room.setPlayer(playerBelow);
 
-        AlgebraBoss bossOnPlatform = new AlgebraBoss(920 - CourseBoss.DEFAULT_WIDTH * 0.5,
+        AlgebraBoss bossOnPlatform = new AlgebraBoss(640 - CourseBoss.DEFAULT_WIDTH * 0.5,
                 centerPlatform.getY() - CourseBoss.DEFAULT_HEIGHT);
         room.addEnemy(bossOnPlatform);
 
@@ -258,7 +261,7 @@ class EnemyAndAiStrategyTest {
         }
 
         Room lowPlatformRoom = new Room("low_platform_jump_test", "Phòng Test Nhảy Bục Thấp Gần");
-        Platform lowPlatform = new Platform(300, 730, 340, 22, "Bục Tầng 1 Thấp");
+        Platform lowPlatform = new Platform(300, lowPlatformRoom.getGroundY() - 190, 340, 22, "Bục Tầng 1 Thấp");
         lowPlatformRoom.addPlatform(lowPlatform);
 
         Player playerOnLowPlatform = new Player(450, lowPlatform.getY() - 68);
@@ -288,22 +291,22 @@ class EnemyAndAiStrategyTest {
                 mainBossLandedLow = true;
             }
         }
-        assertTrue(guardLandedLow, "Lính Gác phải nhảy lên được bục thấp gần nó (y = 730)");
-        assertTrue(subBossLandedLow, "Boss phụ phải nhảy lên được bục thấp gần nó (y = 730)");
-        assertTrue(mainBossLandedLow, "Boss chính phải nhảy lên được bục thấp gần nó (y = 730)");
+        assertTrue(guardLandedLow, "Lính Gác phải nhảy lên được bục thấp gần nó");
+        assertTrue(subBossLandedLow, "Boss phụ phải nhảy lên được bục thấp gần nó");
+        assertTrue(mainBossLandedLow, "Boss chính phải nhảy lên được bục thấp gần nó");
 
         Room highOnlyRoom = new Room("high_platform_no_direct_jump_test", "Phòng Test Không Nhảy Thẳng Lên Bục Cao Nhất");
-        Platform highestPlatform = new Platform(760, 560, 360, 22, "Bục Trung Tâm Cao Nhất");
+        Platform highestPlatform = new Platform(460, highOnlyRoom.getGroundY() - 360, 360, 22, "Bục Trung Tâm Cao Nhất");
         highOnlyRoom.addPlatform(highestPlatform);
 
-        Player playerOnHighest = new Player(920, highestPlatform.getY() - 68);
+        Player playerOnHighest = new Player(620, highestPlatform.getY() - 68);
         playerOnHighest.setGravityEnabled(true);
         playerOnHighest.setOnGround(true);
         highOnlyRoom.setPlayer(playerOnHighest);
 
-        GuardMinionEnemy groundGuardUnderHigh = new GuardMinionEnemy(860, highOnlyRoom.getGroundY() - GuardMinionEnemy.DEFAULT_HEIGHT);
-        MidtermSubBoss groundSubBossUnderHigh = new MidtermSubBoss(840, highOnlyRoom.getGroundY() - MidtermSubBoss.DEFAULT_HEIGHT);
-        AlgebraBoss groundBossUnderHigh = new AlgebraBoss(820, highOnlyRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
+        GuardMinionEnemy groundGuardUnderHigh = new GuardMinionEnemy(560, highOnlyRoom.getGroundY() - GuardMinionEnemy.DEFAULT_HEIGHT);
+        MidtermSubBoss groundSubBossUnderHigh = new MidtermSubBoss(540, highOnlyRoom.getGroundY() - MidtermSubBoss.DEFAULT_HEIGHT);
+        AlgebraBoss groundBossUnderHigh = new AlgebraBoss(520, highOnlyRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         highOnlyRoom.addEnemy(groundGuardUnderHigh);
         highOnlyRoom.addEnemy(groundSubBossUnderHigh);
         highOnlyRoom.addEnemy(groundBossUnderHigh);
@@ -459,7 +462,7 @@ class EnemyAndAiStrategyTest {
         Room combatRoom = new Room("projectile_no_dup_test", "Phòng Test Không Nhân Bản Lính Gác Khi Bắn Đạn");
         Player shooter = new Player(150, combatRoom.getGroundY() - 68);
         combatRoom.setPlayer(shooter);
-        AlgebraBoss roomBoss = new AlgebraBoss(1200, combatRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
+        AlgebraBoss roomBoss = new AlgebraBoss(1020, combatRoom.getGroundY() - CourseBoss.DEFAULT_HEIGHT);
         combatRoom.addEnemy(roomBoss);
 
         for (int frame = 0; frame < 360; frame++) {
@@ -629,12 +632,12 @@ class EnemyAndAiStrategyTest {
         assertNotNull(subBoss);
 
         mainBoss.applyStun(0.6);
-        mainBoss.applySlow(0.5, 1.5);
+        mainBoss.applySlow(1.5, 0.5);
         assertFalse(mainBoss.isStunned());
         assertFalse(mainBoss.isSlowed());
 
         double subBaseSpeed = subBoss.getBaseSpeed();
-        subBoss.applySlow(0.5, 1.2);
+        subBoss.applySlow(1.2, 0.5);
         assertTrue(subBoss.isSlowed());
         assertEquals(subBaseSpeed * 0.5, subBoss.getSpeed(), 1e-6);
 
@@ -785,8 +788,8 @@ class EnemyAndAiStrategyTest {
         assertEquals(6, nodes.size(), "Chiến dịch HUST phải nạp đầy đủ chuỗi 6 phòng");
 
         for (Room room : nodes.values()) {
-            assertEquals(Room.DEFAULT_ROOM_WIDTH, room.getWidth(), 1e-6);
-            assertEquals(Room.DEFAULT_ROOM_HEIGHT, room.getHeight(), 1e-6);
+            assertTrue(room.getWidth() >= Room.DEFAULT_ROOM_WIDTH);
+            assertTrue(room.getHeight() >= Room.DEFAULT_ROOM_HEIGHT);
             assertFalse(room.getPlatforms().isEmpty(), "Mỗi phòng phải có bục địa hình");
             assertFalse(room.getNpcs().isEmpty(), "Mỗi phòng phải có NPC hướng dẫn");
 
@@ -797,7 +800,8 @@ class EnemyAndAiStrategyTest {
                         "Liên kết giữa " + room.getId() + " và " + targetRoom.getId() + " phải đối xứng 2 chiều");
             }
 
-            for (Npc npc : room.getNpcs()) {
+            for (NPC npc : room.getNpcs()) {
+                assertInstanceOf(Interactable.class, npc);
                 String idlePrompt = npc.interact(false);
                 assertFalse(idlePrompt.contains("trên 5 quái"));
             }
@@ -842,16 +846,16 @@ class EnemyAndAiStrategyTest {
     @DisplayName("Quái mặt đất (BasicEnemy, FailedCourseEnemy) có trọng lực PlatformEnemy, không nhân đôi hệ số độ khó khi phân thân và làm sạch trạng thái Player khi qua Map")
     void testGroundEnemiesHaveGravitySplitCleanlyUnderDifficultyAndPlayerStateResetsOnTransition() throws IOException {
         Room room = new Room("ground_physics_sync_test", "Phòng Test Đồng Bộ Trọng Lực Quái Mặt Đất");
-        Platform highPlatform = new Platform(760, 520, 360, 22, "Bục Cao");
+        Platform highPlatform = new Platform(520, room.getGroundY() - 320, 360, 22, "Bục Cao");
         room.addPlatform(highPlatform);
 
-        Player highPlayer = new Player(900, highPlatform.getY() - 68);
+        Player highPlayer = new Player(660, highPlatform.getY() - 68);
         highPlayer.setGravityEnabled(true);
         highPlayer.setOnGround(true);
         room.setPlayer(highPlayer);
 
-        BasicEnemy deadlineEnemy = (BasicEnemy) EnemyFactory.createEnemy("DEADLINE", 500, 620);
-        FailedCourseEnemy failedCourseEnemy = (FailedCourseEnemy) EnemyFactory.createEnemy("TRUOT_MON", 560, 620);
+        BasicEnemy deadlineEnemy = (BasicEnemy) EnemyFactory.createEnemy("DEADLINE", 320, 420);
+        FailedCourseEnemy failedCourseEnemy = (FailedCourseEnemy) EnemyFactory.createEnemy("TRUOT_MON", 380, 420);
         assertInstanceOf(PlatformEnemy.class, deadlineEnemy);
         assertInstanceOf(PlatformEnemy.class, failedCourseEnemy);
 
@@ -864,7 +868,7 @@ class EnemyAndAiStrategyTest {
         assertEquals(room.getGroundY() - failedCourseEnemy.getHeight(), failedCourseEnemy.getY(), 1.0);
 
         GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
-        BasicEnemy customSplitCarrier = new BasicEnemy("Quái Thử Phân Thân", 400, 800, 44, 44, 100.0, 20.0, 100.0, null, "E");
+        BasicEnemy customSplitCarrier = new BasicEnemy("Quái Thử Phân Thân", 400, 500, 44, 44, 100.0, 20.0, 100.0, null, "E");
         SplitBehaviorStrategy fallbackSplit = new SplitBehaviorStrategy();
         customSplitCarrier.setStrategy(fallbackSplit);
         customSplitCarrier.takeDamage(customSplitCarrier.getMaxHealth() * 0.55);
@@ -873,7 +877,7 @@ class EnemyAndAiStrategyTest {
         assertEquals(2, fallbackMinions.size());
         assertEquals(customSplitCarrier.getMaxHealth() * 0.5, fallbackMinions.getFirst().getMaxHealth(), 1e-6);
 
-        highPlayer.applySlow(0.5, 3.0);
+        highPlayer.applySlow(3.0, 0.5);
         highPlayer.applyKnockback(500.0, 0.0, 0.4);
         assertTrue(highPlayer.isSlowed());
         assertTrue(highPlayer.isKnockedBack());
@@ -891,5 +895,57 @@ class EnemyAndAiStrategyTest {
         assertTrue(graph.transition(EdgeDirection.RIGHT, highPlayer));
         assertEquals(0.0, highPlayer.getVy(), 1e-6);
         assertTrue(highPlayer.isOnGround());
+    }
+
+    @Test
+    @DisplayName("Chuẩn tích hợp v2.1: Combatable, Hitbox, thứ tự applySlow(duration, factor), onDeathListener và alias TV5 + mặc định 1280x720")
+    void testArchitectureV21ContractsAliasesAndDefaultResolution() {
+        Room defaultRoom = new Room("default_1280_test", "Phòng chuẩn 1280x720");
+        assertEquals(1280.0, defaultRoom.getWidth(), 1e-6);
+        assertEquals(720.0, defaultRoom.getHeight(), 1e-6);
+        assertEquals(620.0, defaultRoom.getGroundY(), 1e-6);
+
+        assertInstanceOf(FGradeEnemy.class, EnemyFactory.createEnemy("DiemF", 100, 200));
+        assertInstanceOf(FailedCourseEnemy.class, EnemyFactory.createEnemy("TruotMon", 150, 200));
+        assertInstanceOf(AlgebraBoss.class, EnemyFactory.createEnemy("BossDaiSo", 200, 200));
+        assertInstanceOf(CalculusBoss.class, EnemyFactory.createEnemy("BossGiaiTich", 250, 200));
+        assertInstanceOf(DsaBoss.class, EnemyFactory.createEnemy("BossCTDLGT", 300, 200));
+        assertInstanceOf(ThesisBoss.class, EnemyFactory.createEnemy("ThesisBoss", 350, 200));
+
+        Player player = new Player(100, 500);
+        Enemy enemy = EnemyFactory.createEnemy("DiemF", 120, 510);
+        assertInstanceOf(Combatable.class, player);
+        assertInstanceOf(Combatable.class, enemy);
+
+        Hitbox playerBox = player.getHitbox();
+        Hitbox enemyBox = enemy.getHitbox();
+        assertTrue(playerBox.intersects(enemyBox));
+
+        double baseEnemySpeed = enemy.getBaseSpeed();
+        enemy.applySlow(2.0, 0.5);
+        assertTrue(enemy.isSlowed());
+        assertEquals(baseEnemySpeed * 0.5, enemy.getSpeed(), 1e-6);
+
+        int[] deathCount = {0};
+        enemy.setOnDeathListener(dead -> deathCount[0]++);
+        double dealt = enemy.takeDamage(25.0, 120.0, -40.0);
+        assertEquals(25.0, dealt, 1e-6);
+        assertTrue(enemy.isAlive());
+        assertEquals(0, deathCount[0]);
+
+        double lethal = enemy.takeDamage(999.0, 0.0, 0.0);
+        assertTrue(lethal > 0.0);
+        assertFalse(enemy.isAlive());
+        assertEquals(1, deathCount[0], "Hook onDeathListener phải kích hoạt đúng 1 lần khi quái bị hạ");
+
+        // Đánh thêm khi đã chết không được gọi lại onDeathListener
+        assertEquals(0.0, enemy.takeDamage(50.0, 0.0, 0.0), 1e-6);
+        assertEquals(1, deathCount[0]);
+
+        // Boss có khiên bảo vệ -> isInvincible() == true và takeDamage trả về 0
+        AlgebraBoss shieldedBoss = new AlgebraBoss(600, 500);
+        shieldedBoss.enableSpawnProtectionShield();
+        assertTrue(shieldedBoss.isInvincible());
+        assertEquals(0.0, shieldedBoss.takeDamage(100.0, 0.0, 0.0), 1e-6);
     }
 }

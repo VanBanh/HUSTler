@@ -14,7 +14,7 @@ import org.example.hustler.data.EnemySpawnData;
 import org.example.hustler.data.NpcData;
 import org.example.hustler.data.PlatformData;
 import org.example.hustler.data.RoomData;
-import org.example.hustler.entity.Npc;
+import org.example.hustler.entity.npc.NPC;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.Enemy;
@@ -35,9 +35,9 @@ import java.util.Map;
  */
 public class Room implements Updatable, Renderable {
 
-    public static final double DEFAULT_ROOM_WIDTH = 1920.0;
-    public static final double DEFAULT_ROOM_HEIGHT = 1080.0;
-    public static final double DEFAULT_GROUND_Y = 920.0;
+    public static final double DEFAULT_ROOM_WIDTH = 1280.0;
+    public static final double DEFAULT_ROOM_HEIGHT = 720.0;
+    public static final double DEFAULT_GROUND_Y = 620.0;
     public static final double DEFAULT_MELEE_STUN_DURATION = 0.42;
     public static final double DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN = 1.25;
 
@@ -56,11 +56,11 @@ public class Room implements Updatable, Renderable {
     private final int academicYear;
     private final double width;
     private final double height;
-    private final double groundY = DEFAULT_GROUND_Y;
+    private final double groundY;
 
     private Player player;
     private final List<Enemy> enemies = new ArrayList<>();
-    private final List<Npc> npcs = new ArrayList<>();
+    private final List<NPC> npcs = new ArrayList<>();
     private final List<Platform> platforms = new ArrayList<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<InfiniteLoopZone> loopZones = new ArrayList<>();
@@ -81,6 +81,7 @@ public class Room implements Updatable, Renderable {
         this.academicYear = Math.max(1, academicYear);
         this.width = width > 0 ? width : DEFAULT_ROOM_WIDTH;
         this.height = height > 0 ? height : DEFAULT_ROOM_HEIGHT;
+        this.groundY = (this.height >= 900.0) ? (this.height - 160.0) : (this.height - 100.0);
     }
 
     /**
@@ -147,8 +148,8 @@ public class Room implements Updatable, Renderable {
         return room;
     }
 
-    private static Npc createNpcFromData(NpcData npcData, double groundY) {
-        Npc npc = new Npc(
+    private static NPC createNpcFromData(NpcData npcData, double groundY) {
+        NPC npc = new NPC(
                 npcData.getId() != null ? npcData.getId() : "npc",
                 npcData.getName(),
                 npcData.getTitle() != null ? npcData.getTitle() : "Giảng viên",
@@ -235,11 +236,12 @@ public class Room implements Updatable, Renderable {
             enemy.setTarget(player);
         }
         enemy.setRoomWidth(this.width);
-        if (enemy instanceof PlatformEnemy platformEnemy) {
-            platformEnemy.setKnownPlatforms(this.platforms);
-        }
         if (!(enemy instanceof FGradeEnemy) && enemy.getY() + enemy.getHeight() > groundY) {
             enemy.setY(groundY - enemy.getHeight());
+        }
+        if (enemy instanceof PlatformEnemy platformEnemy) {
+            platformEnemy.setKnownPlatforms(this.platforms);
+            platformEnemy.setGroundY(this.groundY);
         }
         enemies.add(enemy);
         List<Enemy> initialMinions = enemy.consumeSpawnedMinions();
@@ -249,7 +251,7 @@ public class Room implements Updatable, Renderable {
         hazards.addAll(enemy.consumeSpawnedHazards());
     }
 
-    public void addNpc(Npc npc) {
+    public void addNpc(NPC npc) {
         if (npc != null) {
             npcs.add(npc);
         }
@@ -287,7 +289,7 @@ public class Room implements Updatable, Renderable {
             player.clampToRoom(width, height, 6.0);
         }
 
-        for (Npc npc : npcs) {
+        for (NPC npc : npcs) {
             npc.update(deltaTime);
         }
 
@@ -358,7 +360,7 @@ public class Room implements Updatable, Renderable {
                         player.applyStun(p.getStunDuration());
                     }
                     if (p.getSlowDuration() > 0) {
-                        player.applySlow(p.getSlowFactor(), p.getSlowDuration());
+                        player.applySlow(p.getSlowDuration(), p.getSlowFactor());
                     }
                     p.setActive(false);
                     projIterator.remove();
@@ -370,7 +372,7 @@ public class Room implements Updatable, Renderable {
                         enemy.takeDamage(p.getDamage());
                         if (!enemy.isDead()) {
                             if (p.getSlowDuration() > 0) {
-                                enemy.applySlow(p.getSlowFactor(), p.getSlowDuration());
+                                enemy.applySlow(p.getSlowDuration(), p.getSlowFactor());
                             }
                             if (p.getStunDuration() > 0) {
                                 enemy.tryApplyHitStun(p.getStunDuration(), DEFAULT_BOSS_STUN_RESISTANCE_COOLDOWN);
@@ -441,7 +443,7 @@ public class Room implements Updatable, Renderable {
         for (CombatHazard hazard : hazards) {
             hazard.render(gc);
         }
-        for (Npc npc : npcs) {
+        for (NPC npc : npcs) {
             npc.render(gc);
         }
         if (player != null) {
@@ -534,7 +536,7 @@ public class Room implements Updatable, Renderable {
         return Collections.unmodifiableList(enemies);
     }
 
-    public List<Npc> getNpcs() {
+    public List<NPC> getNpcs() {
         return Collections.unmodifiableList(npcs);
     }
 

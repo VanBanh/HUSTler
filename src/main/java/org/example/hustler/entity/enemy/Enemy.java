@@ -5,7 +5,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.CombatHazard;
-import org.example.hustler.combat.Damageable;
+import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.core.GameSettings;
@@ -16,6 +16,7 @@ import org.example.hustler.entity.enemy.ai.EnemyAIStrategy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Lớp trừu tượng gốc cho toàn bộ Quái vật, Boss phụ và Boss môn học trong game.
@@ -23,11 +24,12 @@ import java.util.List;
  *   <li>Áp dụng Strategy Pattern thông qua {@link EnemyAIStrategy} để tách biệt hành vi AI khỏi trạng thái thực thể.</li>
  *   <li>Hỗ trợ điều chỉnh máu và sát thương động theo {@link GameSettings}.</li>
  *   <li>Hỗ trợ cơ chế nhận hiệu ứng khống chế: <b>Bị Choáng (Stun)</b> và <b>Làm Chậm (Slow)</b>.</li>
+ *   <li>Tuân thủ hợp đồng {@link Combatable} theo ARCHITECTURE.md v2.1 và hỗ trợ hook {@code onDeathListener} rơi vật phẩm.</li>
  * </ul>
  */
-public abstract class Enemy extends Entity implements Damageable {
+public abstract class Enemy extends Entity implements Combatable {
 
-    public static final double DEFAULT_ROOM_WIDTH = 1920.0;
+    public static final double DEFAULT_ROOM_WIDTH = 1280.0;
 
     private static final Color SLOW_AURA_FILL = Color.rgb(0, 229, 255, 0.20);
     private static final Color SLOW_AURA_STROKE = Color.web("#00E5FF");
@@ -68,6 +70,8 @@ public abstract class Enemy extends Entity implements Damageable {
     protected final List<Enemy> spawnedMinions = new ArrayList<>();
     protected final List<InfiniteLoopZone> spawnedLoopZones = new ArrayList<>();
     protected final List<CombatHazard> spawnedHazards = new ArrayList<>();
+    private Consumer<Enemy> onDeathListener;
+    private boolean deathNotified = false;
 
     public Enemy(String name, double x, double y, double width, double height,
                  double maxHealth, double damage, double speed, EnemyAIStrategy strategy) {
@@ -96,6 +100,7 @@ public abstract class Enemy extends Entity implements Damageable {
     /**
      * Gây choáng (Stun) lên Quái / Boss trong {@code durationSeconds} giây.
      */
+    @Override
     public void applyStun(double durationSeconds) {
         if (durationSeconds <= 0 || isDead() || !active) {
             return;
@@ -118,13 +123,15 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     /**
-     * Gây hiệu ứng làm chậm (Slow) tốc độ di chuyển của Quái / Boss theo hệ số {@code factor} (0.1 -> 1.0).
+     * Gây hiệu ứng làm chậm (Slow) tốc độ di chuyển của Quái / Boss theo chuẩn {@link Combatable}:
+     * {@code durationSeconds} trước, {@code slowFactor} (0.1 -> 1.0) sau.
      */
-    public void applySlow(double factor, double durationSeconds) {
+    @Override
+    public void applySlow(double durationSeconds, double slowFactor) {
         if (durationSeconds <= 0 || isDead() || !active) {
             return;
         }
-        double clampedFactor = Math.clamp(factor, 0.1, 1.0);
+        double clampedFactor = Math.clamp(slowFactor, 0.1, 1.0);
         this.speedMultiplier = Math.min(this.speedMultiplier, clampedFactor);
         this.slowTimer = Math.max(this.slowTimer, durationSeconds);
     }
@@ -235,17 +242,42 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     @Override
+    public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
+        if (incomingDamage <= 0 || isDead() || isInvincible()) {
+            return 0.0;
+        }
+        double before = this.health;
+        this.health = Math.max(0.0, this.health - incomingDamage);
+        double actualDamage = before - this.health;
+        if (Math.abs(knockbackX) > 1.0) {
+            this.vx = knockbackX * 0.35;
+        }
+        if (this.health <= 0) {
+            setAlive(false);
+            notifyDeathOnce();
+        } else {
+            onDamaged(actualDamage);
+        }
+        return actualDamage;
+    }
+
     public void takeDamage(double amount) {
-        if (amount <= 0 || isDead()) {
+        takeDamage(amount, 0.0, 0.0);
+    }
+
+    private void notifyDeathOnce() {
+        if (deathNotified) {
             return;
         }
-        this.health = Math.max(0.0, this.health - amount);
-        if (this.health <= 0) {
-            this.active = false;
-            onDeath();
-        } else {
-            onDamaged(amount);
+        deathNotified = true;
+        onDeath();
+        if (onDeathListener != null) {
+            onDeathListener.accept(this);
         }
+    }
+
+    public void setOnDeathListener(Consumer<Enemy> onDeathListener) {
+        this.onDeathListener = onDeathListener;
     }
 
     protected void onDamaged(double amount) {
@@ -255,6 +287,25 @@ public abstract class Enemy extends Entity implements Damageable {
     }
 
     @Override
+    public boolean isInvincible() {
+        return false;
+    }
+
+    @Override
+    public boolean isAlive() {
+        return !isDead() && super.isAlive();
+    }
+
+    @Override
+    public double getHp() {
+        return health;
+    }
+
+    @Override
+    public double getMaxHp() {
+        return maxHealth;
+    }
+
     public boolean isDead() {
         return health <= 0;
     }
@@ -425,7 +476,6 @@ public abstract class Enemy extends Entity implements Damageable {
         return baseDamage;
     }
 
-    @Override
     public double getHealth() {
         return health;
     }
@@ -433,11 +483,10 @@ public abstract class Enemy extends Entity implements Damageable {
     public void setHealth(double health) {
         this.health = Math.clamp(health, 0.0, Math.max(0.0, maxHealth));
         if (this.health <= 0) {
-            this.active = false;
+            setAlive(false);
         }
     }
 
-    @Override
     public double getMaxHealth() {
         return maxHealth;
     }
@@ -486,6 +535,7 @@ public abstract class Enemy extends Entity implements Damageable {
         }
     }
 
+    @Override
     public boolean isStunned() {
         return stunned && stunTimer > 0;
     }
@@ -494,6 +544,7 @@ public abstract class Enemy extends Entity implements Damageable {
         return stunTimer;
     }
 
+    @Override
     public boolean isSlowed() {
         return slowTimer > 0 && speedMultiplier < 1.0;
     }

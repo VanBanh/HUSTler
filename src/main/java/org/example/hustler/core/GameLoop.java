@@ -14,7 +14,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.Projectile;
 import org.example.hustler.data.RoomLoader;
-import org.example.hustler.entity.Npc;
+import org.example.hustler.entity.npc.NPC;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.EnemyFactory;
@@ -45,8 +45,8 @@ import java.util.Set;
  */
 public class GameLoop extends AnimationTimer {
 
-    public static final double VIEWPORT_WIDTH = 1920.0;
-    public static final double VIEWPORT_HEIGHT = 1080.0;
+    public static final double VIEWPORT_WIDTH = 1280.0;
+    public static final double VIEWPORT_HEIGHT = 720.0;
 
     public static final double PLAYER_MELEE_INTERVAL = 0.22;
     public static final double PLAYER_RANGED_INTERVAL = 0.24;
@@ -350,9 +350,9 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void interactWithNearestNpc(Room room) {
-        Npc nearest = null;
+        NPC nearest = null;
         double minDist = 220.0;
-        for (Npc npc : room.getNpcs()) {
+        for (NPC npc : room.getNpcs()) {
             double d = player.distanceTo(npc);
             if (d <= minDist) {
                 minDist = d;
@@ -481,7 +481,8 @@ public class GameLoop extends AnimationTimer {
         meleeCooldown = PLAYER_MELEE_INTERVAL;
 
         if (aimAtMouse) {
-            player.setFacingDirection(mouseX >= player.getCenterX() ? 1 : -1);
+            double worldMouseX = mouseX * (room.getWidth() / VIEWPORT_WIDTH);
+            player.setFacingDirection(worldMouseX >= player.getCenterX() ? 1 : -1);
         }
 
         Rectangle2D meleeHitbox = player.triggerAttackAnimation();
@@ -502,9 +503,11 @@ public class GameLoop extends AnimationTimer {
         double dirX;
         double dirY;
         if (aimAtMouse) {
-            player.setFacingDirection(mouseX >= player.getCenterX() ? 1 : -1);
-            double dx = mouseX - player.getCenterX();
-            double dy = mouseY - player.getCenterY();
+            double worldMouseX = mouseX * (room.getWidth() / VIEWPORT_WIDTH);
+            double worldMouseY = mouseY * (room.getHeight() / VIEWPORT_HEIGHT);
+            player.setFacingDirection(worldMouseX >= player.getCenterX() ? 1 : -1);
+            double dx = worldMouseX - player.getCenterX();
+            double dy = worldMouseY - player.getCenterY();
             double len = Math.hypot(dx, dy);
             if (len > 1e-4) {
                 dirX = dx / len;
@@ -568,7 +571,22 @@ public class GameLoop extends AnimationTimer {
         gc.setFill(VIEWPORT_BG);
         gc.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
+        double scaleX = currentRoom.getWidth() > 0 ? VIEWPORT_WIDTH / currentRoom.getWidth() : 1.0;
+        double scaleY = currentRoom.getHeight() > 0 ? VIEWPORT_HEIGHT / currentRoom.getHeight() : 1.0;
+        gc.save();
+        gc.scale(scaleX, scaleY);
         currentRoom.render(gc);
+        for (NPC npc : currentRoom.getNpcs()) {
+            if (player.distanceTo(npc) <= 220.0) {
+                gc.setFill(NPC_PROMPT_BG);
+                gc.fillRoundRect(npc.getX() - 60, npc.getY() - 56, 360, 26, 6, 6);
+                gc.setFill(COLOR_MINT);
+                gc.setFont(FONT_HUD_SMALL);
+                gc.fillText(npc.getCurrentPrompt(currentRoom.isCleared()), npc.getX() - 48, npc.getY() - 38);
+            }
+        }
+        gc.restore();
+
         renderHud(currentRoom);
 
         if (settingsOpen) {
@@ -626,32 +644,23 @@ public class GameLoop extends AnimationTimer {
         gc.setFont(FONT_HUD_HP);
         gc.fillText(String.format("%.0f / %.0f HP", player.getHealth(), player.getMaxHealth()), 185, 104);
 
-        for (Npc npc : room.getNpcs()) {
-            if (player.distanceTo(npc) <= 220.0) {
-                gc.setFill(NPC_PROMPT_BG);
-                gc.fillRoundRect(npc.getX() - 60, npc.getY() - 56, 360, 26, 6, 6);
-                gc.setFill(COLOR_MINT);
-                gc.setFont(FONT_HUD_SMALL);
-                gc.fillText(npc.getCurrentPrompt(room.isCleared()), npc.getX() - 48, npc.getY() - 38);
-            }
-        }
-
+        double panelY = VIEWPORT_HEIGHT - 86.0;
         gc.setFill(BOTTOM_PANEL_BG);
-        gc.fillRoundRect(24, 940, VIEWPORT_WIDTH - 48, 110, 10, 10);
+        gc.fillRoundRect(16, panelY, VIEWPORT_WIDTH - 32, 76, 10, 10);
 
         gc.setFill(COLOR_GOLD);
-        gc.setFont(FONT_HUD_TITLE);
-        gc.fillText("💬 " + dialogueBanner, 44, 972);
+        gc.setFont(FONT_HUD_SUB);
+        gc.fillText("💬 " + dialogueBanner, 32, panelY + 22);
 
         gc.setFill(COLOR_LIGHT_TEXT);
-        gc.setFont(FONT_HUD_CONTROLS);
+        gc.setFont(FONT_HUD_SMALL);
         gc.fillText("ĐIỀU KHIỂN: [A/D] Chạy | [W/SPACE] Nhảy bục | [S] Tụt bục | [Chuột trái/J] CẬN CHIẾN (56 ST + Choáng) | [Chuột phải/K] TẦM XA (16 ST + Chậm) | [E] NPC | [P/TAB] ĐỘ KHÓ",
-                44, 1002);
+                32, panelY + 44);
 
         gc.setFill(COLOR_SUB_TEXT);
-        gc.setFont(FONT_HUD_TEST_HINT);
+        gc.setFont(FONT_HUD_SMALL);
         gc.fillText("TEST NHANH 4 BOSS: [1] +Điểm F | [2] +Trượt Môn | [3] Boss Đại Số | [4] Boss Giải Tích 1 | [5] Boss CTDL&GT | [6] Trùm Cuối Đồ Án | [R] Reset",
-                44, 1030);
+                32, panelY + 64);
 
         if (player.isDead()) {
             renderCenterBanner("BẠN ĐÃ HỌC LẠI! Nhấn phím [R] để bắt đầu lại hoặc [P] để giảm độ khó.", COLOR_RED_ALERT);
@@ -752,14 +761,16 @@ public class GameLoop extends AnimationTimer {
     }
 
     private void renderCenterBanner(String message, Color color) {
+        double bannerW = Math.min(960.0, VIEWPORT_WIDTH - 120.0);
+        double bannerX = (VIEWPORT_WIDTH - bannerW) * 0.5;
         gc.setFill(CENTER_BANNER_BG);
-        gc.fillRoundRect(360, 130, 1200, 50, 10, 10);
+        gc.fillRoundRect(bannerX, 130, bannerW, 46, 10, 10);
         gc.setStroke(color);
         gc.setLineWidth(2.0);
-        gc.strokeRoundRect(360, 130, 1200, 50, 10, 10);
+        gc.strokeRoundRect(bannerX, 130, bannerW, 46, 10, 10);
 
         gc.setFill(color);
-        gc.setFont(FONT_CENTER_BANNER);
-        gc.fillText(message, 390, 161);
+        gc.setFont(FONT_HUD_TITLE);
+        gc.fillText(message, bannerX + 24, 159);
     }
 }

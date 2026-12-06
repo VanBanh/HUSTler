@@ -6,7 +6,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import org.example.hustler.combat.Damageable;
+import org.example.hustler.combat.Combatable;
 import org.example.hustler.world.Platform;
 
 import java.util.List;
@@ -20,11 +20,11 @@ import java.util.List;
  *   <li>Hỗ trợ hiệu ứng bị choáng nhẹ (Stun), làm chậm (Slow) và bị đẩy lùi (Knockback) không phá vỡ va chạm bản đồ.</li>
  * </ul>
  */
-public class Player extends Entity implements Damageable {
+public class Player extends Entity implements Combatable {
 
     public static final double GRAVITY = 1450.0;
     public static final double JUMP_VELOCITY = -720.0;
-    public static final double DEFAULT_GROUND_Y = 920.0;
+    public static final double DEFAULT_GROUND_Y = 620.0;
     private static final double ATTACK_ANIM_DURATION = 0.24;
 
     private static final Color STUN_RING_COLOR = Color.web("#FFD740");
@@ -248,8 +248,9 @@ public class Player extends Entity implements Damageable {
         y = Math.clamp(y, margin, maxY);
     }
 
-    public void applySlow(double factor, double durationSeconds) {
-        double clamped = Math.clamp(factor, 0.0, 1.0);
+    @Override
+    public void applySlow(double durationSeconds, double slowFactor) {
+        double clamped = Math.clamp(slowFactor, 0.0, 1.0);
         if (durationSeconds > 0) {
             this.speedMultiplier = Math.min(this.speedMultiplier, clamped);
             this.slowTimer = Math.max(this.slowTimer, durationSeconds);
@@ -266,6 +267,7 @@ public class Player extends Entity implements Damageable {
     /**
      * Gây choáng nhẹ (Light Stun / Hit-stun) cho người chơi khi bị Boss đánh trúng.
      */
+    @Override
     public void applyStun(double durationSeconds) {
         if (durationSeconds > 0 && !isDead()) {
             this.stunned = true;
@@ -296,32 +298,58 @@ public class Player extends Entity implements Damageable {
     }
 
     @Override
-    public void takeDamage(double amount) {
-        if (amount <= 0 || isDead() || invulnerableTimer > 0) {
-            return;
+    public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
+        if (incomingDamage <= 0 || isDead() || invulnerableTimer > 0) {
+            return 0.0;
         }
-        this.health = Math.max(0.0, this.health - amount);
+        double before = this.health;
+        this.health = Math.max(0.0, this.health - incomingDamage);
+        if (Math.abs(knockbackX) > 1.0 || knockbackY < 0.0) {
+            applyKnockback(knockbackX, knockbackY, 0.25);
+        }
         if (this.health <= 0) {
-            this.active = false;
+            setAlive(false);
         }
+        return before - this.health;
+    }
+
+    public void takeDamage(double amount) {
+        takeDamage(amount, 0.0, 0.0);
     }
 
     @Override
+    public boolean isInvincible() {
+        return invulnerableTimer > 0;
+    }
+
+    @Override
+    public boolean isAlive() {
+        return !isDead() && super.isAlive();
+    }
+
+    @Override
+    public double getHp() {
+        return health;
+    }
+
+    @Override
+    public double getMaxHp() {
+        return maxHealth;
+    }
+
     public boolean isDead() {
         return health <= 0;
     }
 
-    @Override
     public double getHealth() {
         return health;
     }
 
     public void setHealth(double health) {
         this.health = Math.clamp(health, 0.0, Math.max(0.0, maxHealth));
-        this.active = this.health > 0;
+        setAlive(this.health > 0);
     }
 
-    @Override
     public double getMaxHealth() {
         return maxHealth;
     }
@@ -342,6 +370,7 @@ public class Player extends Entity implements Damageable {
         return rooted && rootTimer > 0;
     }
 
+    @Override
     public boolean isStunned() {
         return stunned && stunTimer > 0;
     }
@@ -350,6 +379,7 @@ public class Player extends Entity implements Damageable {
         return stunTimer;
     }
 
+    @Override
     public boolean isSlowed() {
         return slowTimer > 0 && speedMultiplier < 1.0;
     }

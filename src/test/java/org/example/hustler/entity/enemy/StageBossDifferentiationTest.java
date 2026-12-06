@@ -384,11 +384,11 @@ class StageBossDifferentiationTest {
                 "Thời gian cảnh báo (telegraph) phải giảm dần ở HARD và ngắn nhất ở NIGHTMARE");
 
         // 2. Ở 2 mức khó cao nhất: Boss chính hoán đổi vị trí với Boss phụ ngay khi bị người chơi đánh dồn!
-        AlgebraBoss boss = new AlgebraBoss(1350.0, 808.0);
+        AlgebraBoss boss = new AlgebraBoss(980.0, 508.0);
         boss.enableSpawnProtectionShield();
         MidtermSubBoss subBoss = boss.getMidtermSubBoss();
         assertNotNull(subBoss);
-        subBoss.setX(420.0);
+        subBoss.setX(320.0);
 
         double bossInitialCenter = boss.getCenterX();
         double subInitialCenter = subBoss.getCenterX();

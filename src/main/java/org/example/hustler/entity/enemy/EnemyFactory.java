@@ -40,6 +40,7 @@ public final class EnemyFactory {
         // 1. Quái "Điểm F" (FGradeEnemy - ZigZagDiveStrategy)
         registerAliases(FGradeEnemy::new,
                 "DIEM_F",
+                "DIEMF",
                 "F_GRADE",
                 "F_GRADE_ENEMY",
                 "FGRADE",
@@ -50,6 +51,7 @@ public final class EnemyFactory {
         // 2. Quái "Trượt Môn" (FailedCourseEnemy - SplitBehaviorStrategy)
         registerAliases(FailedCourseEnemy::new,
                 "TRUOT_MON",
+                "TRUOTMON",
                 "FAILED_COURSE",
                 "FAILED_COURSE_ENEMY",
                 "FAILEDCOURSE",
@@ -140,9 +142,11 @@ public final class EnemyFactory {
         // 3. Boss Màn 1: Đại Số Tuyến Tính (MI1141)
         registerAliases(AlgebraBoss::new,
                 "BOSS_DAI_SO",
+                "BOSSDAISO",
                 "DAI_SO",
                 "ALGEBRA",
                 "ALGEBRA_BOSS",
+                "ALGEBRABOSS",
                 "BOSS_ALGEBRA",
                 "MI1141"
         );
@@ -151,11 +155,13 @@ public final class EnemyFactory {
         registerAliases(CalculusBoss::new,
                 "BOSS_GIAI_TICH_1",
                 "BOSS_GIAI_TICH",
+                "BOSSGIAITICH",
                 "GIAI_TICH_1",
                 "GIAI_TICH",
                 "CALCULUS_1",
                 "CALCULUS",
                 "CALCULUS_BOSS",
+                "CALCULUSBOSS",
                 "BOSS_CALCULUS",
                 "MI1111"
         );
@@ -165,6 +171,9 @@ public final class EnemyFactory {
                 "BOSS_DSA",
                 "DSA_BOSS",
                 "DSABOSS",
+                "BOSSCTDLGT",
+                "BOSS_CTDLGT",
+                "BOSS_CTDL_GT",
                 "CAU_TRUC_DU_LIEU",
                 "CAU_TRUC_DU_LIEU_VA_GIAI_THUAT",
                 "CAU_TRUC_DU_LIEU_&_GIAI_THUAT",
@@ -188,9 +197,11 @@ public final class EnemyFactory {
         // 6. Boss Màn 4 (Trùm Cuối): Hội Đồng Đồ Án Tốt Nghiệp (ThesisBoss - IT4995)
         registerAliases(ThesisBoss::new,
                 "BOSS_DO_AN",
+                "BOSSDOAN",
                 "DO_AN_TOT_NGHIEP",
                 "BOSS_THESIS",
                 "THESIS_BOSS",
+                "THESISBOSS",
                 "GRADUATION_BOSS",
                 "IT4995"
         );

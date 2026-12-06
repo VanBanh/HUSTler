@@ -32,5 +32,6 @@ public class CalculusBoss extends CourseBoss {
                 new AsymptotePullSupportBehavior(),
                 new IntegralRainThresholdAction(),
                 GuardSquadProfile.calculusFlyingDive());
+        loadSpriteFromResource("/images/enemies/boss_calculus_walk.png");
     }
 }

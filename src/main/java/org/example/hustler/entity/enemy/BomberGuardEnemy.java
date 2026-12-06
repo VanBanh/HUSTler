@@ -114,13 +114,12 @@ public class BomberGuardEnemy extends PlatformEnemy {
 
     private void detonate(Player player) {
         this.exploded = true;
-        if (player != null && !player.isDead() && distanceTo(player) <= EXPLOSION_RADIUS) {
-            player.takeDamage(getDamage());
+        if (player != null && player.isAlive() && distanceTo(player) <= EXPLOSION_RADIUS) {
             double pushDir = (player.getCenterX() >= getCenterX()) ? 1.0 : -1.0;
-            player.applyKnockback(pushDir * 320.0, -180.0, 0.25);
+            player.takeDamage(getDamage(), pushDir * 320.0, -180.0);
         }
         this.health = 0.0;
-        this.active = false;
+        setAlive(false);
     }
 
     public boolean isFusePrimed() {

@@ -51,14 +51,14 @@ public class CalculusDiveGuardEnemy extends Enemy {
     private final double groundReferenceY;
 
     public CalculusDiveGuardEnemy(double x, double y) {
-        this(x, y, 920.0);
+        this(x, y, PlatformEnemy.DEFAULT_GROUND_Y);
     }
 
     public CalculusDiveGuardEnemy(double x, double y, double groundY) {
         super("Lính Bay Đạo Hàm", x, Math.min(y, groundY - 260.0), DEFAULT_WIDTH, DEFAULT_HEIGHT,
                 DEFAULT_MAX_HEALTH, DEFAULT_DAMAGE, DEFAULT_SPEED, null);
-        this.groundReferenceY = groundY > 0 ? groundY : 920.0;
-        this.hoverAltitudeY = Math.clamp(this.y, 170.0, this.groundReferenceY - 310.0);
+        this.groundReferenceY = groundY > 0 ? groundY : PlatformEnemy.DEFAULT_GROUND_Y;
+        this.hoverAltitudeY = Math.clamp(this.y, 170.0, Math.max(170.0, this.groundReferenceY - 310.0));
         this.y = this.hoverAltitudeY;
     }
 

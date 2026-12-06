@@ -74,7 +74,8 @@ public class IntegralRainThresholdAction implements PhaseThresholdAction {
             double targetY = highest.getY() - boss.getHeight();
             boss.teleportToPosition(targetX, targetY, true);
         } else {
-            boss.teleportToPosition((boss.getRoomWidth() - boss.getWidth()) * 0.5, 560.0 - boss.getHeight(), true);
+            double fallbackPerchY = Math.max(140.0, boss.getLastGroundY() - 320.0);
+            boss.teleportToPosition((boss.getRoomWidth() - boss.getWidth()) * 0.5, fallbackPerchY - boss.getHeight(), true);
         }
 
         IntegralRainHazard rain = new IntegralRainHazard(

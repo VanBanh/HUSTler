@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * Đồ thị Thế giới Game (World Graph) của Đại Học Bách Khoa Hà Nội (HUST).
  * <ul>
- *   <li>Mỗi đỉnh (Node) là một căn phòng cố định ({@link Room}) kích thước {@code 1920 x 1080}.</li>
+ *   <li>Mỗi đỉnh (Node) là một căn phòng cố định ({@link Room}) kích thước mặc định {@code 1280 x 720}.</li>
  *   <li>Mỗi cạnh có hướng (Directed Edge) là một cổng ranh giới ({@link EdgeDirection}) nối sang phòng kế tiếp.</li>
  *   <li>Khi tọa độ nhân vật chạm vào rìa (Trigger Zone), hệ thống thực hiện Screen-to-Screen Transition:
  *       chuyển sang phòng đích và dịch chuyển tức thời vị trí nhân vật sang mép đối diện của map mới.</li>

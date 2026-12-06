@@ -32,6 +32,6 @@ public class DsaBoss extends CourseBoss {
                 new InfiniteLoopRewindSupportBehavior(),
                 new PointerHealLinkThresholdAction(),
                 GuardSquadProfile.dsaSuicideBomber());
-        loadSpriteFromResource("/images/enemies/dsa_boss.png");
+        loadSpriteFromResource("/images/enemies/boss_dsa_walk.png");
     }
 }

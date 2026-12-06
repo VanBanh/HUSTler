@@ -95,13 +95,15 @@ public class PeriodicDeadlineShieldRule implements InvulnerabilityRule {
                 totalBugsSpawned++;
             }
         } else {
-            // Dự phòng nếu phòng không khai báo Platform: đặt 3 Bug ở độ cao bục tiêu chuẩn
-            double[] fallbackXs = {400.0, 920.0, 1420.0};
-            double[] fallbackYs = {730.0, 570.0, 730.0};
+            // Dự phòng nếu phòng không khai báo Platform: đặt 3 Bug tỷ lệ theo kích thước phòng & mặt sàn hiện tại
+            double rw = boss.getRoomWidth();
+            double gy = boss.getLastGroundY();
+            double[] fallbackXs = {rw * 0.22, rw * 0.50, rw * 0.78};
+            double[] fallbackYs = {gy - 140.0, gy - 260.0, gy - 140.0};
             for (int i = 0; i < fallbackXs.length; i++) {
                 BugTargetEnemy bug = new BugTargetEnemy(
                         fallbackXs[i], fallbackYs[i] - BugTargetEnemy.DEFAULT_HEIGHT - 2.0, boss);
-                bug.setRoomWidth(boss.getRoomWidth());
+                bug.setRoomWidth(rw);
                 bug.setTarget(boss.getTarget());
                 activeBugs.add(bug);
                 boss.spawnMinion(bug);

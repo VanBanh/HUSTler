@@ -434,11 +434,11 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     @Override
-    public void applySlow(double factor, double durationSeconds) {
+    public void applySlow(double durationSeconds, double slowFactor) {
         if (isInvulnerableUntilMinionsSpawned()) {
             return;
         }
-        super.applySlow(factor, durationSeconds);
+        super.applySlow(durationSeconds, slowFactor);
     }
 
     @Override
@@ -505,9 +505,14 @@ public class CourseBoss extends PlatformEnemy {
     }
 
     @Override
-    public void takeDamage(double amount) {
-        if (amount <= 0 || isDead()) {
-            return;
+    public boolean isInvincible() {
+        return isInvulnerableUntilMinionsSpawned();
+    }
+
+    @Override
+    public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
+        if (incomingDamage <= 0 || isDead()) {
+            return 0.0;
         }
         // Ghi nhận áp lực bị đánh dồn (kể cả khi đang bật khiên) để kích hoạt Hoán Đổi Vị Trí với Boss phụ ở độ khó cao
         if (GameSettings.isHighDifficulty()) {
@@ -519,13 +524,18 @@ public class CourseBoss extends PlatformEnemy {
         }
 
         if (isInvulnerableUntilMinionsSpawned()) {
-            return;
+            return 0.0;
         }
 
         double effectiveAmount = (phaseThresholdAction != null)
-                ? phaseThresholdAction.modifyIncomingDamage(this, amount)
-                : amount;
-        super.takeDamage(effectiveAmount);
+                ? phaseThresholdAction.modifyIncomingDamage(this, incomingDamage)
+                : incomingDamage;
+        return super.takeDamage(effectiveAmount, knockbackX, knockbackY);
+    }
+
+    @Override
+    public void takeDamage(double amount) {
+        takeDamage(amount, 0.0, 0.0);
     }
 
     @Override

@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * DTO ánh xạ cấu trúc JSON của một căn phòng / bản đồ (Node trong Graph Map của ĐH Bách Khoa Hà Nội).
- * Độ phân giải mặc định: 1920 x 1080.
+ * Độ phân giải mặc định: 1280 x 720.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RoomData {
@@ -22,8 +22,8 @@ public class RoomData {
     private String name;
 
     private int academicYear = 1;
-    private double width = 1920.0;
-    private double height = 1080.0;
+    private double width = 1280.0;
+    private double height = 720.0;
 
     @JsonAlias({"spawns", "enemySpawns", "monsters"})
     private List<EnemySpawnData> enemies = new ArrayList<>();

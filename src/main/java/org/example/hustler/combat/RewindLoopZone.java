@@ -50,7 +50,7 @@ public class RewindLoopZone extends InfiniteLoopZone {
 
     @Override
     public boolean applyEffectIfInside(Player player, double deltaTime) {
-        if (!isActive() || player == null || player.isDead()) {
+        if (!isAlive() || player == null || !player.isAlive()) {
             resetTracking();
             return false;
         }
@@ -69,10 +69,10 @@ public class RewindLoopZone extends InfiniteLoopZone {
             savedPlayerY = player.getY();
         }
 
-        player.applySlow(0.78, 0.25);
+        player.applySlow(0.25, 0.78);
         if (deltaTime > 0) {
             if (tickDamage > 0) {
-                player.takeDamage(tickDamage * deltaTime);
+                player.takeDamage(tickDamage * deltaTime, 0.0, 0.0);
             }
             stayTimer += deltaTime;
             if (stayTimer >= REWIND_THRESHOLD_SECONDS) {
