@@ -90,6 +90,7 @@ class AudioAndAssetsTest {
     void testBundledAudioResourcesExist() {
         SoundManager sm = SoundManager.getInstance();
         assertTrue(sm.hasBgmResource("bgm_menu"), "Phải có /audio/bgm/bgm_menu.mp3");
+        assertTrue(sm.hasBgmResource("bgm_boss"), "Phải có /audio/bgm/bgm_boss.mp3");
         assertTrue(sm.hasSfxResource("sfx_punch_normal"), "Phải có /audio/sfx/sfx_punch_normal.mp3");
         assertTrue(sm.hasSfxResource("sfx_punch_hard"), "Phải có /audio/sfx/sfx_punch_hard.mp3");
         assertTrue(sm.hasSfxResource("sfx_kick"), "Phải có /audio/sfx/sfx_kick.mp3");

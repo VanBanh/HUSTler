@@ -122,7 +122,7 @@ public class AudioAssetsShowcaseApp extends Application {
                 "sfx_energyblast", "sfx_collectable", "sfx_pick_up",
                 "sfx_explosion", "sfx_laserbeam", "sfx_rewind", "sfx_shieldbreak"
         );
-        sound.playBgm("bgm_menu");
+        sound.playBgm("bgm_boss");
 
         scene.setOnKeyPressed(e -> {
             KeyCode code = e.getCode();
