@@ -33,5 +33,10 @@ public class CalculusBoss extends CourseBoss {
                 new IntegralRainThresholdAction(),
                 GuardSquadProfile.calculusFlyingDive());
         loadSpriteFromResource("/images/enemies/boss_calculus_walk.png");
+        configureStoryBarks(
+                "23:59 sắp điểm rồi. Cậu vẫn đang đứng tính toán à?",
+                "Bạn cậu đi thực tập hết rồi đấy — cậu vẫn đứng yên sao?",
+                "Áp lực thời gian sẽ nghiền nát những kẻ chậm chân!"
+        );
     }
 }

@@ -36,6 +36,12 @@ public class ThesisBoss extends CourseBoss {
                 new DeadlineHybridSupportBehavior(),
                 new SprintDashThresholdAction(),
                 GuardSquadProfile.thesisSlowAndHealer());
+        loadSpriteFromResource("/images/enemies/boss_thesis_walk.png");
+        configureStoryBarks(
+                "Năm năm trước, cậu đã hứa điều gì trước Cổng Parabol?",
+                "Khiên Deadline bật lên rồi — hãy chứng minh bản lĩnh kỹ sư!",
+                "Pha nước rút cuối cùng! Cậu có dám đi hết con đường này không?"
+        );
     }
 
     @Override

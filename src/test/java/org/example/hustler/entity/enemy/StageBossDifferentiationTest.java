@@ -430,4 +430,63 @@ class StageBossDifferentiationTest {
         assertEquals(platformPlayer.getMaxHealth(), platformPlayer.getHealth(), 1e-6,
                 "Tụt khỏi bục bằng phím [S] trong nhịp cảnh báo phải né hoàn toàn đòn quét ở tầng trên");
     }
+
+    @Test
+    @DisplayName("Cốt truyện The Last Semester: DoubtBoss (1-vs-1 tăng tốc theo máu mất + thoại kinh điển) và PerfectionistBoss (bản sao + tự sửa chữa + laser)")
+    void testLastSemesterDoubtBossPerfectionistBossAndStoryBarks() {
+        GameSettings.setDifficulty(GameSettings.Difficulty.HARD);
+
+        // 1. EnemyFactory nhận đầy đủ các alias JSON của nhánh cốt truyện mới
+        DoubtBoss doubt = assertInstanceOf(DoubtBoss.class, EnemyFactory.createEnemy("DoubtBoss", 780.0, 508.0));
+        assertInstanceOf(DoubtBoss.class, EnemyFactory.createEnemy("THE_DOUBT", 780.0, 508.0));
+        PerfectionistBoss perf = assertInstanceOf(PerfectionistBoss.class, EnemyFactory.createEnemy("PerfectionistBoss", 820.0, 508.0));
+        assertInstanceOf(PerfectionistBoss.class, EnemyFactory.createEnemy("KE_CAU_TOAN", 820.0, 508.0));
+
+        // 2. Kiểm thử DoubtBoss: đấu 1-vs-1 (không khiên, không gọi lính), tăng tốc khi tụt máu & bật thoại đặc trưng
+        Player player = new Player(300.0, 552.0);
+        doubt.enableSpawnProtectionShield();
+        assertFalse(doubt.isInvulnerableUntilMinionsSpawned(), "DoubtBoss đấu tay đôi trực diện, không bật khiên đầu trận");
+        assertTrue(doubt.isGuardSummoningHalted(), "DoubtBoss không triệu hồi lính gác tạp nham");
+
+        double fullHpSpeed = doubt.getSpeed();
+        doubt.update(0.1, player);
+        assertTrue(doubt.isBarkActive(), "DoubtBoss phải bật câu thoại mở đầu khi giáp mặt Minh Khôi");
+        assertTrue(doubt.consumeSpawnedMinions().isEmpty(), "DoubtBoss tuyệt đối không gọi lính gác");
+
+        // Tụt xuống <= 60% HP -> bật câu thoại kinh điển & tốc độ tăng rõ rệt
+        doubt.takeDamage(doubt.getMaxHealth() * 0.45);
+        assertTrue(doubt.getSpeed() > fullHpSpeed * 1.10, "Càng ít máu, DoubtBoss phải càng nhanh và hung hãn");
+        assertNotNull(doubt.getActiveBarkText());
+        assertTrue(doubt.getActiveBarkText().contains("tốt nghiệp"),
+                "Khi tụt xuống <= 60% HP, DoubtBoss phải nói câu thoại đặc trưng về việc tốt nghiệp");
+
+        assertInstanceOf(RewindLoopZone.class, doubt.castSupportCrowdControl(player));
+        assertInstanceOf(SprintDashThresholdAction.class, doubt.getPhaseThresholdAction());
+
+        // Chờ hết thời lượng bark -> tự ẩn sạch
+        doubt.update(CourseBoss.DEFAULT_BARK_DURATION + 0.5, player);
+        assertFalse(doubt.isBarkActive());
+
+        // 3. Kiểm thử PerfectionistBoss: Bản sao đệ quy + Laser quét + Con trỏ hồi máu + Tự sửa chữa định kỳ
+        assertInstanceOf(RecursiveCloneSubBossRule.class, perf.getInvulnerabilityRule());
+        assertInstanceOf(PointerHealLinkThresholdAction.class, perf.getPhaseThresholdAction());
+
+        perf.castSupportCrowdControl(player);
+        List<CombatHazard> perfHazards = perf.consumeSpawnedHazards();
+        assertEquals(1, perfHazards.size());
+        assertInstanceOf(LaserSweepHazard.class, perfHazards.getFirst(), "PerfectionistBoss phải tung tia Laser quét chính xác");
+
+        // Khi mất máu và không bị choáng -> sau 12s tự kích hoạt nhịp sửa chữa (+2.5% HP)
+        perf.takeDamage(200.0);
+        double hpBeforeRepair = perf.getHealth();
+        perf.update(PerfectionistBoss.SELF_REPAIR_INTERVAL_SECONDS + 0.1, player);
+        assertEquals(1, perf.getSelfRepairPulseCount(), "PerfectionistBoss phải tự kích hoạt nhịp sửa chữa sau 12 giây");
+        assertTrue(perf.getHealth() > hpBeforeRepair, "Nhịp tự sửa chữa phải hồi lại một phần HP cho PerfectionistBoss");
+
+        // Toàn bộ đội hộ vệ của PerfectionistBoss cũng tuân thủ 0% bắn đạn
+        for (Enemy g : perf.consumeSpawnedMinions()) {
+            g.update(0.2, player);
+            assertTrue(g.consumeSpawnedProjectiles().isEmpty());
+        }
+    }
 }

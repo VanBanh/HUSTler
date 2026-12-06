@@ -33,5 +33,10 @@ public class DsaBoss extends CourseBoss {
                 new PointerHealLinkThresholdAction(),
                 GuardSquadProfile.dsaSuicideBomber());
         loadSpriteFromResource("/images/enemies/boss_dsa_walk.png");
+        configureStoryBarks(
+                "Càng vùng vẫy, nỗi lo lại càng đệ quy nhân đôi!",
+                "Vòng lặp thất bại sẽ luôn kéo cậu về vạch xuất phát!",
+                "while (true) — cậu không thoát khỏi vòng lặp này được đâu!"
+        );
     }
 }

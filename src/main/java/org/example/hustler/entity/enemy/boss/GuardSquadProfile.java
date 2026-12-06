@@ -58,4 +58,11 @@ public interface GuardSquadProfile {
             return new SlowAuraGuardEnemy(spawnX, groundY - SlowAuraGuardEnemy.DEFAULT_HEIGHT, summoner, postOffsetX, groundY);
         };
     }
+
+    /**
+     * Chế độ đấu tay đôi 1-vs-1 (dùng cho {@code DoubtBoss} — Bản Ngã Hoài Nghi): không triệu hồi Lính Gác.
+     */
+    static GuardSquadProfile none() {
+        return (summoner, indexInWave, spawnX, groundY, postOffsetX) -> null;
+    }
 }

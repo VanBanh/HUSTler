@@ -228,6 +228,8 @@ public class GameLoop extends AnimationTimer {
             case '4' -> KeyCode.DIGIT4;
             case '5' -> KeyCode.DIGIT5;
             case '6' -> KeyCode.DIGIT6;
+            case '7' -> KeyCode.DIGIT7;
+            case '8' -> KeyCode.DIGIT8;
             default -> code;
         };
     }
@@ -278,6 +280,10 @@ public class GameLoop extends AnimationTimer {
             room.addEnemy(EnemyFactory.createEnemy("BOSS_DSA", 1320, room.getGroundY() - 112));
         } else if (code == KeyCode.DIGIT6 || code == KeyCode.NUMPAD6) {
             room.addEnemy(EnemyFactory.createEnemy("BOSS_DO_AN", 1320, room.getGroundY() - 112));
+        } else if (code == KeyCode.DIGIT7 || code == KeyCode.NUMPAD7) {
+            room.addEnemy(EnemyFactory.createEnemy("DoubtBoss", 1100, room.getGroundY() - 112));
+        } else if (code == KeyCode.DIGIT8 || code == KeyCode.NUMPAD8) {
+            room.addEnemy(EnemyFactory.createEnemy("PerfectionistBoss", 1100, room.getGroundY() - 112));
         }
     }
 
@@ -659,7 +665,7 @@ public class GameLoop extends AnimationTimer {
 
         gc.setFill(COLOR_SUB_TEXT);
         gc.setFont(FONT_HUD_SMALL);
-        gc.fillText("TEST NHANH 4 BOSS: [1] +Điểm F | [2] +Trượt Môn | [3] Boss Đại Số | [4] Boss Giải Tích 1 | [5] Boss CTDL&GT | [6] Trùm Cuối Đồ Án | [R] Reset",
+        gc.fillText("TEST NHANH 6 BOSS: [1] Điểm F | [2] Trượt Môn | [3] Đại Số | [4] Giải Tích | [5] CTDL&GT | [6] Đồ Án | [7] The Doubt | [8] Perfectionist | [R] Reset",
                 32, panelY + 64);
 
         if (player.isDead()) {

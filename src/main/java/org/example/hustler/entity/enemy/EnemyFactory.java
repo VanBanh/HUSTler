@@ -203,7 +203,28 @@ public final class EnemyFactory {
                 "THESIS_BOSS",
                 "THESISBOSS",
                 "GRADUATION_BOSS",
+                "THE_GRADUATION",
                 "IT4995"
+        );
+
+        // 6b. Boss Chương III-B (Cốt truyện The Last Semester): Bản Ngã Hoài Nghi (DoubtBoss)
+        registerAliases(DoubtBoss::new,
+                "DOUBT_BOSS",
+                "DOUBTBOSS",
+                "THE_DOUBT",
+                "BOSS_DOUBT",
+                "BAN_NGA_HOAI_NGHI",
+                "BOSS_BAN_NGA"
+        );
+
+        // 6c. Boss Chương IV-B (Cốt truyện The Last Semester): Kẻ Cầu Toàn (PerfectionistBoss)
+        registerAliases(PerfectionistBoss::new,
+                "PERFECTIONIST_BOSS",
+                "PERFECTIONISTBOSS",
+                "THE_PERFECTIONIST",
+                "BOSS_PERFECTIONIST",
+                "KE_CAU_TOAN",
+                "BOSS_CAU_TOAN"
         );
 
         // 7. Quái thường trong các tòa giảng đường

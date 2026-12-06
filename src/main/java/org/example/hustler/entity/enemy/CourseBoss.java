@@ -97,6 +97,11 @@ public class CourseBoss extends PlatformEnemy {
     private static final Font HUD_TITLE_FONT = Font.font("SansSerif", FontWeight.BOLD, 14);
     private static final Font HUD_HP_FONT = Font.font("Monospaced", FontWeight.BOLD, 13);
     private static final Font SWAP_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 13);
+    private static final Font BARK_FONT = Font.font("SansSerif", FontWeight.BOLD, 12.5);
+    private static final Color BARK_BG_COLOR = Color.rgb(12, 16, 30, 0.92);
+    private static final Color BARK_BORDER_COLOR = Color.web("#FACC15");
+    private static final Color BARK_TEXT_COLOR = Color.web("#FEF9C3");
+    public static final double DEFAULT_BARK_DURATION = 3.8;
 
     private final int academicYear;
     private final String courseCode;
@@ -119,6 +124,16 @@ public class CourseBoss extends PlatformEnemy {
     private double swapCooldownTimer = 0.0;
     private double swapVisualTimer = 0.0;
     private int subBossSwapCount = 0;
+
+    // Hệ thống thoại ngắn trong trận (Boss Bark) phục vụ cốt truyện The Last Semester
+    private String openingBark;
+    private String midFightBark;
+    private String desperateBark;
+    private boolean openingBarkShown = false;
+    private boolean midFightBarkShown = false;
+    private boolean desperateBarkShown = false;
+    private String activeBarkText = null;
+    private double barkTimer = 0.0;
 
     public CourseBoss(String name, int academicYear, String courseCode, String badgeText,
                       String trapZoneLabel, double x, double y,
@@ -169,6 +184,58 @@ public class CourseBoss extends PlatformEnemy {
                 this.sprite = new Image(is);
             }
         } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Cấu hình 3 câu thoại ngắn trong trận (đầu trận, giữa trận <= 60% HP, tuyệt vọng <= 30% HP).
+     */
+    protected void configureStoryBarks(String openingBark, String midFightBark, String desperateBark) {
+        this.openingBark = openingBark;
+        this.midFightBark = midFightBark;
+        this.desperateBark = desperateBark;
+    }
+
+    /**
+     * Hiển thị ngay một câu thoại ngắn phía trên Boss mà không làm gián đoạn nhịp chiến đấu.
+     */
+    public void sayBark(String text, double durationSeconds) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        this.activeBarkText = text.trim();
+        this.barkTimer = Math.max(0.5, durationSeconds);
+    }
+
+    public String getActiveBarkText() {
+        return barkTimer > 0 ? activeBarkText : null;
+    }
+
+    public boolean isBarkActive() {
+        return barkTimer > 0 && activeBarkText != null;
+    }
+
+    protected void updateBarkTimers(double deltaTime, Player player) {
+        if (deltaTime > 0 && barkTimer > 0) {
+            barkTimer = Math.max(0.0, barkTimer - deltaTime);
+            if (barkTimer <= 0) {
+                activeBarkText = null;
+            }
+        }
+        if (player != null && !player.isDead() && !openingBarkShown && openingBark != null && !openingBark.isBlank()) {
+            openingBarkShown = true;
+            sayBark(openingBark, DEFAULT_BARK_DURATION);
+        }
+    }
+
+    protected void checkHealthTriggeredBarks() {
+        double ratio = getHealthPercentage();
+        if (!desperateBarkShown && ratio <= PHASE_3_THRESHOLD && desperateBark != null && !desperateBark.isBlank()) {
+            desperateBarkShown = true;
+            sayBark(desperateBark, DEFAULT_BARK_DURATION);
+        } else if (!midFightBarkShown && ratio <= 0.60 && midFightBark != null && !midFightBark.isBlank()) {
+            midFightBarkShown = true;
+            sayBark(midFightBark, DEFAULT_BARK_DURATION);
         }
     }
 
@@ -452,6 +519,7 @@ public class CourseBoss extends PlatformEnemy {
 
         invulnerabilityRule.update(this, this.target, deltaTime);
         updatePressureAndSwapTimers(deltaTime, this.target);
+        updateBarkTimers(deltaTime, this.target);
 
         // Chế độ đứng yểm trợ phía sau Boss phụ (Màn 1, 2, 3 khi Boss phụ/bản sao còn sống)
         if (invulnerabilityRule.shouldStandByAsSupport(this)) {
@@ -554,6 +622,7 @@ public class CourseBoss extends PlatformEnemy {
 
     private void syncStateAfterHealthChange() {
         evaluatePhaseTransition();
+        checkHealthTriggeredBarks();
         if (isGuardSummoningHalted()) {
             guardSummoner.haltPendingWave();
         }
@@ -675,6 +744,7 @@ public class CourseBoss extends PlatformEnemy {
             }
             gc.drawImage(sprite, x, y, width, height);
             renderCrowdControlEffects(gc);
+            renderBarkBubble(gc);
             renderBossHud(gc);
             return;
         }
@@ -757,14 +827,40 @@ public class CourseBoss extends PlatformEnemy {
         gc.fillText(courseCode + " [P" + currentPhase + "]", cx - 28, cy + 18);
 
         renderCrowdControlEffects(gc);
+        renderBarkBubble(gc);
         renderBossHud(gc);
     }
 
-    private void renderBossHud(GraphicsContext gc) {
-        double canvasWidth = gc.getCanvas() != null ? gc.getCanvas().getWidth() : DEFAULT_ROOM_WIDTH;
-        double barWidth = 780.0;
+    protected void renderBarkBubble(GraphicsContext gc) {
+        if (!isBarkActive() || gc == null) {
+            return;
+        }
+        String text = "\"" + activeBarkText + "\"";
+        double bubbleW = Math.min(440.0, Math.max(180.0, text.length() * 6.9 + 26.0));
+        double bubbleH = 30.0;
+        double bx = Math.clamp(getCenterX() - bubbleW * 0.5, 16.0, Math.max(16.0, roomWidth - bubbleW - 16.0));
+        double by = Math.max(118.0, y - 48.0);
+
+        gc.save();
+        double alpha = barkTimer < 0.45 ? Math.max(0.0, barkTimer / 0.45) : 1.0;
+        gc.setGlobalAlpha(alpha);
+        gc.setFill(BARK_BG_COLOR);
+        gc.fillRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
+        gc.setStroke(BARK_BORDER_COLOR);
+        gc.setLineWidth(1.6);
+        gc.strokeRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
+
+        gc.setFill(BARK_TEXT_COLOR);
+        gc.setFont(BARK_FONT);
+        gc.fillText(text, bx + 13.0, by + 19.5);
+        gc.restore();
+    }
+
+    protected void renderBossHud(GraphicsContext gc) {
+        double hudSpaceWidth = roomWidth > 0 ? roomWidth : DEFAULT_ROOM_WIDTH;
+        double barWidth = Math.min(780.0, hudSpaceWidth - 160.0);
         double barHeight = 20.0;
-        double barX = (canvasWidth - barWidth) / 2.0;
+        double barX = (hudSpaceWidth - barWidth) / 2.0;
         double barY = 44.0;
 
         boolean shielded = isInvulnerableUntilMinionsSpawned();

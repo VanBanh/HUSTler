@@ -33,5 +33,10 @@ public class AlgebraBoss extends CourseBoss {
                 new KnockbackAoEThresholdAction(),
                 GuardSquadProfile.algebraWalkingMelee());
         loadSpriteFromResource("/images/enemies/boss_algebra_walk.png");
+        configureStoryBarks(
+                "Điểm 10 cấp 3 của cậu ở đây chẳng có nghĩa lý gì!",
+                "Qua được Giữa Kỳ rồi sao? Giờ mới là Cuối Kỳ thật sự!",
+                "Không theo kịp nhịp độ Bách Khoa thì bị đào thải thôi!"
+        );
     }
 }
