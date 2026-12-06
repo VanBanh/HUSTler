@@ -1,10 +1,13 @@
-package org.example.hustler.entity;
+package org.example.hustler.entity.npc;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.Hitbox;
+import org.example.hustler.entity.Entity;
+import org.example.hustler.entity.Interactable;
+import org.example.hustler.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,11 +47,6 @@ public abstract class NPC extends Entity implements Interactable {
         this.talking = false;
         this.bobbingTimer = 0.0;
         this.bobbingOffset = 0.0;
-    }
-
-    @Override
-    public void render(GraphicsContext gc) {
-        render(gc, null);
     }
 
     public void addDialogue(String line) {
@@ -105,7 +103,7 @@ public abstract class NPC extends Entity implements Interactable {
     }
 
     @Override
-    public void render(GraphicsContext gc, Player player) {
+    public void render(GraphicsContext gc) {
         // 1. Vẽ thân hình NPC (được override bởi các lớp con)
         renderSprite(gc);
 
@@ -117,8 +115,10 @@ public abstract class NPC extends Entity implements Interactable {
         gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 10));
         gc.setFill(Color.web("#B2BEC3"));
         gc.fillText(title, x - 18, y - 10);
+    }
 
-        // 3. Nếu Player đứng trong phạm vi tương tác, hiển thị tooltip tương tác bồng bềnh
+    @Override
+    public void renderPrompt(GraphicsContext gc, Player player) {
         if (isPlayerInRange(player)) {
             renderInteractionPrompt(gc);
         }
@@ -180,9 +180,5 @@ public abstract class NPC extends Entity implements Interactable {
     public String getId() { return id; }
     public String getName() { return name; }
     public String getTitle() { return title; }
-    public double getX() { return x; }
-    public double getY() { return y; }
-    public double getWidth() { return width; }
-    public double getHeight() { return height; }
     public List<String> getDialogues() { return Collections.unmodifiableList(dialogues); }
 }

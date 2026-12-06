@@ -1,10 +1,11 @@
-package org.example.hustler.entity;
+package org.example.hustler.entity.enemy;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import org.example.hustler.combat.CombatManager;
 import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.Hitbox;
+import org.example.hustler.entity.Entity;
 
 /**
  * Hình nộm luyện tập / Quái vật đại cương để người chơi thử nghiệm kỹ năng,
@@ -127,6 +128,7 @@ public class TrainingDummy extends Entity implements Combatable {
         return stunTimer;
     }
 
+    @Override
     public void render(GraphicsContext gc) {
         if (!isAlive()) {
             // Vẽ trạng thái gục ngã chờ hồi sinh
@@ -213,18 +215,12 @@ public class TrainingDummy extends Entity implements Combatable {
         return hp > 0;
     }
 
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
+    @Override
     public double getHp() {
         return hp;
     }
 
+    @Override
     public double getMaxHp() {
         return maxHp;
     }

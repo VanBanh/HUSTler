@@ -1,4 +1,4 @@
-package org.example.hustler.entity;
+package org.example.hustler.entity.npc;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;

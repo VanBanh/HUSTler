@@ -56,11 +56,12 @@ class SmokeTest {
     @DisplayName("Kiểm tra tính Đa hình: Player, TrainingDummy, NPC đều kế thừa Entity")
     void testEntityPolymorphismHierarchy() {
         org.example.hustler.entity.Player p = new org.example.hustler.entity.Player(100, 500);
-        org.example.hustler.entity.TrainingDummy d = new org.example.hustler.entity.TrainingDummy(200, 500);
-        org.example.hustler.entity.GiangVienHuongDan t = new org.example.hustler.entity.GiangVienHuongDan(300, 500);
+        org.example.hustler.entity.enemy.TrainingDummy d = new org.example.hustler.entity.enemy.TrainingDummy(200, 500);
+        org.example.hustler.entity.npc.GiangVienHuongDan t = new org.example.hustler.entity.npc.GiangVienHuongDan(300, 500);
 
         assertTrue(p instanceof org.example.hustler.entity.Entity, "Player phải kế thừa Entity");
         assertTrue(d instanceof org.example.hustler.entity.Entity, "TrainingDummy phải kế thừa Entity");
         assertTrue(t instanceof org.example.hustler.entity.Entity, "GiangVienHuongDan phải kế thừa Entity");
+        assertTrue(t instanceof org.example.hustler.entity.Interactable, "GiangVienHuongDan phải implement Interactable");
     }
 }

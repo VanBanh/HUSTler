@@ -1,4 +1,4 @@
-package org.example.hustler.combat;
+package org.example.hustler.ui;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;

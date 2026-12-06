@@ -4,8 +4,8 @@ import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
-import org.example.hustler.entity.GiangVienHuongDan;
 import org.example.hustler.entity.Player;
+import org.example.hustler.entity.npc.GiangVienHuongDan;
 import org.example.hustler.item.ItemDropManager;
 
 import java.util.HashSet;

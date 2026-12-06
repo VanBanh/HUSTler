@@ -44,8 +44,8 @@ public abstract class EquipmentItem extends Item {
     public void equip(Player player) {
         if (!equipped && player != null) {
             equipped = true;
+            // Chỉ tăng trần Max HP (không tự cộng HP hiện tại để tránh lợi dụng mặc-tháo hồi máu)
             player.setMaxHp(player.getMaxHp() + bonusHp);
-            player.setHp(player.getHp() + bonusHp);
             player.setAtk(player.getAtk() + bonusAtk);
             player.setDef(player.getDef() + bonusDef);
             player.setSpd(player.getSpd() + bonusSpd);

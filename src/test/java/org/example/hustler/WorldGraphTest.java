@@ -1,7 +1,7 @@
 package org.example.hustler;
 
 import org.example.hustler.entity.Player;
-import org.example.hustler.entity.TrainingDummy;
+import org.example.hustler.entity.enemy.TrainingDummy;
 import org.example.hustler.world.Direction;
 import org.example.hustler.world.Portal;
 import org.example.hustler.world.Room;

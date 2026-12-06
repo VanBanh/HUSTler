@@ -4,8 +4,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import org.example.hustler.entity.GiangVienHuongDan;
 import org.example.hustler.entity.Player;
+import org.example.hustler.entity.npc.GiangVienHuongDan;
 import org.example.hustler.item.EquipmentItem;
 import org.example.hustler.item.Item;
 

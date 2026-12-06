@@ -30,17 +30,12 @@ public interface Interactable {
 
     /**
      * Lấy văn bản gợi ý hiển thị trên đầu đối tượng khi người chơi lại gần.
-     * Ví dụ: "[E] Nói chuyện", "[E] Mua đồ", "[E] Xem bảng tin".
+     * Ví dụ: "[E] Nói chuyện", "[E] Nhặt đồ", "[E] Qua cổng".
      */
     String getPromptText();
 
     /**
-     * Cập nhật logic thời gian thực theo delta-time.
+     * Vẽ bong bóng gợi ý tương tác lên Canvas khi người chơi đứng trong phạm vi.
      */
-    void update(double deltaTime);
-
-    /**
-     * Vẽ đối tượng tương tác ra Canvas cùng với bong bóng gợi ý tương tác mượt mà.
-     */
-    void render(GraphicsContext gc, Player player);
+    void renderPrompt(GraphicsContext gc, Player player);
 }

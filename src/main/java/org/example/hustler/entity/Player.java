@@ -1,16 +1,15 @@
 package org.example.hustler.entity;
 
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import org.example.hustler.combat.AttackHitbox;
 import org.example.hustler.combat.AttackType;
 import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.Hitbox;
+import org.example.hustler.graphics.PlayerFallbackRenderer;
 import org.example.hustler.item.Inventory;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
@@ -55,10 +54,10 @@ public class Player extends Entity implements Combatable {
     private double dashBurstTimer;
     private final List<DashGhost> dashGhosts = new ArrayList<>();
 
-    // Lớp nội bộ quản lý bóng mờ ma ảnh khi Dash
-    private static class DashGhost {
-        double x, y, width, height;
-        boolean facingRight;
+    // Lớp dữ liệu quản lý bóng mờ ma ảnh khi Dash (render bởi PlayerFallbackRenderer)
+    public static class DashGhost {
+        final double x, y, width, height;
+        final boolean facingRight;
         double life;
         final double maxLife = 0.28;
 
@@ -75,17 +74,12 @@ public class Player extends Entity implements Combatable {
             life -= dt;
         }
 
-        void render(GraphicsContext gc) {
-            if (life <= 0) return;
-            double alpha = Math.max(0.0, life / maxLife);
-
-            gc.setFill(Color.color(0.0, 0.85, 1.0, alpha * 0.40));
-            gc.fillRoundRect(x, y, width, height, 8, 8);
-
-            gc.setStroke(Color.color(1.0, 1.0, 1.0, alpha * 0.60));
-            gc.setLineWidth(1.2);
-            gc.strokeRoundRect(x, y, width, height, 8, 8);
-        }
+        public double getX() { return x; }
+        public double getY() { return y; }
+        public double getWidth() { return width; }
+        public double getHeight() { return height; }
+        public boolean isFacingRight() { return facingRight; }
+        public double getAlpha() { return Math.max(0.0, life / maxLife); }
     }
 
     // --- Đóng gói chỉ số nhân vật (Stats) ---
@@ -118,6 +112,11 @@ public class Player extends Entity implements Combatable {
     // --- Cơ chế Đỡ đòn (Guard / Block bằng phím S) ---
     private boolean blocking;
     private double blockSparkTimer;
+
+    // --- Hiệu ứng khống chế (Crowd Control: Làm chậm / Choáng từ Boss & Hazard) ---
+    private double slowTimer = 0.0;
+    private double slowFactor = 1.0;
+    private double stunTimer = 0.0;
 
     // --- Kho đồ ---
     private final Inventory inventory;
@@ -176,6 +175,16 @@ public class Player extends Entity implements Combatable {
         if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
         if (dashBurstTimer > 0) dashBurstTimer -= deltaTime;
         if (blockSparkTimer > 0) blockSparkTimer -= deltaTime;
+        if (slowTimer > 0) {
+            slowTimer = Math.max(0.0, slowTimer - deltaTime);
+            if (slowTimer <= 0.0) {
+                slowFactor = 1.0;
+            }
+        }
+        if (stunTimer > 0) {
+            stunTimer = Math.max(0.0, stunTimer - deltaTime);
+            blocking = false;
+        }
 
         // 2. Cập nhật Dash
         if (dashTimer > 0) {
@@ -189,8 +198,8 @@ public class Player extends Entity implements Combatable {
                 dashGhosts.add(new DashGhost(x, y, width, height, facingRight));
                 dashGhostSpawnTimer = 0.035;
             }
-        } else if (isActionLocked()) {
-            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi đang tung chiêu U, I hoặc đánh thường J
+        } else if (isStunned() || isActionLocked()) {
+            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi bị choáng hoặc đang tung chiêu U, I, J
         }
 
         // Cập nhật bóng mờ Dash
@@ -233,7 +242,7 @@ public class Player extends Entity implements Combatable {
         }
 
         // 4. Jump Buffering
-        if (onGround && jumpBufferTimer > 0 && !isActionLocked()) {
+        if (onGround && jumpBufferTimer > 0 && !isStunned() && !isActionLocked()) {
             performGroundJump();
             jumpBufferTimer = 0.0;
         }
@@ -253,15 +262,16 @@ public class Player extends Entity implements Combatable {
     }
 
     public void moveHorizontal(double direction) {
-        if (dashTimer > 0 || isActionLocked()) {
+        if (dashTimer > 0 || isStunned() || isActionLocked()) {
             return;
         }
 
+        double effectiveSpeed = isSlowed() ? (spd * slowFactor) : spd;
         if (direction > 0) {
-            vx = blocking ? (spd * 0.35) : spd;
+            vx = blocking ? (effectiveSpeed * 0.35) : effectiveSpeed;
             facingRight = true;
         } else if (direction < 0) {
-            vx = blocking ? (-spd * 0.35) : -spd;
+            vx = blocking ? (-effectiveSpeed * 0.35) : -effectiveSpeed;
             facingRight = false;
         } else {
             vx = 0.0; // Dừng ngay lập tức, không trôi trượt
@@ -269,7 +279,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public boolean triggerDash() {
-        if (dashCooldownTimer > 0 || dashTimer > 0 || isActionLocked() || !isAlive()) {
+        if (dashCooldownTimer > 0 || dashTimer > 0 || isStunned() || isActionLocked() || !isAlive()) {
             return false;
         }
         if (this.blocking) {
@@ -292,7 +302,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public void triggerJump() {
-        if (dashTimer > 0 || isActionLocked() || !isAlive()) {
+        if (dashTimer > 0 || isStunned() || isActionLocked() || !isAlive()) {
             return;
         }
 
@@ -359,7 +369,7 @@ public class Player extends Entity implements Combatable {
      * - Khi ra bất kỳ đòn đánh nào sẽ tự động thoát trạng thái đỡ đòn (tránh kẹt khiên).
      */
     public AttackHitbox executeComboAttack(boolean upHeld, boolean downHeld, String actionKey) {
-        if (dashTimer > 0 || isActionLocked() || !isAlive()) {
+        if (dashTimer > 0 || isStunned() || isActionLocked() || !isAlive()) {
             return null;
         }
 
@@ -598,165 +608,51 @@ public class Player extends Entity implements Combatable {
         this.skillBannerTimer = 1.2;
     }
 
-    // --- Hiển thị đồ họa (Canvas Rendering) ---
+    // --- Hiển thị đồ họa (ủy quyền cho tầng graphics/ theo SRP) ---
 
+    @Override
     public void render(GraphicsContext gc) {
-        for (DashGhost ghost : dashGhosts) {
-            ghost.render(gc);
-        }
-
-        if (dashBurstTimer > 0) {
-            double ringRadius = (0.22 - dashBurstTimer) * 160.0;
-            double alpha = Math.max(0.0, dashBurstTimer / 0.22);
-            gc.setStroke(Color.color(0.0, 0.9, 1.0, alpha));
-            gc.setLineWidth(3.0 * alpha);
-            gc.strokeOval(dashBurstX - ringRadius, dashBurstY - ringRadius, ringRadius * 2, ringRadius * 2);
-        }
-
-        if (!isAlive()) {
-            gc.setFill(Color.web("#555566"));
-            gc.fillRect(x, y + height - 16, width, 16);
-            return;
-        }
-
-        if (dashTimer > 0) {
-            double streakAlpha = Math.max(0.2, dashTimer / DASH_DURATION);
-            gc.setStroke(Color.color(0.4, 0.9, 1.0, streakAlpha * 0.8));
-            gc.setLineWidth(2.5);
-
-            double tailX = facingRight ? x - 40 : x + width + 40;
-            double frontX = facingRight ? x + 10 : x + width - 10;
-
-            gc.strokeLine(tailX, y + 14, frontX, y + 14);
-            gc.strokeLine(tailX - (facingRight ? 15 : -15), y + 28, frontX, y + 28);
-            gc.strokeLine(tailX, y + 44, frontX, y + 44);
-            gc.strokeLine(tailX - (facingRight ? 10 : -10), y + 54, frontX, y + 54);
-        }
-
-        if (doubleJumpEffectTimer > 0) {
-            gc.setStroke(Color.web("#50E3C2"));
-            gc.setLineWidth(2.5);
-            gc.strokeOval(x - 8, y + height - 10, width + 16, 12);
-        }
-
-        if (isInvincible() && dashTimer <= 0 && ((int) (invincibilityTimer * 20) % 2 == 0)) {
-            return;
-        }
-
-        double renderW = width;
-        double renderH = height;
-        double renderX = x;
-        double renderY = y;
-
-        if (dashTimer > 0) {
-            renderW = width * 1.25;
-            renderH = height * 0.88;
-            renderY = y + (height - renderH);
-            if (!facingRight) {
-                renderX = x - (renderW - width);
-            }
-        }
-
-        // Thân nhân vật
-        gc.setFill(Color.web("#2980B9"));
-        gc.fillRoundRect(renderX, renderY, renderW, renderH, 8, 8);
-
-        // Mặt và mắt
-        gc.setFill(Color.web("#F5CBA7"));
-        gc.fillRoundRect(renderX + 4, renderY + 4, renderW - 8, 22, 6, 6);
-
-        gc.setFill(Color.web("#1A252F"));
-        double eyeX = facingRight ? (renderX + renderW - 12) : (renderX + 8);
-        gc.fillOval(eyeX, renderY + 10, 4, 4);
-
-        // Áo đồng phục HUST (Đỏ & Trắng)
-        gc.setFill(Color.web("#C0392B"));
-        gc.fillRect(renderX + 4, renderY + 26, renderW - 8, renderH - 28);
-        gc.setFill(Color.WHITE);
-        gc.fillRect(renderX + (renderW / 2) - 2, renderY + 26, 4, renderH - 28);
-
-        if (dashTimer > 0) {
-            gc.setStroke(Color.web("#00E5FF"));
-            gc.setLineWidth(2.5);
-        } else {
-            gc.setStroke(Color.web("#1B4F72"));
-            gc.setLineWidth(1.5);
-        }
-        gc.strokeRoundRect(renderX, renderY, renderW, renderH, 8, 8);
-
-        // Thanh máu mini trên đầu
-        double barWidth = width + 10.0;
-        double barHeight = 6.0;
-        double barX = x - 5.0;
-        double barY = y - 14.0;
-
-        gc.setFill(Color.web("#333333"));
-        gc.fillRect(barX, barY, barWidth, barHeight);
-
-        double healthPercent = Math.max(0.0, hp / maxHp);
-        gc.setFill(healthPercent > 0.3 ? Color.web("#2ECC71") : Color.web("#E74C3C"));
-        gc.fillRect(barX, barY, barWidth * healthPercent, barHeight);
-
-        gc.setStroke(Color.BLACK);
-        gc.setLineWidth(0.8);
-        gc.strokeRect(barX, barY, barWidth, barHeight);
-
-        // Banner tên chiêu thức
-        if (skillBannerTimer > 0 && !lastExecutedSkill.isEmpty()) {
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
-            gc.setFill(Color.web("#FFEAA7"));
-            gc.fillText(lastExecutedSkill, x - 18, y - 24);
-        }
-
-        // Hiệu ứng Đỡ đòn (Guard Shield & Block Sparks): Khiên bao quanh bán kính 1 thằng người (~64px) tính từ nhân vật
-        if (blocking) {
-            double shieldRadius = 64.0; // Bán kính 1 thằng người tính từ tâm nhân vật
-            double shieldCenterX = x + (width / 2.0);
-            double shieldCenterY = y + (height / 2.0);
-
-            // Màng bảo hộ năng lượng tròn 360 độ bao quanh toàn thân
-            gc.setFill(Color.color(0.0, 0.85, 1.0, 0.20));
-            gc.fillOval(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius, shieldRadius * 2, shieldRadius * 2);
-
-            // Viền năng lượng phát sáng rực rỡ
-            gc.setStroke(Color.color(0.0, 0.9, 1.0, 0.85));
-            gc.setLineWidth(3.5);
-            gc.strokeOval(shieldCenterX - shieldRadius, shieldCenterY - shieldRadius, shieldRadius * 2, shieldRadius * 2);
-
-            // Hào quang tỏa sáng của khiên bảo hộ
-            gc.setStroke(Color.color(0.95, 0.77, 0.06, 0.40));
-            gc.setLineWidth(6.0);
-            gc.strokeOval(shieldCenterX - shieldRadius - 2, shieldCenterY - shieldRadius - 2,
-                    (shieldRadius + 2) * 2, (shieldRadius + 2) * 2);
-
-            // Tia lửa phản chấn khi đỡ trúng đòn
-            if (blockSparkTimer > 0) {
-                gc.setStroke(Color.WHITE);
-                gc.setLineWidth(2.0);
-                gc.strokeLine(shieldCenterX - 20, shieldCenterY - 14, shieldCenterX - 35, shieldCenterY - 24);
-                gc.strokeLine(shieldCenterX + 20, shieldCenterY, shieldCenterX + 35, shieldCenterY);
-                gc.strokeLine(shieldCenterX, shieldCenterY + 20, shieldCenterX, shieldCenterY + 35);
-            }
-
-            // Nhãn trạng thái trên đầu
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
-            gc.setFill(Color.web("#F1C40F"));
-            gc.fillText("[ĐỠ ĐÒN]", x - 2, y - 26);
-        }
-
-        // Vẽ toàn bộ các đòn đánh & phi tiêu đang hoạt động
-        for (AttackHitbox atk : activeAttacks) {
-            atk.render(gc);
-        }
+        PlayerFallbackRenderer.render(gc, this);
     }
 
     public boolean isBlocking() { return blocking; }
     public void setBlocking(boolean blocking) {
-        if (blocking && (!isAlive() || dashTimer > 0 || !onGround || isActionLocked())) {
-            return; // Tuyệt đối không thể thủ S khi ở trên không hoặc đang tung chiêu U, I, đánh thường!
+        if (blocking && (!isAlive() || dashTimer > 0 || !onGround || isStunned() || isActionLocked())) {
+            return; // Tuyệt đối không thể thủ S khi ở trên không, bị choáng hoặc đang tung chiêu U, I, đánh thường!
         }
         this.blocking = blocking;
     }
+
+    @Override
+    public void applySlow(double duration, double slowFactor) {
+        if (!isAlive() || duration <= 0) {
+            return;
+        }
+        double clampedFactor = Math.max(0.1, Math.min(1.0, slowFactor));
+        boolean wasSlowed = isSlowed();
+        this.slowTimer = Math.max(this.slowTimer, duration);
+        this.slowFactor = wasSlowed ? Math.min(this.slowFactor, clampedFactor) : clampedFactor;
+    }
+
+    @Override
+    public void applyStun(double duration) {
+        if (!isAlive() || duration <= 0) {
+            return;
+        }
+        this.stunTimer = Math.max(this.stunTimer, duration);
+        this.blocking = false;
+        this.vx = 0.0;
+    }
+
+    @Override
+    public boolean isSlowed() { return slowTimer > 0; }
+
+    @Override
+    public boolean isStunned() { return stunTimer > 0; }
+
+    public double getSlowTimer() { return slowTimer; }
+    public double getSlowFactor() { return slowFactor; }
+    public double getStunTimer() { return stunTimer; }
     public double getBlockSparkTimer() { return blockSparkTimer; }
 
     public Combatable getNearestTarget() { return nearestTarget; }
@@ -785,9 +681,11 @@ public class Player extends Entity implements Combatable {
     public boolean isFacingRight() { return facingRight; }
     public void setFacingRight(boolean facingRight) { this.facingRight = facingRight; }
 
+    @Override
     public double getHp() { return hp; }
     public void setHp(double hp) { this.hp = Math.max(0.0, Math.min(hp, this.maxHp)); }
 
+    @Override
     public double getMaxHp() { return maxHp; }
     public void setMaxHp(double maxHp) {
         if (maxHp <= 0) throw new IllegalArgumentException("Max HP phải lớn hơn 0");
@@ -820,7 +718,15 @@ public class Player extends Entity implements Combatable {
     public double getJumpBufferTimer() { return jumpBufferTimer; }
 
     public boolean isDashing() { return dashTimer > 0; }
+    public double getDashTimer() { return dashTimer; }
     public double getDashCooldownTimer() { return dashCooldownTimer; }
+    public double getDashBurstTimer() { return dashBurstTimer; }
+    public double getDashBurstX() { return dashBurstX; }
+    public double getDashBurstY() { return dashBurstY; }
+    public double getDoubleJumpEffectTimer() { return doubleJumpEffectTimer; }
+    public double getInvincibilityTimer() { return invincibilityTimer; }
+    public double getSkillBannerTimer() { return skillBannerTimer; }
+    public List<DashGhost> getDashGhosts() { return Collections.unmodifiableList(dashGhosts); }
 
     public Inventory getInventory() { return inventory; }
     public AttackHitbox getCurrentAttack() { return currentAttack; }

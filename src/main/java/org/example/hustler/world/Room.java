@@ -5,8 +5,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.hustler.entity.Entity;
-import org.example.hustler.entity.GiangVienHuongDan;
+import org.example.hustler.entity.Interactable;
 import org.example.hustler.entity.Player;
+import org.example.hustler.entity.npc.NPC;
 import org.example.hustler.item.ItemDropManager;
 
 import java.util.ArrayList;
@@ -96,9 +97,9 @@ public class Room {
 
         // 3. Tự động ngắt thoại NPC nếu người chơi rời xa
         for (Entity entity : entities) {
-            if (entity instanceof GiangVienHuongDan teacher) {
-                if (teacher.isTalking() && !teacher.isPlayerInRange(player)) {
-                    teacher.stopTalking();
+            if (entity instanceof NPC npc) {
+                if (npc.isTalking() && !npc.isPlayerInRange(player)) {
+                    npc.stopTalking();
                 }
             }
         }
@@ -144,12 +145,11 @@ public class Room {
         // 5. Vẽ vật phẩm rơi trong phòng
         dropManager.render(gc, player);
 
-        // 6. Vẽ các thực thể trong phòng (Đa hình)
+        // 6. Vẽ các thực thể trong phòng (Đa hình) và gợi ý tương tác [E]
         for (Entity entity : entities) {
-            if (entity instanceof GiangVienHuongDan teacher) {
-                teacher.render(gc, player);
-            } else {
-                entity.render(gc);
+            entity.render(gc);
+            if (entity instanceof Interactable interactable) {
+                interactable.renderPrompt(gc, player);
             }
         }
     }

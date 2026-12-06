@@ -32,6 +32,16 @@ public interface Combatable {
     boolean isAlive();
 
     /**
+     * Lấy lượng máu hiện tại của thực thể.
+     */
+    double getHp();
+
+    /**
+     * Lấy lượng máu tối đa của thực thể.
+     */
+    double getMaxHp();
+
+    /**
      * Áp dụng hiệu ứng làm chậm tốc độ di chuyển (Slow).
      *
      * @param duration   Thời gian duy trì làm chậm (giây)

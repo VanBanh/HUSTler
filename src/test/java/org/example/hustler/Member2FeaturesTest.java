@@ -3,9 +3,9 @@ package org.example.hustler;
 import org.example.hustler.combat.AttackHitbox;
 import org.example.hustler.combat.AttackType;
 import org.example.hustler.combat.CombatManager;
-import org.example.hustler.entity.GiangVienHuongDan;
 import org.example.hustler.entity.Player;
-import org.example.hustler.entity.TrainingDummy;
+import org.example.hustler.entity.enemy.TrainingDummy;
+import org.example.hustler.entity.npc.GiangVienHuongDan;
 import org.example.hustler.item.BanhMiD3;
 import org.example.hustler.item.LonBoHuc;
 import org.example.hustler.item.Inventory;
@@ -430,5 +430,45 @@ class Member2FeaturesTest {
         assertFalse(theSV.isEquipped(), "Trang bị phải được tự động unequip");
         assertEquals(baseDef, player.getDef(), 0.001);
         assertEquals(baseMaxHp, player.getMaxHp(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Kiểm tra hiệu ứng Khống chế (Slow / Stun) trên Player")
+    void testPlayerSlowAndStunCrowdControl() {
+        player.applySlow(1.0, 0.5);
+        assertTrue(player.isSlowed());
+        player.moveHorizontal(1.0);
+        assertEquals(player.getSpd() * 0.5, player.getVx(), 0.001, "Tốc độ di chuyển phải giảm 50% khi bị Slow");
+
+        player.setBlocking(true);
+        player.applyStun(0.5);
+        assertTrue(player.isStunned());
+        assertFalse(player.isBlocking(), "Choáng phải hủy trạng thái đỡ đòn");
+        assertEquals(0.0, player.getVx(), 0.001, "Choáng phải khóa vận tốc ngang về 0");
+        assertFalse(player.triggerDash(), "Không thể Dash khi đang bị Choáng");
+        assertNull(player.executeComboAttack(false, false, "J"), "Không thể tấn công khi đang bị Choáng");
+
+        player.update(0.6);
+        assertFalse(player.isStunned(), "Hết thời gian choáng phải được giải phóng");
+        player.update(0.5);
+        assertFalse(player.isSlowed(), "Hết thời gian làm chậm phải phục hồi tốc độ bình thường");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra mặc-tháo EquipmentItem liên tục KHÔNG hồi máu miễn phí")
+    void testEquipmentToggleDoesNotHealPlayer() {
+        TheSinhVien theSV = new TheSinhVien(0, 0);
+        player.setHp(50.0);
+        double baseMaxHp = player.getMaxHp();
+
+        for (int i = 0; i < 5; i++) {
+            theSV.equip(player);
+            assertEquals(baseMaxHp + theSV.getBonusHp(), player.getMaxHp(), 0.001);
+            assertEquals(50.0, player.getHp(), 0.001, "Mặc trang bị chỉ tăng trần MaxHP, không tự hồi HP");
+
+            theSV.unequip(player);
+            assertEquals(baseMaxHp, player.getMaxHp(), 0.001);
+            assertEquals(50.0, player.getHp(), 0.001, "Tháo trang bị giữ nguyên HP khi HP <= MaxHP");
+        }
     }
 }
