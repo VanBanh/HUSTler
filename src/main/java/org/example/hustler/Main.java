@@ -1,5 +1,7 @@
 package org.example.hustler;
 
+import org.example.hustler.graphics.AudioAssetsShowcaseApp;
+
 /**
  * Entry point độc lập cho dự án HUSTler.
  * <p>
@@ -9,6 +11,6 @@ package org.example.hustler;
  */
 public class Main {
     public static void main(String[] args) {
-        App.main(args);
+        AudioAssetsShowcaseApp.main(args);
     }
 }
