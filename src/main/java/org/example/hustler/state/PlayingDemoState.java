@@ -530,15 +530,25 @@ public class PlayingDemoState implements GameState {
         return switch (type) {
             case "DiemF" -> "Điểm F";
             case "TruotMon" -> "Trượt Môn";
+            case "BossDaiSo" -> "Boss Đại Số";
+            case "BossGiaiTich" -> "Boss Giải Tích";
             case "BossCTDLGT" -> "Boss CTDL & GT";
+            case "ThesisBoss" -> "Boss Đồ Án (ThesisBoss)";
             default -> type;
         };
+    }
+
+    private boolean isBossType(String type) {
+        return "BossDaiSo".equals(type)
+                || "BossGiaiTich".equals(type)
+                || "BossCTDLGT".equals(type)
+                || "ThesisBoss".equals(type);
     }
 
     private double getAnimatedEnemyX(String type, double baseX, int idx) {
         if ("DiemF".equals(type)) {
             return baseX + Math.sin(animTime * 2.4 + idx) * 60;
-        } else if ("BossCTDLGT".equals(type)) {
+        } else if (isBossType(type)) {
             return baseX + Math.sin(animTime * 1.3 + idx) * 32;
         }
         return baseX + Math.sin(animTime * 1.8 + idx) * 45;
@@ -547,7 +557,7 @@ public class PlayingDemoState implements GameState {
     private double getAnimatedEnemyY(String type, double baseY, int idx) {
         if ("DiemF".equals(type)) {
             return baseY + Math.cos(animTime * 4.2 + idx) * 24;
-        } else if ("BossCTDLGT".equals(type)) {
+        } else if (isBossType(type)) {
             return baseY + Math.sin(animTime * 2.5) * 6;
         }
         return baseY;
@@ -1342,12 +1352,42 @@ public class PlayingDemoState implements GameState {
                 gc.setFill(Color.WHITE);
                 gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 25));
                 gc.fillText("F", ex + 23, ey + 32);
-            } else if ("BossCTDLGT".equals(type)) {
+            } else if (isBossType(type)) {
                 double pulse = 1.0 + 0.07 * Math.sin(animTime * 4.0);
+                Color topColor;
+                Color botColor;
+                Color auraRgb;
+                String shortTag;
+                switch (type) {
+                    case "BossDaiSo" -> {
+                        topColor = Color.web("#B91C1C");
+                        botColor = Color.web("#450A0A");
+                        auraRgb = Color.rgb(239, 68, 68, 0.50);
+                        shortTag = "ĐẠI SỐ";
+                    }
+                    case "BossGiaiTich" -> {
+                        topColor = Color.web("#0284C7");
+                        botColor = Color.web("#0C4A6E");
+                        auraRgb = Color.rgb(56, 189, 248, 0.50);
+                        shortTag = "GIẢI TÍCH";
+                    }
+                    case "ThesisBoss" -> {
+                        topColor = Color.web("#D97706");
+                        botColor = Color.web("#7F1D1D");
+                        auraRgb = Color.rgb(250, 204, 21, 0.55);
+                        shortTag = "ĐỒ ÁN";
+                    }
+                    default -> {
+                        topColor = Color.web("#6D28D9");
+                        botColor = Color.web("#2E1065");
+                        auraRgb = Color.rgb(168, 85, 247, 0.55);
+                        shortTag = "CTDL&GT";
+                    }
+                }
                 RadialGradient bossAura = new RadialGradient(0, 0, ex + 23, ey + 10, 66 * pulse, false, CycleMethod.NO_CYCLE,
-                        new Stop(0.0, Color.rgb(168, 85, 247, 0.55)),
-                        new Stop(0.6, Color.rgb(88, 28, 135, 0.25)),
-                        new Stop(1.0, Color.rgb(88, 28, 135, 0.0)));
+                        new Stop(0.0, auraRgb),
+                        new Stop(0.6, auraRgb.deriveColor(0, 1.0, 0.6, 0.45)),
+                        new Stop(1.0, Color.TRANSPARENT));
                 gc.setFill(bossAura);
                 gc.fillOval(ex + 23 - 66 * pulse, ey + 10 - 66 * pulse, 132 * pulse, 132 * pulse);
 
@@ -1361,8 +1401,8 @@ public class PlayingDemoState implements GameState {
                 gc.fillOval(ex + 48, ey - 20, 8, 8);
 
                 LinearGradient bossGrad = new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0.0, Color.web("#6D28D9")),
-                        new Stop(1.0, Color.web("#2E1065")));
+                        new Stop(0.0, topColor),
+                        new Stop(1.0, botColor));
                 gc.setFill(bossGrad);
                 gc.fillRoundRect(ex - 14, ey - 26, 74, 72, 16, 16);
                 gc.setStroke(Color.web("#FBBF24"));
@@ -1373,8 +1413,8 @@ public class PlayingDemoState implements GameState {
                 gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
                 gc.fillText("BOSS", ex + 23, ey + 6);
                 gc.setFill(Color.WHITE);
-                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
-                gc.fillText("CTDL&GT", ex + 23, ey + 24);
+                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+                gc.fillText(shortTag, ex + 23, ey + 24);
             } else {
                 double tilt = Math.sin(animTime * 4.5 + idx) * 3.0;
                 gc.save();
@@ -1403,10 +1443,10 @@ public class PlayingDemoState implements GameState {
 
             String label = getEnemyDisplayName(type);
             double tagW = Math.max(86, label.length() * 7.5 + 18);
-            double tagY = "BossCTDLGT".equals(type) ? ey - 64 : ey - 30;
+            double tagY = isBossType(type) ? ey - 64 : ey - 30;
             gc.setFill(Color.rgb(15, 23, 42, 0.90));
             gc.fillRoundRect(ex + 23 - tagW * 0.5, tagY, tagW, 20, 6, 6);
-            gc.setFill("BossCTDLGT".equals(type) ? Color.web("#FDE68A") : Color.web("#FCA5A5"));
+            gc.setFill(isBossType(type) ? Color.web("#FDE68A") : Color.web("#FCA5A5"));
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.5));
             gc.fillText(label, ex + 23, tagY + 14);
             idx++;

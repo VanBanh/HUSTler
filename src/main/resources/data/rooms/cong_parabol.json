@@ -31,7 +31,8 @@
   ],
   "enemies": [
     { "type": "DiemF", "x": 460, "y": 356 },
-    { "type": "DiemF", "x": 860, "y": 536 }
+    { "type": "DiemF", "x": 760, "y": 330 },
+    { "type": "BossDaiSo", "x": 860, "y": 545 }
   ],
   "portals": [
     {

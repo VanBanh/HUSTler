@@ -98,6 +98,18 @@ public class GameOverState implements GameState {
     public void exit() {
     }
 
+    public int getCurrentIndex() {
+        return currentIndex;
+    }
+
+    public int getSlideCount() {
+        return slides.size();
+    }
+
+    public int getSelectedOption() {
+        return selectedOption;
+    }
+
     @Override
     public void update(double deltaTime) {
         if (deltaTime > 0) {

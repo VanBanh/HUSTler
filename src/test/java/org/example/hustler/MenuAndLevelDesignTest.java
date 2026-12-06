@@ -6,8 +6,12 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import org.example.hustler.state.GameOverState;
 import org.example.hustler.state.GameState;
 import org.example.hustler.state.GameStateManager;
+import org.example.hustler.state.IntroStoryState;
+import org.example.hustler.state.MainMenuState;
+import org.example.hustler.state.OutroStoryState;
 import org.example.hustler.ui.DialogueBox;
 import org.example.hustler.ui.DialogueNode;
 import org.example.hustler.ui.DialogueOption;
@@ -285,19 +289,89 @@ public class MenuAndLevelDesignTest {
             }
         }
 
-        String[] roomFiles = {"cong_parabol.json", "thu_vien_tqb.json", "cantin_d3.json", "stadium_hust.json"};
-        for (String rf : roomFiles) {
-            try (InputStream is = getClass().getResourceAsStream("/data/rooms/" + rf)) {
-                if (is == null) continue;
-                JsonNode room = mapper.readTree(is);
-                for (JsonNode npc : room.path("npcs")) {
-                    if (npc.hasNonNull("dialogueId")) {
-                        String dlgId = npc.path("dialogueId").asText();
-                        assertTrue(allDialogueIds.contains(dlgId),
-                                "NPC " + npc.path("name").asText() + " trong phòng " + rf + " có dialogueId không tồn tại: " + dlgId);
+        // Kiểm tra toàn bộ phòng khai báo trong world_graph.json (bao gồm cả toa_nha_b1.json)
+        Set<String> allEnemyTypes = new HashSet<>();
+        try (InputStream graphIs = getClass().getResourceAsStream("/data/world_graph.json")) {
+            assertNotNull(graphIs);
+            JsonNode graph = mapper.readTree(graphIs);
+            for (JsonNode r : graph.path("rooms")) {
+                String roomId = r.path("id").asText();
+                try (InputStream is = getClass().getResourceAsStream("/data/rooms/" + roomId + ".json")) {
+                    assertNotNull(is, "Thiếu file phòng: " + roomId + ".json");
+                    JsonNode room = mapper.readTree(is);
+                    for (JsonNode npc : room.path("npcs")) {
+                        if (npc.hasNonNull("dialogueId")) {
+                            String dlgId = npc.path("dialogueId").asText();
+                            assertTrue(allDialogueIds.contains(dlgId),
+                                    "NPC " + npc.path("name").asText() + " trong phòng " + roomId + " có dialogueId không tồn tại: " + dlgId);
+                        }
+                    }
+                    for (JsonNode enemy : room.path("enemies")) {
+                        allEnemyTypes.add(enemy.path("type").asText());
                     }
                 }
             }
         }
+
+        // Xác minh 4 Boss môn học chuẩn TV3 đều được bố trí trong chiến dịch 5 map
+        assertTrue(allEnemyTypes.contains("BossDaiSo"), "Chiến dịch phải có BossDaiSo");
+        assertTrue(allEnemyTypes.contains("BossGiaiTich"), "Chiến dịch phải có BossGiaiTich");
+        assertTrue(allEnemyTypes.contains("BossCTDLGT"), "Chiến dịch phải có BossCTDLGT");
+        assertTrue(allEnemyTypes.contains("ThesisBoss"), "Chiến dịch phải có ThesisBoss ở màn cuối");
+    }
+
+    private static KeyEvent keyPressed(KeyCode code) {
+        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    }
+
+    @Test
+    void testMainMenuAndCutsceneStatesLifecycle() {
+        GameStateManager gsm = new GameStateManager();
+        MockGameState customPlayState = new MockGameState();
+        MockGameState retryState = new MockGameState();
+        MockGameState menuFallback = new MockGameState();
+
+        // 1. MainMenuState với Supplier<GameState> tùy chỉnh (hỗ trợ TV1 tích hợp PlayingState)
+        MainMenuState menu = new MainMenuState(gsm, () -> new IntroStoryState(gsm, () -> customPlayState));
+        gsm.setState(menu);
+        assertEquals(0, menu.getSelectedIndex());
+
+        menu.handleKeyPressed(keyPressed(KeyCode.DOWN));
+        assertEquals(1, menu.getSelectedIndex());
+        menu.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(menu.isShowingInstructions());
+        menu.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertFalse(menu.isShowingInstructions());
+
+        menu.handleKeyPressed(keyPressed(KeyCode.UP));
+        assertEquals(0, menu.getSelectedIndex());
+        menu.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertInstanceOf(IntroStoryState.class, gsm.getCurrentState());
+
+        // 2. IntroStoryState: bỏ qua bằng ESC -> chuyển thẳng sang customPlayState
+        IntroStoryState intro = (IntroStoryState) gsm.getCurrentState();
+        assertEquals(5, intro.getSlideCount());
+        intro.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertSame(customPlayState, gsm.getCurrentState());
+        assertEquals(1, customPlayState.enterCount);
+
+        // 3. OutroStoryState: đi qua slide và bỏ qua bằng ESC -> về menuFallback
+        OutroStoryState outro = new OutroStoryState(gsm, () -> menuFallback);
+        gsm.setState(outro);
+        assertEquals(0, outro.getCurrentIndex());
+        outro.handleKeyPressed(keyPressed(KeyCode.ENTER)); // hiện hết chữ slide 0
+        outro.handleKeyPressed(keyPressed(KeyCode.ENTER)); // sang slide 1
+        assertEquals(1, outro.getCurrentIndex());
+        outro.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertSame(menuFallback, gsm.getCurrentState());
+
+        // 4. GameOverState: ESC nhảy đến slide cuối -> chọn Chơi lại -> gọi retryState
+        GameOverState gameOver = new GameOverState(gsm, "TÒA NHÀ B1", () -> retryState, () -> menuFallback);
+        gsm.setState(gameOver);
+        gameOver.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertEquals(gameOver.getSlideCount() - 1, gameOver.getCurrentIndex());
+        assertEquals(0, gameOver.getSelectedOption());
+        gameOver.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertSame(retryState, gsm.getCurrentState());
     }
 }
