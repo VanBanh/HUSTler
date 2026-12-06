@@ -1,57 +1,43 @@
 {
   "id": "cong_parabol",
-  "name": "Cổng Parabol",
+  "name": "Chương I • Cổng Parabol — Ngày Nhập Học (Năm Nhất)",
   "width": 1280,
   "height": 720,
-  "safeZone": false,
-  "bgm": "corridor_action",
+  "safeZone": true,
+  "bgm": "bgm_campus_bright",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 264, "y": 532, "width": 192, "height": 24 },
-    { "x": 512, "y": 448, "width": 224, "height": 24 },
-    { "x": 792, "y": 364, "width": 216, "height": 24 },
-    { "x": 960, "y": 488, "width": 168, "height": 24 }
+    { "x": 280, "y": 532, "width": 192, "height": 24 },
+    { "x": 528, "y": 448, "width": 224, "height": 24 },
+    { "x": 810, "y": 368, "width": 200, "height": 24 }
   ],
   "relic": {
-    "id": "relic_phu_hieu",
-    "name": "Mảnh Phù Hiệu Cổng",
-    "x": 884,
-    "y": 316
+    "id": "relic_giay_bao",
+    "name": "Giấy Báo Trúng Tuyển ĐHBK",
+    "monologue": "\"Năm năm nữa thôi. Mình sẽ trở thành một kỹ sư thực thụ.\" — Tờ giấy vẫn còn thơm mùi mực mới.",
+    "x": 890,
+    "y": 320
   },
   "npcs": [
     {
-      "id": "npc_sv_tinh_nguyen",
-      "name": "SV Tình Nguyện K69",
-      "x": 200,
+      "id": "npc_tuan_parabol",
+      "name": "Tuấn (Bạn Thân K69)",
+      "x": 420,
       "y": 540,
-      "action": "UNLOCK_TQB",
-      "dialogueId": "dialogue_sv_tinh_nguyen"
+      "action": "UNLOCK_CH1A",
+      "dialogueId": "dialogue_tuan_parabol"
     }
   ],
-  "enemies": [
-    { "type": "DiemF", "x": 460, "y": 356 },
-    { "type": "DiemF", "x": 760, "y": 330 },
-    { "type": "BossDaiSo", "x": 860, "y": 545 }
-  ],
+  "enemies": [],
   "portals": [
     {
-      "id": "portal_parabol_to_cantin",
-      "x": 45,
-      "y": 515,
-      "width": 65,
-      "height": 105,
-      "targetRoom": "cantin_d3",
-      "targetX": 1080,
-      "targetY": 544
-    },
-    {
-      "id": "portal_parabol_to_tqb",
+      "id": "portal_parabol_to_d3",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "thu_vien_tqb",
+      "targetRoom": "cantin_d3",
       "targetX": 130,
       "targetY": 544
     }

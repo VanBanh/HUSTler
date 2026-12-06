@@ -66,23 +66,23 @@ public class GameOverState implements GameState {
                 "03:15",
                 "THỬ THÁCH THẤT BẠI",
                 defeatedLocation,
-                "KIỆT SỨC GIỮA ĐÊM THI",
-                "Trước vòng vây dồn dập của những bóng ma Điểm F và luồng chấn động đỏ tại " + defeatedLocation
-                        + ", thể lực của Minh hoàn toàn cạn kiệt. Chiếc đèn pin rơi lăn trên nền gạch lạnh buốt."
+                "KIỆT SỨC GIỮA HÀNH TRÌNH",
+                "Trước vòng vây dồn dập của những áp lực và nỗi lo tại " + defeatedLocation
+                        + ", Minh Khôi hoàn toàn kiệt sức. Cậu khuỵu xuống giữa màn đêm lạnh buốt."
         ));
         slides.add(new DefeatSlide(
                 "04:45",
-                "PHONG ẤN LAN RỘNG",
-                "TÒA NHÀ B1 • TẦNG 1",
-                "NGUỒN NHIỄU KHÔNG ĐƯỢC NGẮT",
-                "Không có người gạt cầu dao tổng kịp lúc, luồng năng lượng đỏ thẫm từ phòng luận văn bùng phát dữ dội, khóa chặt toàn bộ lối vào khu giảng đường Tòa nhà B1."
+                "ÁP LỰC BAO TRÙM",
+                "TÒA NHÀ B1 • ĐHBK HÀ NỘI",
+                "LỜI HỨA 5 NĂM TẠM DỪNG",
+                "Những dòng lỗi đỏ và nỗi hoài nghi tạm thời lấn át ý chí của Khôi. Cánh cửa Tòa nhà B1 phía xa dường như lùi lại sau màn sương."
         ));
         slides.add(new DefeatSlide(
-                "07:05",
-                "LỠ HẸN GIỜ THI",
-                "GIẢNG ĐƯỜNG B1 • PHÒNG B1-204",
-                "CÁNH CỬA PHÒNG THI ĐÃ KHÉP",
-                "Đồng hồ điểm 07:05 — giờ phát đề đã trôi qua. Hành trình đêm Bách Khoa tạm dừng tại đây, nhưng Minh vẫn có thể đứng dậy và thử lại ngay."
+                "ĐỨNG DẬY",
+                "KHÔNG BỎ CUỘC",
+                "CỔNG PARABOL • BÁCH KHOA",
+                "MỘT LẦN NGÃ KHÔNG PHẢI DẤU CHẤM HẾT",
+                "Trưởng thành ở Bách Khoa không phải là chưa từng vấp ngã, mà là dám đứng dậy sau thất bại. Minh Khôi hít sâu và sẵn sàng thử lại ngay."
         ));
     }
 

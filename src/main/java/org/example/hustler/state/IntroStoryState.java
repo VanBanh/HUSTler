@@ -8,15 +8,19 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.graphics.LastSemesterCutsceneRenderer;
 import org.example.hustler.graphics.StoryCutsceneRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+/**
+ * Cảnh mở đầu cốt truyện "HUSTler: Học Kỳ Cuối (The Last Semester)" — 5 slide vẽ riêng.
+ */
 public class IntroStoryState implements GameState {
 
-    private record StorySlide(String timeTag, String eventTag, String locationTag, String title, String narrative) {
+    private record StorySlide(String timeTag, String eventTag, String locationTag, String title, String narrative, Color accent) {
     }
 
     private final GameStateManager gsm;
@@ -45,39 +49,44 @@ public class IntroStoryState implements GameState {
     private void initSlides() {
         slides.clear();
         slides.add(new StorySlide(
-                "23:45",
-                "ĐÊM TRƯỚC KỲ THI CUỐI KỲ",
-                "CĂN TIN KHU D3",
-                "ÁNH ĐÈN MUỘN Ở BÁCH KHOA",
-                "Gần nửa đêm, khu giảng đường Đại học Bách Khoa Hà Nội đã tắt đèn gần hết. Chỉ còn Minh — sinh viên năm hai — vẫn ngồi bên góc bàn Căn tin D3 cặm cụi ôn lại đống đề cương Cấu trúc dữ liệu & Giải thuật trước giờ thi sáng mai."
+                "THÁNG 9 • NĂM NHẤT",
+                "NGÀY NHẬP HỌC",
+                "CỔNG PARABOL • ĐHBK HÀ NỘI",
+                "LỜI HỨA TUỔI 18 TRƯỚC CỔNG TRƯỜNG",
+                "Nguyễn Minh Khôi — cậu học sinh vừa đỗ vào Đại học Bách Khoa Hà Nội — đứng trước Cổng Parabol rực nắng, tay cầm giấy báo trúng tuyển và tự nhủ: \"Năm năm nữa thôi. Mình sẽ trở thành một kỹ sư thực thụ. Mình sẽ làm được những điều lớn lao.\"",
+                Color.web("#F59E0B")
         ));
         slides.add(new StorySlide(
-                "00:00",
-                "CƠN ĐỊA CHẤN BẤT NGỜ",
-                "CỔNG PARABOL • ĐƯỜNG GIẢI PHÓNG",
-                "CÁNH CỔNG BỊ PHONG ẤN",
-                "Đúng thời khắc giao ngày, một tiếng rung trầm đục dội lên từ sâu trong khuôn viên trường. Một luồng chấn động đỏ thẫm lan tới Cổng Parabol, khóa chặt cánh cổng và cắt đứt mọi lối ra đường Giải Phóng."
+                "CHƯƠNG I • GIẤC MƠ MÀU HỒNG",
+                "NHỮNG NGƯỜI BẠN ĐỒNG HÀNH",
+                "KHUÔN VIÊN BÁCH KHOA",
+                "ĐẠI HỌC TRONG SUY NGHĨ CỦA KHÔI",
+                "Trong mắt Khôi, đại học là một thế giới tuyệt đẹp: có Tuấn lạc quan, có Linh giỏi giang, có Nam cùng phòng KTX, có những dự án công nghệ lớn lao, những cuộc thi đáng tự hào và một tương lai rộng mở.",
+                Color.web("#38BDF8")
         ));
         slides.add(new StorySlide(
-                "00:05",
-                "BIẾN CỐ GIỮA ĐÊM",
-                "THƯ VIỆN TẠ QUANG BỬU",
-                "BÓNG MA ĐIỂM F TRỖI DẬY",
-                "Giữa màn đêm tĩnh mịch, nỗi ám ảnh thi cử bỗng mang hình hài thực thể: những bóng ma Điểm F đỏ rực và từng xấp bài thi 0 điểm lơ lửng chặn kín mọi ngả đường trước Thư viện Tạ Quang Bửu."
+                "5 NĂM • 5 CHƯƠNG HÀNH TRÌNH",
+                "HÁO HỨC → ÁP LỰC → SỤP ĐỔ → TRƯỞNG THÀNH",
+                "ĐẠI HỌC BÁCH KHOA HÀ NỘI",
+                "CUỘC CHIẾN KHÓ KHĂN NHẤT",
+                "Nhưng Khôi không biết rằng, năm năm tiếp theo sẽ là cuộc chiến khó khăn nhất mà cậu từng trải qua — đi qua cú sốc đại cương, những đêm deadline trắng mắt, những lần sụp đổ đến muốn bỏ cuộc, rồi lặng lẽ đứng dậy.",
+                Color.web("#A855F7")
         ));
         slides.add(new StorySlide(
-                "00:12",
-                "BÓNG TỐI BAO TRÙM",
-                "SÂN VẬN ĐỘNG BÁCH KHOA",
-                "SÂN VẬN ĐỘNG TRONG ĐÊM",
-                "Trên khu vực Sân vận động Bách Khoa, mặt cỏ và đường chạy điền kinh chìm trong bóng tối cùng những bóng ma Điểm F lảng vảng. Ánh đèn pha cao áp hắt xuống khán đài vắng lặng, phủ lên cả khu sân bãi bầu không khí nặng nề, rờn rợn trước giờ thi."
+                "KHÔNG CHỈ LÀ QUÁI VẬT",
+                "CHIẾN ĐẤU VỚI ÁP LỰC & CHÍNH BẢN THÂN",
+                "THE GATEKEEPER • DEADLINE • DOUBT • PERFECTIONIST",
+                "KẺ THÙ MANG TÊN NỖI SỢ",
+                "Trên hành trình này, Khôi không đơn thuần đánh với những điểm số vô hồn — mà đối mặt trực diện với cú sốc đại học, áp lực thời gian, nỗi hoài nghi chính mình và căn bệnh cầu toàn.",
+                Color.web("#EF4444")
         ));
         slides.add(new StorySlide(
-                "00:20",
-                "NGUỒN CƠN BIẾN CỐ",
-                "TÒA NHÀ B1 • GIẢNG ĐƯỜNG",
-                "ÁNH ĐÈN BẤT THƯỜNG Ở B1",
-                "Từ phía sâu trong khuôn viên, tòa giảng đường B1 vẫn hắt ra những ô cửa sáng đèn vàng bất thường giữa đêm khuya. Mọi dấu hiệu kỳ lạ trong trường dường như đều bắt nguồn từ nơi này, trong khi thời khắc điểm thi buổi sáng đang mỗi lúc một đến gần."
+                "THE LAST SEMESTER",
+                "HỌC KỲ CUỐI CÙNG",
+                "CỔNG PARABOL → TÒA NHÀ B1",
+                "BẮT ĐẦU HÀNH TRÌNH 5 NĂM",
+                "Và ở cuối con đường là Cánh Cửa Tốt Nghiệp tại Tòa nhà B1. Khôi siết chặt tay, bước qua Cổng Parabol ngày khai giảng: hành trình trở thành kỹ sư Bách Khoa chính thức bắt đầu!",
+                Color.web("#FACC15")
         ));
     }
 
@@ -107,7 +116,7 @@ public class IntroStoryState implements GameState {
         }
         StorySlide current = slides.get(currentIndex);
         if (revealedChars < current.narrative().length()) {
-            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 55.0);
+            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 56.0);
         }
     }
 
@@ -128,9 +137,9 @@ public class IntroStoryState implements GameState {
         skipBtnY = topY;
 
         double dotsTotalW = slides.size() * 24.0 - 10.0;
-        double headerBoxW = Math.min(580.0, skipBtnX - marginX - dotsTotalW - 48.0);
+        double headerBoxW = Math.min(600.0, skipBtnX - marginX - dotsTotalW - 48.0);
         StoryCutsceneRenderer.drawPixelFrame(gc, marginX, topY, headerBoxW, topH,
-                Color.web("#141936"), Color.web("#DC2626"), Color.web("#FDE047"));
+                Color.web("#141936"), slide.accent(), Color.web("#FDE047"));
 
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13.5));
@@ -146,7 +155,7 @@ public class IntroStoryState implements GameState {
                 gc.setFill(Color.web("#FACC15"));
                 gc.fillRect(dx - 2, dy - 2, 16, 16);
             } else if (i < currentIndex) {
-                gc.setFill(Color.web("#DC2626"));
+                gc.setFill(slide.accent());
                 gc.fillRect(dx, dy, 12, 12);
             } else {
                 gc.setFill(Color.web("#334155"));
@@ -167,14 +176,14 @@ public class IntroStoryState implements GameState {
         double artY = topY + topH + 24.0;
 
         StoryCutsceneRenderer.drawPixelFrame(gc, artX - 4, artY - 4, artW + 8, artH + 8,
-                Color.web("#050811"), Color.web("#F59E0B"), Color.web("#FEF08A"));
+                Color.web("#050811"), slide.accent(), Color.web("#FEF08A"));
 
         gc.save();
         try {
             gc.beginPath();
             gc.rect(artX, artY, artW, artH);
             gc.clip();
-            StoryCutsceneRenderer.renderIntroScene(gc, currentIndex, artX, artY, artW, artH, elapsedTime);
+            LastSemesterCutsceneRenderer.renderIntroScene(gc, currentIndex, artX, artY, artW, artH, elapsedTime);
         } finally {
             gc.restore();
         }
@@ -185,7 +194,7 @@ public class IntroStoryState implements GameState {
         double boxH = Math.max(172.0, h - boxY - 22.0);
 
         StoryCutsceneRenderer.drawPixelFrame(gc, boxX, boxY, boxW, boxH,
-                Color.web("#0B101D"), Color.web("#DC2626"), Color.web("#FEF08A"));
+                Color.web("#0B101D"), slide.accent(), Color.web("#FEF08A"));
 
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 21));
@@ -206,7 +215,7 @@ public class IntroStoryState implements GameState {
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#FACC15"));
         String prompt = (currentIndex == slides.size() - 1)
-                ? "Nhấn ENTER / SPACE để vào Bách Khoa  ▶"
+                ? "Nhấn ENTER / SPACE để bước qua Cổng Parabol (Năm Nhất)  ▶"
                 : "Nhấn ENTER / SPACE để tiếp tục  ▶";
         gc.fillText(prompt, boxX + boxW - 32.0, boxY + boxH - 16.0);
     }

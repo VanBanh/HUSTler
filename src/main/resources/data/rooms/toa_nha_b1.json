@@ -1,10 +1,10 @@
 {
   "id": "toa_nha_b1",
-  "name": "Tòa nhà B1",
+  "name": "Chương V • Tòa Nhà B1 — Hội Trường Bảo Vệ (Học Kỳ Cuối)",
   "width": 1280,
   "height": 720,
   "safeZone": false,
-  "bgm": "boss_epic",
+  "bgm": "bgm_boss_epic",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
@@ -14,35 +14,45 @@
     { "x": 968, "y": 456, "width": 192, "height": 24 }
   ],
   "relic": {
-    "id": "relic_mat_ma_b1",
-    "name": "Thẻ Ngắt Cầu Dao B1",
+    "id": "relic_bao_cao_do_an",
+    "name": "Báo Cáo Đồ Án Tốt Nghiệp",
+    "monologue": "Lần này không còn chiến đấu để hơn ai nữa — chỉ để giữ trọn lời hứa với chính mình 5 năm trước.",
     "x": 812,
     "y": 300
   },
   "npcs": [
     {
       "id": "npc_co_van_b1",
-      "name": "Cố Vấn Học Tập B1",
-      "x": 1112,
-      "y": 540,
-      "action": "FINAL_CLEAR",
+      "name": "Thầy Hướng Dẫn (Hội Đồng B1)",
+      "x": 1040,
+      "y": 376,
+      "action": "UNLOCK_CH5A",
       "dialogueId": "dialogue_co_van_b1"
     }
   ],
   "enemies": [
-    { "type": "TruotMon", "x": 340, "y": 565 },
-    { "type": "DiemF", "x": 560, "y": 320 },
-    { "type": "ThesisBoss", "x": 872, "y": 545 }
+    { "type": "DiemF", "x": 520, "y": 318 },
+    { "type": "ThesisBoss", "x": 860, "y": 545 }
   ],
   "portals": [
     {
-      "id": "portal_b1_to_stadium",
+      "id": "portal_b1_to_research",
       "x": 45,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "stadium_hust",
+      "targetRoom": "phong_nghien_cuu",
       "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_b1_to_graduation",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "hanh_lang_tot_nghiep",
+      "targetX": 110,
       "targetY": 544
     }
   ]

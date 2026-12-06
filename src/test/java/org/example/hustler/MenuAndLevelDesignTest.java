@@ -6,12 +6,14 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import org.example.hustler.state.ChapterTransitionState;
 import org.example.hustler.state.GameOverState;
 import org.example.hustler.state.GameState;
 import org.example.hustler.state.GameStateManager;
 import org.example.hustler.state.IntroStoryState;
 import org.example.hustler.state.MainMenuState;
 import org.example.hustler.state.OutroStoryState;
+import org.example.hustler.ui.BossIntroBanner;
 import org.example.hustler.ui.DialogueBox;
 import org.example.hustler.ui.DialogueNode;
 import org.example.hustler.ui.DialogueOption;
@@ -239,12 +241,16 @@ public class MenuAndLevelDesignTest {
 
     @Test
     void testCantinD3AndStadiumHustDeliverables() throws Exception {
-        // 1. Kiểm tra nghiệm thu Căn tin D3 (khu an toàn, NPC Cô Bán Cơm)
+        // 1. Kiểm tra Cổng Parabol mở đầu (Safe Zone Năm Nhất) & Căn tin D3 (có Cô Bán Cơm)
+        try (InputStream is = getClass().getResourceAsStream("/data/rooms/cong_parabol.json")) {
+            assertNotNull(is, "File cong_parabol.json phải tồn tại");
+            JsonNode parabol = mapper.readTree(is);
+            assertTrue(parabol.path("safeZone").asBoolean(), "Cổng Parabol ngày nhập học phải là khu an toàn (safeZone: true)");
+        }
+
         try (InputStream is = getClass().getResourceAsStream("/data/rooms/cantin_d3.json")) {
             assertNotNull(is, "File cantin_d3.json phải tồn tại");
             JsonNode cantin = mapper.readTree(is);
-
-            assertTrue(cantin.path("safeZone").asBoolean(), "Căn tin D3 phải là khu vực an toàn (safeZone: true)");
 
             boolean foundCoBanCom = false;
             for (JsonNode npc : cantin.path("npcs")) {
@@ -256,7 +262,7 @@ public class MenuAndLevelDesignTest {
             assertTrue(foundCoBanCom, "Căn tin D3 phải có NPC Cô Bán Cơm (npc_co_ban_com)");
         }
 
-        // 2. Kiểm tra nghiệm thu Sân vận động Bách Khoa (khu vực deadline thể chất)
+        // 2. Kiểm tra nghiệm thu Sân vận động Bách Khoa (khu vực đêm mưa Năm Ba)
         try (InputStream is = getClass().getResourceAsStream("/data/rooms/stadium_hust.json")) {
             assertNotNull(is, "File stadium_hust.json phải tồn tại");
             JsonNode stadium = mapper.readTree(is);
@@ -271,7 +277,6 @@ public class MenuAndLevelDesignTest {
             }
             assertTrue(foundTeacher, "Sân vận động phải có NPC Thầy Giáo Thể Chất");
 
-            // Có kẻ địch (Trượt Môn hoặc Boss CTDL&GT)
             assertTrue(stadium.path("enemies").isArray() && stadium.path("enemies").size() > 0,
                     "Sân vận động phải có quái vật học đường xuất hiện");
         }
@@ -313,11 +318,66 @@ public class MenuAndLevelDesignTest {
             }
         }
 
-        // Xác minh 4 Boss môn học chuẩn TV3 đều được bố trí trong chiến dịch 5 map
-        assertTrue(allEnemyTypes.contains("BossDaiSo"), "Chiến dịch phải có BossDaiSo");
-        assertTrue(allEnemyTypes.contains("BossGiaiTich"), "Chiến dịch phải có BossGiaiTich");
-        assertTrue(allEnemyTypes.contains("BossCTDLGT"), "Chiến dịch phải có BossCTDLGT");
-        assertTrue(allEnemyTypes.contains("ThesisBoss"), "Chiến dịch phải có ThesisBoss ở màn cuối");
+        // Xác minh đủ 7 phòng và 6 Boss cốt truyện "HUSTler: Học Kỳ Cuối (The Last Semester)"
+        assertTrue(allEnemyTypes.contains("BossDaiSo"), "Chiến dịch phải có BossDaiSo (Chương I)");
+        assertTrue(allEnemyTypes.contains("BossGiaiTich"), "Chiến dịch phải có BossGiaiTich (Chương II)");
+        assertTrue(allEnemyTypes.contains("BossCTDLGT"), "Chiến dịch phải có BossCTDLGT (Chương III-A)");
+        assertTrue(allEnemyTypes.contains("DoubtBoss"), "Chiến dịch phải có DoubtBoss — Bản Ngã Hoài Nghi (Chương III-B)");
+        assertTrue(allEnemyTypes.contains("PerfectionistBoss"), "Chiến dịch phải có PerfectionistBoss — Kẻ Cầu Toàn (Chương IV)");
+        assertTrue(allEnemyTypes.contains("ThesisBoss"), "Chiến dịch phải có ThesisBoss — Cánh Cửa Tốt Nghiệp (Chương V)");
+    }
+
+    @Test
+    void testTheLastSemesterTenMapsRelicMonologuesAndChapterTransitions() throws Exception {
+        // 1. Xác minh đủ 10 phòng (5 Chương x 2 khu vực), bắt đầu ở cong_parabol, kết ở hanh_lang_tot_nghiep
+        try (InputStream is = getClass().getResourceAsStream("/data/world_graph.json")) {
+            assertNotNull(is);
+            JsonNode graph = mapper.readTree(is);
+            assertEquals("cong_parabol", graph.path("startRoom").asText(), "Hành trình phải bắt đầu tại Cổng Parabol ngày nhập học");
+            assertEquals(10, graph.path("rooms").size(), "Cốt truyện The Last Semester phải có đủ 10 phòng (5 chương x 2 khu vực)");
+            for (JsonNode r : graph.path("rooms")) {
+                String id = r.path("id").asText();
+                try (InputStream roomIs = getClass().getResourceAsStream("/data/rooms/" + id + ".json")) {
+                    assertNotNull(roomIs);
+                    JsonNode room = mapper.readTree(roomIs);
+                    assertFalse(room.path("relic").path("monologue").asText().isBlank(),
+                            "Relic của phòng " + id + " phải có lời độc thoại nội tâm (monologue)");
+                }
+            }
+        }
+
+        // Kiểm tra Hành Lang Lễ Tốt Nghiệp là khu an toàn có đủ Nam, Linh, Tuấn, Thầy Hướng Dẫn
+        try (InputStream gradIs = getClass().getResourceAsStream("/data/rooms/hanh_lang_tot_nghiep.json")) {
+            assertNotNull(gradIs);
+            JsonNode gradRoom = mapper.readTree(gradIs);
+            assertTrue(gradRoom.path("safeZone").asBoolean());
+            assertEquals(0, gradRoom.path("enemies").size(), "Hành Lang Lễ Tốt Nghiệp không có quái");
+            assertEquals(4, gradRoom.path("npcs").size(), "Hành Lang Lễ Tốt Nghiệp phải có đủ 4 NPC (Nam, Linh, Tuấn, Thầy Hướng Dẫn)");
+        }
+
+        // 2. Xác minh ChapterTransitionState & BossIntroBanner
+        GameStateManager gsm = new GameStateManager();
+        MockGameState nextRoomState = new MockGameState();
+        ChapterTransitionState year3Transition = ChapterTransitionState.createYear3CollapseTransition(gsm, () -> nextRoomState);
+        gsm.setState(year3Transition);
+        assertEquals(2, year3Transition.getSlideCount());
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertSame(nextRoomState, gsm.getCurrentState());
+
+        BossIntroBanner banner = new BossIntroBanner();
+        banner.showBossIntro("CHƯƠNG III", "THE DOUBT — BẢN NGÃ HOÀI NGHI", "Mày thực sự nghĩ mình có thể tốt nghiệp sao?", null);
+        assertTrue(banner.isBossIntroActive());
+        banner.update(3.0);
+        assertFalse(banner.isBossIntroActive(), "BossIntroBanner phải tự ẩn sau khi hết thời lượng");
+
+        banner.showRelicMonologue("Mảnh Gương Ký Ức", "Kẻ thù lớn nhất nằm trong chính đầu mình.");
+        assertTrue(banner.isMonologueActive());
+        banner.update(6.0);
+        assertFalse(banner.isMonologueActive());
+
+        // 3. Xác minh OutroStoryState (The Last Day) có đủ 5 slide vẽ riêng
+        OutroStoryState outro = new OutroStoryState(gsm, () -> nextRoomState);
+        assertEquals(5, outro.getSlideCount(), "Outro The Last Day phải gồm đủ 5 slide (Nền đen -> Lễ tốt nghiệp -> Parabol -> Tin nhắn Tuấn -> Ảnh nhóm)");
     }
 
     private static KeyEvent keyPressed(KeyCode code) {

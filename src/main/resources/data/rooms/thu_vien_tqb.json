@@ -1,10 +1,10 @@
 {
   "id": "thu_vien_tqb",
-  "name": "Thư viện Tạ Quang Bửu",
+  "name": "Chương II • Thư Viện TQB 23:30 (Năm Hai)",
   "width": 1280,
   "height": 720,
   "safeZone": false,
-  "bgm": "corridor_action",
+  "bgm": "bgm_night_rain",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
@@ -14,44 +14,44 @@
     { "x": 976, "y": 480, "width": 168, "height": 24 }
   ],
   "relic": {
-    "id": "relic_the_tqb",
-    "name": "Thẻ Từ Kho Lưu Trữ",
+    "id": "relic_ca_phe_tan",
+    "name": "Ly Cà Phê Đá Tan",
+    "monologue": "Ly thứ ba trong đêm. Bạn bè xung quanh ai cũng đang chạy nhanh hơn mình — lòng bắt đầu thấy nặng trĩu.",
     "x": 880,
     "y": 304
   },
   "npcs": [
     {
-      "id": "npc_thu_thu",
-      "name": "Thủ Thư Tạ Quang Bửu",
+      "id": "npc_linh_tqb",
+      "name": "Linh (Bạn Cùng Khoa)",
       "x": 576,
       "y": 356,
-      "action": "UNLOCK_STADIUM",
-      "dialogueId": "dialogue_thu_thu"
+      "action": "UNLOCK_CH2A",
+      "dialogueId": "dialogue_linh_tqb"
     }
   ],
   "enemies": [
     { "type": "DiemF", "x": 360, "y": 368 },
-    { "type": "TruotMon", "x": 650, "y": 565 },
-    { "type": "BossGiaiTich", "x": 880, "y": 545 }
+    { "type": "TruotMon", "x": 740, "y": 565 }
   ],
   "portals": [
     {
-      "id": "portal_tqb_to_parabol",
+      "id": "portal_tqb_to_d3",
       "x": 45,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "cong_parabol",
+      "targetRoom": "cantin_d3",
       "targetX": 1080,
       "targetY": 544
     },
     {
-      "id": "portal_tqb_to_stadium",
+      "id": "portal_tqb_to_lab",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "stadium_hust",
+      "targetRoom": "phong_may_lab",
       "targetX": 130,
       "targetY": 544
     }

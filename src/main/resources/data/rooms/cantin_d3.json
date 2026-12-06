@@ -1,41 +1,65 @@
 {
   "id": "cantin_d3",
-  "name": "Căn tin D3",
+  "name": "Chương I • Giảng Đường & Căn Tin D3 (Kẻ Gác Cổng)",
   "width": 1280,
   "height": 720,
-  "safeZone": true,
-  "bgm": "cantin_chill",
+  "safeZone": false,
+  "bgm": "bgm_campus_bright",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
-    { "x": 288, "y": 544, "width": 152, "height": 24 },
-    { "x": 488, "y": 464, "width": 256, "height": 24 }
+    { "x": 260, "y": 536, "width": 176, "height": 24 },
+    { "x": 496, "y": 452, "width": 236, "height": 24 },
+    { "x": 790, "y": 376, "width": 200, "height": 24 }
   ],
   "relic": {
-    "id": "relic_den_pin",
-    "name": "Đèn Pin & Sổ Tay",
-    "x": 600,
-    "y": 416
+    "id": "relic_so_tay_tu_duy",
+    "name": "Sổ Tay Tư Duy Đại Cương",
+    "monologue": "Bài học Năm Nhất: Điểm 10 cấp 3 không còn đủ — phải học cách phân tích và đứng vững sau cú sốc đầu tiên.",
+    "x": 872,
+    "y": 328
   },
   "npcs": [
     {
       "id": "npc_co_ban_com",
       "name": "Cô Bán Cơm D3",
-      "x": 860,
+      "x": 210,
       "y": 540,
-      "action": "HEAL_FULL",
+      "action": "HEAL_ONLY",
       "dialogueId": "dialogue_co_ban_com"
+    },
+    {
+      "id": "npc_nam_d3",
+      "name": "Nam (Bạn Cùng Phòng)",
+      "x": 575,
+      "y": 372,
+      "action": "UNLOCK_CH1B",
+      "dialogueId": "dialogue_nam_d3"
     }
   ],
-  "enemies": [],
+  "enemies": [
+    { "type": "DiemF", "x": 440, "y": 340 },
+    { "type": "DiemF", "x": 720, "y": 325 },
+    { "type": "BossDaiSo", "x": 860, "y": 545 }
+  ],
   "portals": [
     {
-      "id": "portal_cantin_to_parabol",
-      "x": 1165,
+      "id": "portal_d3_to_parabol",
+      "x": 45,
       "y": 515,
       "width": 65,
       "height": 105,
       "targetRoom": "cong_parabol",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_d3_to_tqb",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "thu_vien_tqb",
       "targetX": 130,
       "targetY": 544
     }

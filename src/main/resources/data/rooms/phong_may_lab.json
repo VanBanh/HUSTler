@@ -1,0 +1,58 @@
+{
+  "id": "phong_may_lab",
+  "name": "Chương II • Phòng Máy Tính & Lab (Ác Mộng Deadline)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_night_rain",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 236, "y": 524, "width": 196, "height": 24 },
+    { "x": 500, "y": 436, "width": 248, "height": 24 },
+    { "x": 820, "y": 364, "width": 212, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_dong_code_3h",
+    "name": "Dòng Code Lúc 3 Giờ Sáng",
+    "monologue": "02:59 AM — 47 lỗi đỏ còn lại trước khi cổng nộp bài khóa. Áp lực thời gian như bóp nghẹt từng nhịp thở.",
+    "x": 910,
+    "y": 316
+  },
+  "npcs": [
+    {
+      "id": "npc_nam_lab",
+      "name": "Nam (Đêm Chạy Deadline)",
+      "x": 292,
+      "y": 444,
+      "action": "UNLOCK_CH2B",
+      "dialogueId": "dialogue_nam_lab"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 540, "y": 565 },
+    { "type": "BossGiaiTich", "x": 875, "y": 545 }
+  ],
+  "portals": [
+    {
+      "id": "portal_lab_to_tqb",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "thu_vien_tqb",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_lab_to_stadium",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "stadium_hust",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}

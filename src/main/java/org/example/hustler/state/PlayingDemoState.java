@@ -17,8 +17,10 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.graphics.AmbientWeatherRenderer;
 import org.example.hustler.graphics.HustCharacterRenderer;
 import org.example.hustler.graphics.HustWorldRenderer;
+import org.example.hustler.ui.BossIntroBanner;
 import org.example.hustler.ui.DialogueBox;
 import org.example.hustler.ui.DialogueNode;
 import org.example.hustler.ui.DialogueOption;
@@ -36,9 +38,12 @@ public class PlayingDemoState implements GameState {
     private final GameStateManager gsm;
     private final DialogueBox dialogueBox = new DialogueBox();
     private final StoryBanner storyBanner = new StoryBanner();
+    private final BossIntroBanner bossIntroBanner = new BossIntroBanner();
     private final ObjectMapper mapper = new ObjectMapper();
     private final Set<KeyCode> pressedKeys = new HashSet<>();
     private final Set<String> collectedRelics = new HashSet<>();
+    private final Set<String> shownChapterIntros = new HashSet<>();
+    private final Set<String> shownTransitions = new HashSet<>();
 
     private static final Map<String, WritableImage> PLATFORM_SPRITE_CACHE = new HashMap<>();
 
@@ -55,21 +60,21 @@ public class PlayingDemoState implements GameState {
     private double invulnTimer = 0;
     private double animTime = 0;
 
-    private int playerHp = 80;
+    private int playerHp = 100;
 
-    private boolean introCantinCompleted = false;
-    private boolean ch1ParabolCleared = false;
-    private boolean ch2TqbCleared = false;
-    private boolean ch3StadiumCleared = false;
-    private boolean ch4FinaleCompleted = false;
-    private boolean pendingOutro = false;
+    private boolean ch1aParabolCleared = false;
+    private boolean ch1bD3Cleared = false;
+    private boolean ch2aTqbCleared = false;
+    private boolean ch2bLabCleared = false;
+    private boolean ch3aStadiumCleared = false;
+    private boolean ch3bKtxCleared = false;
+    private boolean ch4aC1Cleared = false;
+    private boolean ch4bResearchCleared = false;
+    private boolean ch5aB1Cleared = false;
+    private boolean graduationReached = false;
+    private double promiseFlashTimer = -1.0;
 
-    private boolean ch1IntroShown = false;
-    private boolean ch2IntroShown = false;
-    private boolean ch3IntroShown = false;
-    private boolean ch4IntroShown = false;
-
-    private String questStatus = "Lấy [Đèn Pin & Sổ Tay] trên kệ cao và trò chuyện với Cô Bán Cơm";
+    private String questStatus = "Nhặt [Giấy Báo Trúng Tuyển ĐHBK] trên cao và nói chuyện với Tuấn";
     private String statusMessage = "A/D: Di chuyển | SPACE: Nhảy | E: Trò chuyện / Vào cổng | ESC: Tạm dừng";
 
     private static final double P = 4.0;
@@ -83,26 +88,20 @@ public class PlayingDemoState implements GameState {
         this.gsm = gsm;
         setupProgressiveDialogues();
         loadStartRoomFromWorldGraph();
-
-        storyBanner.showChapter(
-                "KHỞI ĐẦU  •  CĂN TIN D3",
-                "CHUẨN BỊ TRƯỚC KHI RA SÂN",
-                "Trong quầy bếp sáng đèn, Cô Bán Cơm đang vẫy tay gọi Minh lại ăn tạm bát cơm cho lại sức. Đừng quên nhảy lên kệ cao lấy chiếc [Đèn Pin & Sổ Tay] trước khi mở cửa ra Cổng Parabol!"
-        );
     }
 
     private void loadStartRoomFromWorldGraph() {
         try (InputStream is = getClass().getResourceAsStream("/data/world_graph.json")) {
             if (is != null) {
                 JsonNode graph = mapper.readTree(is);
-                String startRoomId = graph.path("startRoom").asText("cantin_d3");
+                String startRoomId = graph.path("startRoom").asText("cong_parabol");
                 loadRoom(startRoomId, -1, -1);
                 return;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        loadRoom("cantin_d3", -1, -1);
+        loadRoom("cong_parabol", -1, -1);
     }
 
     private void loadRoom(String roomId, double spawnX, double spawnY) {
@@ -124,97 +123,178 @@ public class PlayingDemoState implements GameState {
             updateRoomQuestSummary(roomId);
             statusMessage = "Địa điểm: " + currentRoom.path("name").asText(getRoomDisplayName(roomId));
 
-            if ("cong_parabol".equals(roomId) && !ch1IntroShown) {
-                ch1IntroShown = true;
-                storyBanner.showChapter(
-                        "CHẶNG I  •  CỔNG PARABOL",
-                        "CÁNH CỔNG BỊ PHONG ẤN",
-                        "Cổng Parabol đã bị lớp sương đỏ khóa chặt. Phía trên vòm cổng có một [Mảnh Phù Hiệu Cổng] đang phát tín hiệu lạ — hãy leo lên các bệ cao thu thập nó và bàn bạc cùng SV Tình Nguyện K69!"
-                );
-            } else if ("thu_vien_tqb".equals(roomId) && !ch2IntroShown) {
-                ch2IntroShown = true;
-                storyBanner.showChapter(
-                        "CHẶNG II  •  THƯ VIỆN TẠ QUANG BỬU",
-                        "SẢNH ĐỒNG HỒ GIỮA ĐÊM KHUYA",
-                        "Cả tòa thư viện chìm trong ánh đèn mờ. Cô Thủ thư đang đứng ở sảnh đồng hồ, còn chiếc [Thẻ Từ Kho Lưu Trữ] mở lối tắt qua Sân vận động vừa rơi ở tầng đọc sách phía trên."
-                );
-            } else if ("stadium_hust".equals(roomId) && !ch3IntroShown) {
-                ch3IntroShown = true;
-                storyBanner.showChapter(
-                        "CHẶNG III  •  SÂN VẬN ĐỘNG BÁCH KHOA",
-                        "ĐƯỜNG CHẠY GIỮA MÀN SƯƠNG",
-                        "Mặt đất vẫn rung nhẹ từ phía Tòa nhà B1. Hãy vượt qua đường piste, tìm [Chìa Khóa Cổng Sau] và gặp Thầy Giáo Thể Chất trên khán đài cao để mở lối sang B1."
-                );
-            } else if ("toa_nha_b1".equals(roomId) && !ch4IntroShown) {
-                ch4IntroShown = true;
-                storyBanner.showChapter(
-                        "CHẶNG CUỐI  •  TÒA NHÀ B1",
-                        "TÂM CHẤN GIẢNG ĐƯỜNG TRUNG TÂM",
-                        "Tòa nhà B1 chính là nơi phát ra đợt rung chấn nửa đêm! Trước sảnh có Boss CTDL & GT án ngữ — hãy leo lên tầng trên lấy [Thẻ Ngắt Cầu Dao B1] rồi tới gặp Cố Vấn Học Tập ở cuối sảnh."
-                );
+            if (!shownChapterIntros.contains(roomId)) {
+                shownChapterIntros.add(roomId);
+                triggerRoomEntrancePresentation(roomId);
             }
         } catch (Exception e) {
             statusMessage = "Lỗi đọc JSON: " + e.getMessage();
         }
     }
 
-    private void updateRoomQuestSummary(String roomId) {
+    private void triggerRoomEntrancePresentation(String roomId) {
         switch (roomId) {
+            case "cong_parabol" -> storyBanner.showChapter(
+                    "CHƯƠNG I  •  CỔNG PARABOL (NĂM NHẤT)",
+                    "NGÀY NHẬP HỌC — GIẤC MƠ MÀU HỒNG",
+                    "Nắng thu rực rỡ trước Cổng Parabol. Tuấn đang đứng vẫy tay phía trước, còn [Giấy Báo Trúng Tuyển ĐHBK] lấp lánh trên bệ đá cao — hãy trò chuyện với Tuấn để bắt đầu Năm Nhất!"
+            );
             case "cantin_d3" -> {
-                if (canEnterRoom("cong_parabol")) {
-                    questStatus = "Đã sẵn sàng! Đi qua cổng phải ra Cổng Parabol";
-                } else {
-                    boolean hasItem = collectedRelics.contains("relic_den_pin");
-                    questStatus = (hasItem ? "✔ Đèn Pin" : "○ Lấy [Đèn Pin] trên kệ")
-                            + "  |  " + (introCantinCompleted ? "✔ Cô Bán Cơm" : "○ Gặp Cô Bán Cơm");
-                }
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG I • KẺ GÁC CỔNG ĐẠI CƯƠNG",
+                        "THE GATEKEEPER — ĐẠI SỐ TUYẾN TÍNH",
+                        "Điểm 10 cấp 3 của cậu ở đây chẳng có nghĩa lý gì!",
+                        Color.web("#EF4444")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG I  •  GIẢNG ĐƯỜNG & CĂN TIN D3",
+                        "CÚ SỐC ĐẠI HỌC ĐẦU TIÊN",
+                        "Cô Bán Cơm D3 luôn sẵn sàng hồi đầy 100 HP cho Khôi. Hãy vượt qua Kẻ Gác Cổng Đại Số, lấy [Sổ Tay Tư Duy Đại Cương] và gặp Nam ở tầng trên!"
+                );
             }
-            case "cong_parabol" -> {
-                if (canEnterRoom("thu_vien_tqb")) {
-                    questStatus = "Lối sang Thư viện Tạ Quang Bửu đã mở!";
-                } else {
-                    boolean hasItem = collectedRelics.contains("relic_phu_hieu");
-                    questStatus = (hasItem ? "✔ Phù Hiệu" : "○ Nhặt [Mảnh Phù Hiệu] trên cao")
-                            + "  |  " + (ch1ParabolCleared ? "✔ SV Tình Nguyện" : "○ Gặp SV Tình Nguyện");
-                }
-            }
-            case "thu_vien_tqb" -> {
-                if (canEnterRoom("stadium_hust")) {
-                    questStatus = "Lối sang Sân vận động Bách Khoa đã mở!";
-                } else {
-                    boolean hasItem = collectedRelics.contains("relic_the_tqb");
-                    questStatus = (hasItem ? "✔ Thẻ Kho" : "○ Lấy [Thẻ Từ Kho] tầng trên")
-                            + "  |  " + (ch2TqbCleared ? "✔ Thủ Thư TQB" : "○ Gặp Thủ Thư TQB");
-                }
+            case "thu_vien_tqb" -> storyBanner.showChapter(
+                    "CHƯƠNG II  •  THƯ VIỆN TQB 23:30 (NĂM HAI)",
+                    "KHI THỰC TẾ BẮT ĐẦU NGHIỀN NÁT ƯỚC MƠ",
+                    "Ánh đèn huỳnh quang lạnh hắt lên bàn đọc sách. Linh đang ôn bài tập lớn ở tầng giữa, còn [Ly Cà Phê Đá Tan] nằm trên tầng đọc sách cao."
+            );
+            case "phong_may_lab" -> {
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG II • ÁP LỰC THỜI GIAN",
+                        "THE DEADLINE — ÁC MỘNG GIẢI TÍCH & CODE LỖI",
+                        "Đồng hồ đang đếm ngược từng giây. Bạn cậu đi thực tập hết rồi — cậu vẫn đứng yên à?",
+                        Color.web("#38BDF8")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG II  •  PHÒNG MÁY TÍNH & LAB",
+                        "ĐỒNG HỒ ĐẾM NGƯỢC ĐỎ RỰC",
+                        "Nam đang vùi đầu fix lỗi trong Phòng Máy Tính. Hãy lấy [Dòng Code Lúc 3 Giờ Sáng] trên kệ cao và chốt đồ án cùng Nam để sang Năm Ba!"
+                );
             }
             case "stadium_hust" -> {
-                if (canEnterRoom("toa_nha_b1")) {
-                    questStatus = "Cổng sau sang Tòa nhà B1 đã mở!";
-                } else {
-                    boolean hasItem = collectedRelics.contains("relic_chia_khoa_svd");
-                    questStatus = (hasItem ? "✔ Chìa Khóa" : "○ Lấy [Chìa Khóa Cổng Sau]")
-                            + "  |  " + (ch3StadiumCleared ? "✔ Thầy Thể Chất" : "○ Gặp Thầy Thể Chất");
-                }
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG III • SỰ SỤP ĐỔ TRONG MƯA",
+                        "VÒNG LẶP VÔ HẠN — CTDL & GIẢI THUẬT",
+                        "Càng cố bước đi, vòng lặp thất bại càng kéo cậu quay lại vạch xuất phát.",
+                        Color.web("#A855F7")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
+                        "ĐÁY SÂU CỦA CÔ ĐỘC",
+                        "Nhóm đồ án tan rã, mưa rơi nặng hạt trên đường chạy. Hãy nhặt [Tin Nhắn Chưa Gửi] và gặp Thầy Giáo Thể Chất trên khán đài cao."
+                );
+            }
+            case "ktx_me_cung" -> {
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG III • ĐỐI DIỆN CHÍNH BẢN THÂN",
+                        "THE DOUBT — BẢN NGÃ HOÀI NGHI",
+                        "Mày thực sự nghĩ mình có thể tốt nghiệp sao?",
+                        Color.web("#C084FC")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG III  •  KTX U ÁM & MÊ CUNG CODE",
+                        "BÓNG ĐEN GIỐNG HỆT MINH KHÔI",
+                        "Không còn ai xung quanh nữa — chỉ còn tiếng nói tự ti mang hình hài của chính cậu. Hãy đọc [Bức Thư Của Nam] và nhặt [Mảnh Gương Ký Ức] để phá vỡ bóng tối!"
+                );
+            }
+            case "khuon_vien_c1" -> storyBanner.showChapter(
+                    "CHƯƠNG IV  •  KHUÔN VIÊN C1 NẮNG CHIỀU (NĂM TƯ)",
+                    "THE AWAKENING — ĐỨNG DẬY SAU THẤT BẠI",
+                    "Nắng chiều ấm áp trở lại trên sân C1! Tuấn và Linh đang đợi Minh Khôi ở tầng giữa để cùng làm dự án lớn. Hãy nhặt [Bản Vẽ Dự Án Chung] nhé!"
+            );
+            case "phong_nghien_cuu" -> {
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG IV • CẠM BẪY CỦA SỰ CẦU TOÀN",
+                        "THE PERFECTIONIST — CỖ MÁY CẦU TOÀN",
+                        "99% vẫn là thất bại! Xóa hết đi làm lại từ đầu!",
+                        Color.web("#14B8A6")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG IV  •  PHÒNG NGHIÊN CỨU & TRIỂN LÃM",
+                        "TÀI NĂNG KHÔNG BẰNG SỰ KIÊN TRÌ",
+                        "Thầy Hướng Dẫn đang chờ bên cạnh khu mô hình công nghệ. Hãy lấy [Nguyên Mẫu Dự Án Năm Tư] và trò chuyện cùng thầy để bước vào Học Kỳ Cuối!"
+                );
             }
             case "toa_nha_b1" -> {
-                if (ch4FinaleCompleted) {
-                    questStatus = "HOÀN THÀNH: Giải cứu Tòa nhà B1 trước giờ thi";
-                } else {
-                    boolean hasItem = collectedRelics.contains("relic_mat_ma_b1");
-                    questStatus = (hasItem ? "✔ Thẻ Cầu Dao" : "○ Lấy [Thẻ Ngắt Cầu Dao] tầng trên")
-                            + "  |  ○ Gặp Cố Vấn Học Tập B1";
-                }
+                bossIntroBanner.showBossIntro(
+                        "CHƯƠNG V • HỌC KỲ CUỐI (THE LAST SEMESTER)",
+                        "THE GRADUATION — CÁNH CỬA TỐT NGHIỆP",
+                        "Năm năm trước, cậu đã hứa gì trước Cổng Parabol?",
+                        Color.web("#FACC15")
+                );
+                storyBanner.showChapter(
+                        "CHƯƠNG V  •  TÒA NHÀ B1 — HỘI TRƯỜNG BẢO VỆ",
+                        "TRẬN CHIẾN CUỐI CÙNG",
+                        "Hội trường B1 ngập ánh nắng vàng. Hãy lấy [Báo Cáo Đồ Án Tốt Nghiệp] ở tầng trên và gặp Thầy Hướng Dẫn để mở lối sang Hành Lang Lễ Tốt Nghiệp!"
+                );
             }
+            case "hanh_lang_tot_nghiep" -> {
+                graduationReached = true;
+                storyBanner.showChapter(
+                        "THE LAST DAY  •  HÀNH LANG LỄ TỐT NGHIỆP",
+                        "MỌI NGƯỜI ĐỀU ĐANG CHỜ CẬU",
+                        "Không còn áp lực hay quái vật nào nữa. Nam, Linh, Tuấn và Thầy Hướng Dẫn đang đứng chúc mừng dọc hành lang. Hãy bước tới gặp hình bóng Minh Khôi (18 tuổi) ở cuối vòm sáng và nhấn [E]!"
+                );
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void updateRoomQuestSummary(String roomId) {
+        switch (roomId) {
+            case "cong_parabol" -> questStatus = canEnterRoom("cantin_d3")
+                    ? "Bắt đầu Năm Nhất! Qua cổng phải vào Giảng Đường & Căn Tin D3"
+                    : (collectedRelics.contains("relic_giay_bao") ? "✔ Giấy Báo" : "○ Nhặt [Giấy Báo Trúng Tuyển]")
+                    + "  |  " + (ch1aParabolCleared ? "✔ Tuấn K69" : "○ Gặp Tuấn K69");
+            case "cantin_d3" -> questStatus = canEnterRoom("thu_vien_tqb")
+                    ? "Vượt Năm Nhất! Qua cổng phải sang Thư Viện TQB (Năm Hai)"
+                    : (collectedRelics.contains("relic_so_tay_tu_duy") ? "✔ Sổ Tay" : "○ Nhặt [Sổ Tay Tư Duy]")
+                    + "  |  " + (ch1bD3Cleared ? "✔ Nam" : "○ Gặp Nam (tầng trên)");
+            case "thu_vien_tqb" -> questStatus = canEnterRoom("phong_may_lab")
+                    ? "Sang Phòng Máy Tính & Lab đối mặt Ác Mộng Deadline!"
+                    : (collectedRelics.contains("relic_ca_phe_tan") ? "✔ Cà Phê" : "○ Nhặt [Ly Cà Phê Đá Tan]")
+                    + "  |  " + (ch2aTqbCleared ? "✔ Linh" : "○ Gặp Linh");
+            case "phong_may_lab" -> questStatus = canEnterRoom("stadium_hust")
+                    ? "Qua Năm Hai! Qua cổng phải bước sang Chương III (Năm Ba)"
+                    : (collectedRelics.contains("relic_dong_code_3h") ? "✔ Dòng Code 3h" : "○ Nhặt [Dòng Code 3 Giờ Sáng]")
+                    + "  |  " + (ch2bLabCleared ? "✔ Nam (Lab)" : "○ Gặp Nam (Lab)");
+            case "stadium_hust" -> questStatus = canEnterRoom("ktx_me_cung")
+                    ? "Về Phòng KTX U Ám — Đối diện Bản Ngã Hoài Nghi!"
+                    : (collectedRelics.contains("relic_tin_nhan_chua_gui") ? "✔ Tin Nhắn" : "○ Nhặt [Tin Nhắn Chưa Gửi]")
+                    + "  |  " + (ch3aStadiumCleared ? "✔ Thầy Thể Chất" : "○ Gặp Thầy Thể Chất");
+            case "ktx_me_cung" -> questStatus = canEnterRoom("khuon_vien_c1")
+                    ? "Vượt bóng tối Năm Ba! Bước ra Khuôn Viên C1 (Năm Tư)"
+                    : (collectedRelics.contains("relic_guong_ky_uc") ? "✔ Mảnh Gương" : "○ Nhặt [Mảnh Gương Ký Ức]")
+                    + "  |  " + (ch3bKtxCleared ? "✔ Thư Nam" : "○ Đọc [Bức Thư Của Nam]");
+            case "khuon_vien_c1" -> questStatus = canEnterRoom("phong_nghien_cuu")
+                    ? "Cùng cả nhóm tiến vào Phòng Nghiên Cứu & Triển Lãm!"
+                    : (collectedRelics.contains("relic_ban_ve_c1") ? "✔ Bản Vẽ" : "○ Nhặt [Bản Vẽ Dự Án Chung]")
+                    + "  |  " + (ch4aC1Cleared ? "✔ Tuấn & Linh" : "○ Gặp Tuấn & Linh");
+            case "phong_nghien_cuu" -> questStatus = canEnterRoom("toa_nha_b1")
+                    ? "Qua Năm Tư! Bước vào Học Kỳ Cuối tại Tòa Nhà B1"
+                    : (collectedRelics.contains("relic_nguyen_mau_c1") ? "✔ Nguyên Mẫu" : "○ Nhặt [Nguyên Mẫu Năm Tư]")
+                    + "  |  " + (ch4bResearchCleared ? "✔ Thầy Hướng Dẫn" : "○ Gặp Thầy Hướng Dẫn");
+            case "toa_nha_b1" -> questStatus = canEnterRoom("hanh_lang_tot_nghiep")
+                    ? "Cánh Cửa Tốt Nghiệp đã mở! Qua cổng phải vào Hành Lang Lễ Tốt Nghiệp"
+                    : (collectedRelics.contains("relic_bao_cao_do_an") ? "✔ Báo Cáo Đồ Án" : "○ Lấy [Báo Cáo Đồ Án]")
+                    + "  |  " + (ch5aB1Cleared ? "✔ Hội Đồng B1" : "○ Gặp Thầy Hướng Dẫn B1");
+            case "hanh_lang_tot_nghiep" ->
+                    questStatus = "★ GẶP BẠN BÈ & BƯỚC TỚI HÌNH BÓNG KHÔI (18 TUỔI) Ở CUỐI HÀNH LANG NHẤN [E]!";
         }
     }
 
     private String getRoomDisplayName(String roomId) {
         return switch (roomId) {
-            case "cantin_d3" -> "Căn tin D3";
             case "cong_parabol" -> "Cổng Parabol";
-            case "thu_vien_tqb" -> "Thư viện Tạ Quang Bửu";
-            case "stadium_hust" -> "Sân vận động Bách Khoa";
-            case "toa_nha_b1" -> "Tòa nhà B1";
+            case "cantin_d3" -> "Giảng Đường & Căn Tin D3";
+            case "thu_vien_tqb" -> "Thư Viện Tạ Quang Bửu";
+            case "phong_may_lab" -> "Phòng Máy Tính & Lab";
+            case "stadium_hust" -> "SVĐ Bách Khoa";
+            case "ktx_me_cung" -> "Phòng KTX U Ám";
+            case "khuon_vien_c1" -> "Khuôn Viên C1";
+            case "phong_nghien_cuu" -> "Phòng Nghiên Cứu & Lab";
+            case "toa_nha_b1" -> "Tòa Nhà B1";
+            case "hanh_lang_tot_nghiep" -> "Hành Lang Lễ Tốt Nghiệp";
             default -> roomId.replace('_', ' ');
         };
     }
@@ -253,6 +333,11 @@ public class PlayingDemoState implements GameState {
     @Override
     public void handleKeyPressed(KeyEvent e) {
         KeyCode code = e.getCode();
+
+        if (bossIntroBanner.isBossIntroActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
+            bossIntroBanner.dismissBossIntro();
+            return;
+        }
 
         if (storyBanner.isActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
             storyBanner.handleAdvanceInput(code);
@@ -296,6 +381,10 @@ public class PlayingDemoState implements GameState {
 
     @Override
     public void handleMouseClicked(MouseEvent e) {
+        if (bossIntroBanner.isBossIntroActive()) {
+            bossIntroBanner.dismissBossIntro();
+            return;
+        }
         if (storyBanner.isActive()) {
             storyBanner.handleMouseClick();
             return;
@@ -307,60 +396,100 @@ public class PlayingDemoState implements GameState {
 
     private void handleInteract() {
         if (currentRoom == null) return;
-        String roomId = currentRoom.path("id").asText("cantin_d3");
+        String roomId = currentRoom.path("id").asText("cong_parabol");
+
+        // Khoảnh khắc cuối cùng tại Hành Lang Lễ Tốt Nghiệp: nhấn [E] gặp Minh Khôi (18 tuổi) ở cuối hành lang!
+        if ("hanh_lang_tot_nghiep".equals(roomId) && promiseFlashTimer < 0) {
+            double ghostX = 1068.0;
+            double ghostY = 544.0;
+            if (Math.abs(playerX - ghostX) < 115 && Math.abs(playerY - ghostY) < 115) {
+                pressedKeys.clear();
+                promiseFlashTimer = 0.0;
+                statusMessage = "\"Chúng ta... đã làm được rồi!\" — Bước vào The Last Day...";
+                return;
+            }
+        }
 
         for (JsonNode npc : currentRoom.path("npcs")) {
             double npcX = npc.path("x").asDouble();
             double npcY = npc.path("y").asDouble();
             if (Math.abs(playerX - npcX) < 115 && Math.abs(playerY - npcY) < 115) {
                 pressedKeys.clear();
-                String dialogueId = npc.path("dialogueId").asText("dialogue_co_ban_com");
+                String dialogueId = npc.path("dialogueId").asText("dialogue_tuan_parabol");
                 dialogueBox.startDialogue(dialogueId, action -> {
                     switch (action) {
-                        case "UNLOCK_INTRO" -> {
-                            introCantinCompleted = true;
-                            playerHp = 100;
-                            updateRoomQuestSummary(roomId);
-                            statusMessage = collectedRelics.contains("relic_den_pin")
-                                    ? "Hồi đầy 100 HP! Lối ra Cổng Parabol đã mở."
-                                    : "Hồi đầy 100 HP! Hãy nhảy lên kệ cao lấy [Đèn Pin & Sổ Tay] nữa nhé.";
-                        }
                         case "HEAL_ONLY" -> {
                             playerHp = 100;
-                            statusMessage = "Ăn bát cơm sườn nóng hồi đầy 100/100 HP!";
+                            statusMessage = "Hồi đầy 100/100 HP!";
                         }
-                        case "UNLOCK_CH1" -> {
-                            ch1ParabolCleared = true;
+                        case "UNLOCK_CH1A" -> {
+                            ch1aParabolCleared = true;
                             updateRoomQuestSummary(roomId);
-                            statusMessage = collectedRelics.contains("relic_phu_hieu")
-                                    ? "Đã đủ manh mối! Lối sang Thư viện Tạ Quang Bửu đã mở."
-                                    : "Đã nhận đồ phòng thân! Hãy leo bệ cao nhặt [Mảnh Phù Hiệu Cổng].";
+                            statusMessage = collectedRelics.contains("relic_giay_bao")
+                                    ? "Lối vào Giảng Đường & Căn Tin D3 đã mở!"
+                                    : "Hãy nhảy lên bục cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] nữa nhé!";
                         }
-                        case "UNLOCK_CH2" -> {
-                            ch2TqbCleared = true;
+                        case "UNLOCK_CH1B" -> {
+                            ch1bD3Cleared = true;
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_so_tay_tu_duy")
+                                    ? "Vượt Năm Nhất! Cổng sang Năm Hai (Thư Viện TQB) đã mở."
+                                    : "Hãy lấy [Sổ Tay Tư Duy Đại Cương] ở tầng trên để qua Năm Nhất.";
+                        }
+                        case "UNLOCK_CH2A" -> {
+                            ch2aTqbCleared = true;
                             playerHp = Math.min(100, playerHp + 20);
                             updateRoomQuestSummary(roomId);
-                            statusMessage = collectedRelics.contains("relic_the_tqb")
-                                    ? "Đã mở cửa nối (+20 HP)! Lối sang Sân vận động đã sẵn sàng."
-                                    : "Đã nhận chỉ dẫn (+20 HP)! Hãy lên tầng cao lấy [Thẻ Từ Kho Lưu Trữ].";
+                            statusMessage = collectedRelics.contains("relic_ca_phe_tan")
+                                    ? "Hồi +20 HP! Cổng sang Phòng Máy Tính & Lab đã mở."
+                                    : "Hồi +20 HP! Hãy lấy [Ly Cà Phê Đá Tan] tầng trên.";
                         }
-                        case "UNLOCK_CH3" -> {
-                            ch3StadiumCleared = true;
+                        case "UNLOCK_CH2B" -> {
+                            ch2bLabCleared = true;
                             playerHp = Math.min(100, playerHp + 20);
                             updateRoomQuestSummary(roomId);
-                            statusMessage = collectedRelics.contains("relic_chia_khoa_svd")
-                                    ? "Đã mở chốt cổng sang Tòa nhà B1 (+20 HP)!"
-                                    : "Đã nhận lệnh mở cổng (+20 HP)! Hãy lấy [Chìa Khóa Cổng Sau] phía đông.";
+                            statusMessage = collectedRelics.contains("relic_dong_code_3h")
+                                    ? "Chốt bài tập lớn Năm Hai! Lối sang Năm Ba (SVĐ Bách Khoa) đã mở."
+                                    : "Hãy lấy [Dòng Code Lúc 3 Giờ Sáng] trên kệ cao để qua Năm Hai.";
                         }
-                        case "UNLOCK_CH4" -> {
-                            if (!collectedRelics.contains("relic_mat_ma_b1")) {
-                                statusMessage = "Chưa thể ngắt cầu dao! Hãy leo lên tầng trên lấy [Thẻ Ngắt Cầu Dao B1] trước.";
-                                return;
-                            }
-                            ch4FinaleCompleted = true;
-                            pendingOutro = true;
+                        case "UNLOCK_CH3A" -> {
+                            ch3aStadiumCleared = true;
+                            playerHp = Math.min(100, playerHp + 20);
                             updateRoomQuestSummary(roomId);
-                            statusMessage = "Chúc mừng! Toàn bộ cổng trường Bách Khoa đã mở lại.";
+                            statusMessage = collectedRelics.contains("relic_tin_nhan_chua_gui")
+                                    ? "Hồi +20 HP! Lối về Phòng KTX U Ám đã mở."
+                                    : "Hồi +20 HP! Hãy nhặt [Tin Nhắn Chưa Gửi] phía đông.";
+                        }
+                        case "UNLOCK_CH3B" -> {
+                            ch3bKtxCleared = true;
+                            playerHp = Math.min(100, playerHp + 25);
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_guong_ky_uc")
+                                    ? "Vượt qua sự sụp đổ Năm Ba! Cổng ra Khuôn Viên C1 (Năm Tư) đã mở."
+                                    : "Hãy nhặt [Mảnh Gương Ký Ức] giữa phòng để bước ra ánh sáng.";
+                        }
+                        case "UNLOCK_CH4A" -> {
+                            ch4aC1Cleared = true;
+                            playerHp = 100;
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_ban_ve_c1")
+                                    ? "Hồi đầy 100 HP! Lối vào Phòng Nghiên Cứu & Triển Lãm đã mở."
+                                    : "Hồi đầy 100 HP! Hãy nhặt [Bản Vẽ Dự Án Chung] trên cao.";
+                        }
+                        case "UNLOCK_CH4B" -> {
+                            ch4bResearchCleared = true;
+                            playerHp = 100;
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_nguyen_mau_c1")
+                                    ? "Hồi đầy 100 HP! Cánh cửa Học Kỳ Cuối (Tòa Nhà B1) đã mở!"
+                                    : "Hồi đầy 100 HP! Hãy nhặt [Nguyên Mẫu Dự Án Năm Tư] trên bục cao.";
+                        }
+                        case "UNLOCK_CH5A" -> {
+                            ch5aB1Cleared = true;
+                            updateRoomQuestSummary(roomId);
+                            statusMessage = collectedRelics.contains("relic_bao_cao_do_an")
+                                    ? "Bảo vệ thành công! Bước qua cổng phải vào Hành Lang Lễ Tốt Nghiệp!"
+                                    : "Hãy lấy [Báo Cáo Đồ Án Tốt Nghiệp] ở tầng trên rồi bước sang Hành Lang Lễ Tốt Nghiệp.";
                         }
                     }
                 });
@@ -379,18 +508,58 @@ public class PlayingDemoState implements GameState {
                 }
                 double targetX = portal.path("targetX").asDouble(130);
                 double targetY = portal.path("targetY").asDouble(544);
-                loadRoom(targetRoom, targetX, targetY);
+                transitionToRoomWithStory(targetRoom, targetX, targetY);
                 return;
             }
         }
     }
 
+    private void transitionToRoomWithStory(String targetRoom, double targetX, double targetY) {
+        if (!shownTransitions.contains(targetRoom)) {
+            ChapterTransitionState cutscene = switch (targetRoom) {
+                case "thu_vien_tqb" -> ChapterTransitionState.createYear2PressureTransition(gsm, () -> {
+                    loadRoom(targetRoom, targetX, targetY);
+                    return this;
+                });
+                case "stadium_hust" -> ChapterTransitionState.createYear3CollapseTransition(gsm, () -> {
+                    loadRoom(targetRoom, targetX, targetY);
+                    return this;
+                });
+                case "ktx_me_cung" -> ChapterTransitionState.createYear3DoubtMirrorTransition(gsm, () -> {
+                    loadRoom(targetRoom, targetX, targetY);
+                    return this;
+                });
+                case "khuon_vien_c1" -> ChapterTransitionState.createYear4AwakeningTransition(gsm, () -> {
+                    loadRoom(targetRoom, targetX, targetY);
+                    return this;
+                });
+                case "toa_nha_b1" -> ChapterTransitionState.createYear5FinalTransition(gsm, () -> {
+                    loadRoom(targetRoom, targetX, targetY);
+                    return this;
+                });
+                default -> null;
+            };
+            if (cutscene != null) {
+                shownTransitions.add(targetRoom);
+                pressedKeys.clear();
+                gsm.setState(cutscene);
+                return;
+            }
+        }
+        loadRoom(targetRoom, targetX, targetY);
+    }
+
     private boolean canEnterRoom(String targetRoom) {
         return switch (targetRoom) {
-            case "cong_parabol" -> introCantinCompleted && collectedRelics.contains("relic_den_pin");
-            case "thu_vien_tqb" -> ch1ParabolCleared && collectedRelics.contains("relic_phu_hieu");
-            case "stadium_hust" -> ch2TqbCleared && collectedRelics.contains("relic_the_tqb");
-            case "toa_nha_b1" -> ch3StadiumCleared && collectedRelics.contains("relic_chia_khoa_svd");
+            case "cantin_d3" -> ch1aParabolCleared && collectedRelics.contains("relic_giay_bao");
+            case "thu_vien_tqb" -> ch1bD3Cleared && collectedRelics.contains("relic_so_tay_tu_duy");
+            case "phong_may_lab" -> ch2aTqbCleared && collectedRelics.contains("relic_ca_phe_tan");
+            case "stadium_hust" -> ch2bLabCleared && collectedRelics.contains("relic_dong_code_3h");
+            case "ktx_me_cung" -> ch3aStadiumCleared && collectedRelics.contains("relic_tin_nhan_chua_gui");
+            case "khuon_vien_c1" -> ch3bKtxCleared && collectedRelics.contains("relic_guong_ky_uc");
+            case "phong_nghien_cuu" -> ch4aC1Cleared && collectedRelics.contains("relic_ban_ve_c1");
+            case "toa_nha_b1" -> ch4bResearchCleared && collectedRelics.contains("relic_nguyen_mau_c1");
+            case "hanh_lang_tot_nghiep" -> ch5aB1Cleared && collectedRelics.contains("relic_bao_cao_do_an");
             default -> true;
         };
     }
@@ -399,11 +568,15 @@ public class PlayingDemoState implements GameState {
     public void update(double deltaTime) {
         animTime += deltaTime;
         storyBanner.update(deltaTime);
+        bossIntroBanner.update(deltaTime);
 
-        if (pendingOutro && !dialogueBox.isActive()) {
-            pendingOutro = false;
-            pressedKeys.clear();
-            gsm.setState(new OutroStoryState(gsm));
+        if (promiseFlashTimer >= 0) {
+            promiseFlashTimer += Math.max(0.0, deltaTime);
+            if (promiseFlashTimer >= 1.15) {
+                promiseFlashTimer = -1.0;
+                pressedKeys.clear();
+                gsm.setState(new OutroStoryState(gsm));
+            }
             return;
         }
 
@@ -484,10 +657,14 @@ public class PlayingDemoState implements GameState {
 
         if (Math.abs(playerCenterX - (rx + 16)) < 38 && Math.abs(playerCenterY - (ry + 16)) < 46) {
             collectedRelics.add(relicId);
-            String relicName = relic.path("name").asText("Vật phẩm");
+            String relicName = relic.path("name").asText("Ký ức");
+            String monologue = relic.path("monologue").asText("");
             String roomId = currentRoom.path("id").asText("cantin_d3");
             updateRoomQuestSummary(roomId);
             statusMessage = "Đã thu thập [" + relicName + "]!";
+            if (!monologue.isBlank()) {
+                bossIntroBanner.showRelicMonologue(relicName, monologue);
+            }
         }
     }
 
@@ -506,7 +683,7 @@ public class PlayingDemoState implements GameState {
                     && playerY < ey + 46 && playerY + PLAYER_H > ey;
 
             if (overlap) {
-                int dmg = ch2TqbCleared ? 10 : 15;
+                int dmg = ch2aTqbCleared ? 10 : 15;
                 playerHp = Math.max(0, playerHp - dmg);
                 if (playerHp <= 0) {
                     pressedKeys.clear();
@@ -530,10 +707,12 @@ public class PlayingDemoState implements GameState {
         return switch (type) {
             case "DiemF" -> "Điểm F";
             case "TruotMon" -> "Trượt Môn";
-            case "BossDaiSo" -> "Boss Đại Số";
-            case "BossGiaiTich" -> "Boss Giải Tích";
-            case "BossCTDLGT" -> "Boss CTDL & GT";
-            case "ThesisBoss" -> "Boss Đồ Án (ThesisBoss)";
+            case "BossDaiSo" -> "Kẻ Gác Cổng • Đại Số";
+            case "BossGiaiTich" -> "Áp Lực • Giải Tích";
+            case "BossCTDLGT" -> "Vòng Lặp • CTDL & GT";
+            case "DoubtBoss" -> "Bản Ngã Hoài Nghi (The Doubt)";
+            case "PerfectionistBoss" -> "Kẻ Cầu Toàn (The Perfectionist)";
+            case "ThesisBoss" -> "Cánh Cửa Tốt Nghiệp (ThesisBoss)";
             default -> type;
         };
     }
@@ -542,6 +721,8 @@ public class PlayingDemoState implements GameState {
         return "BossDaiSo".equals(type)
                 || "BossGiaiTich".equals(type)
                 || "BossCTDLGT".equals(type)
+                || "DoubtBoss".equals(type)
+                || "PerfectionistBoss".equals(type)
                 || "ThesisBoss".equals(type);
     }
 
@@ -572,12 +753,17 @@ public class PlayingDemoState implements GameState {
         boolean safeZone = currentRoom.path("safeZone").asBoolean(false);
 
         switch (roomId) {
-            case "cantin_d3" -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
             case "cong_parabol" -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
+            case "cantin_d3" -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
             case "thu_vien_tqb" -> HustWorldRenderer.renderTaQuangBuuScene(gc, animTime);
+            case "phong_may_lab" -> HustWorldRenderer.renderComputerLabScene(gc, animTime);
             case "stadium_hust" -> HustWorldRenderer.renderStadiumScene(gc, animTime);
+            case "ktx_me_cung" -> HustWorldRenderer.renderKtxMazeScene(gc, animTime);
+            case "khuon_vien_c1" -> HustWorldRenderer.renderKhuonVienC1Scene(gc, animTime);
+            case "phong_nghien_cuu" -> HustWorldRenderer.renderResearchHallScene(gc, animTime);
             case "toa_nha_b1" -> HustWorldRenderer.renderToaNhaB1Scene(gc, animTime);
-            default -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
+            case "hanh_lang_tot_nghiep" -> HustWorldRenderer.renderGraduationCorridorScene(gc, animTime);
+            default -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
         }
 
         renderThemedPlatforms(gc, roomId);
@@ -585,6 +771,9 @@ public class PlayingDemoState implements GameState {
         renderPortals(gc);
         renderNpcs(gc);
         renderEnemies(gc);
+        if ("hanh_lang_tot_nghiep".equals(roomId)) {
+            renderAge18PromiseGhost(gc);
+        }
 
         if (!(invulnTimer > 0 && ((int) (animTime * 16) % 2 == 0))) {
             boolean isRunning = Math.abs(velocityX) > 25 && onGround;
@@ -592,9 +781,51 @@ public class PlayingDemoState implements GameState {
                     facingDir, isRunning, onGround, animTime);
         }
 
+        AmbientWeatherRenderer.render(gc, roomId, animTime, "hanh_lang_tot_nghiep".equals(roomId));
+
+        if (promiseFlashTimer >= 0) {
+            double flashAlpha = Math.min(1.0, promiseFlashTimer / 1.0);
+            gc.setFill(Color.rgb(255, 251, 235, flashAlpha));
+            gc.fillRect(0, 0, 1280, 720);
+        }
+
         renderHudCard(gc, safeZone);
         storyBanner.render(gc);
+        bossIntroBanner.render(gc);
         dialogueBox.render(gc);
+    }
+
+    private void renderAge18PromiseGhost(GraphicsContext gc) {
+        double gx = 1068.0;
+        double gy = 544.0 + Math.sin(animTime * 2.4) * 3.0;
+
+        RadialGradient halo = new RadialGradient(0, 0, gx + 23, gy + 38, 130, false, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.rgb(254, 249, 195, 0.78)),
+                new Stop(0.55, Color.rgb(250, 204, 21, 0.30)),
+                new Stop(1.0, Color.TRANSPARENT));
+        gc.setFill(halo);
+        gc.fillOval(gx - 107, gy - 92, 260, 260);
+
+        gc.save();
+        gc.setGlobalAlpha(0.88);
+        HustCharacterRenderer.render(gc, gx, gy, PLAYER_W, PLAYER_H, -1, false, true, animTime);
+        gc.restore();
+
+        boolean near = Math.abs(playerX - gx) < 115 && Math.abs(playerY - gy) < 115;
+        double bubbleCenterX = Math.min(1050.0, gx + 23);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setFill(Color.rgb(15, 23, 42, 0.92));
+        gc.fillRoundRect(bubbleCenterX - 210, gy - 72, 420, 56, 12, 12);
+        gc.setStroke(Color.web("#FACC15"));
+        gc.setLineWidth(1.8);
+        gc.strokeRoundRect(bubbleCenterX - 210, gy - 72, 420, 56, 12, 12);
+
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
+        gc.setFill(Color.web("#FEF08A"));
+        gc.fillText("Minh Khôi (18 tuổi): \"Chúng ta... đã làm được rồi phải không?\"", bubbleCenterX, gy - 48);
+        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 12.5));
+        gc.setFill(near ? Color.web("#4ADE80") : Color.web("#E2E8F0"));
+        gc.fillText(near ? "★ NHẤN [E] ĐỂ HOÀN THÀNH LỜI HỨA 5 NĂM ★" : "Bước tới Cánh Cửa Tốt Nghiệp...", bubbleCenterX, gy - 26);
     }
 
     private void renderThemedPlatforms(GraphicsContext gc, String roomId) {
@@ -635,6 +866,15 @@ public class PlayingDemoState implements GameState {
             gc.fillText("LÀN 1", px + 145, py + 26);
             gc.fillText("LÀN 2", px + 135, py + 55);
             gc.fillText("LÀN 3", px + 125, py + 85);
+        } else if ("hanh_lang_tot_nghiep".equals(roomId)) {
+            // Thảm đỏ viền vàng lễ tốt nghiệp
+            gc.setFill(Color.web("#FACC15"));
+            gc.fillRect(px, py, pw, P * 2);
+            gc.setFill(Color.web("#991B1B"));
+            gc.fillRect(px, py + P * 2, pw, ph - P * 2);
+            gc.setFill(Color.web("#FDE047"));
+            gc.fillRect(px, py + P * 5, pw, P);
+            gc.fillRect(px, py + P * 20, pw, P);
         } else if ("cantin_d3".equals(roomId)) {
             gc.setFill(Color.web("#D97706"));
             gc.fillRect(px, py, pw, P * 2);
@@ -1225,7 +1465,7 @@ public class PlayingDemoState implements GameState {
 
             double bodyY = ny + 26 + breathe;
 
-            if ("npc_sv_tinh_nguyen".equals(id)) {
+            if ("npc_sv_tinh_nguyen".equals(id) || "npc_tuan_parabol".equals(id) || "npc_tuan_linh_c1".equals(id) || "npc_tuan_grad".equals(id)) {
                 gc.setFill(Color.web("#0284C7"));
                 gc.fillRoundRect(nx + 7, bodyY, 36, 32, 10, 10);
                 gc.setFill(Color.WHITE);
@@ -1236,7 +1476,7 @@ public class PlayingDemoState implements GameState {
                 gc.strokeLine(nx + 29, bodyY + 1, nx + 25, bodyY + 15);
                 gc.setFill(Color.WHITE);
                 gc.fillRect(nx + 22, bodyY + 14, 7, 9);
-            } else if ("npc_thu_thu".equals(id)) {
+            } else if ("npc_thu_thu".equals(id) || "npc_linh_tqb".equals(id) || "npc_linh_grad".equals(id)) {
                 gc.setFill(Color.web("#6D28D9"));
                 gc.fillRoundRect(nx + 7, bodyY, 36, 36, 10, 10);
                 gc.setFill(Color.web("#DDD6FE"));
@@ -1245,7 +1485,7 @@ public class PlayingDemoState implements GameState {
                 gc.fillRoundRect(nx + 31, bodyY + 10, 15, 19, 3, 3);
                 gc.setFill(Color.web("#FEF08A"));
                 gc.fillRect(nx + 33, bodyY + 12, 11, 15);
-            } else if ("npc_co_van_b1".equals(id)) {
+            } else if ("npc_co_van_b1".equals(id) || "npc_thay_huong_dan".equals(id) || "npc_thay_grad".equals(id)) {
                 gc.setFill(Color.web("#1E3A8A"));
                 gc.fillRoundRect(nx + 7, bodyY, 36, 34, 10, 10);
                 gc.setFill(Color.web("#F8FAFC"));
@@ -1254,6 +1494,11 @@ public class PlayingDemoState implements GameState {
                 gc.fillRect(nx + 23.5, bodyY + 5, 3, 13);
                 gc.setFill(Color.web("#FACC15"));
                 gc.fillRoundRect(nx + 32, bodyY + 11, 13, 17, 3, 3);
+            } else if ("npc_nam_d3".equals(id) || "npc_nam_lab".equals(id) || "npc_nam_ktx".equals(id) || "npc_nam_grad".equals(id)) {
+                gc.setFill(Color.web("#0F766E"));
+                gc.fillRoundRect(nx + 7, bodyY, 36, 32, 10, 10);
+                gc.setFill(Color.web("#CCFBF1"));
+                gc.fillRect(nx + 18, bodyY + 4, 14, 4);
             } else if ("npc_giang_vien_the_chat".equals(id)) {
                 gc.setFill(Color.web("#B82925"));
                 gc.fillRoundRect(nx + 6, bodyY, 38, 32, 10, 10);
@@ -1371,6 +1616,18 @@ public class PlayingDemoState implements GameState {
                         auraRgb = Color.rgb(56, 189, 248, 0.50);
                         shortTag = "GIẢI TÍCH";
                     }
+                    case "DoubtBoss" -> {
+                        topColor = Color.web("#312E81");
+                        botColor = Color.web("#090717");
+                        auraRgb = Color.rgb(192, 132, 252, 0.58);
+                        shortTag = "THE DOUBT";
+                    }
+                    case "PerfectionistBoss" -> {
+                        topColor = Color.web("#0D9488");
+                        botColor = Color.web("#134E4A");
+                        auraRgb = Color.rgb(45, 212, 191, 0.52);
+                        shortTag = "CẦU TOÀN";
+                    }
                     case "ThesisBoss" -> {
                         topColor = Color.web("#D97706");
                         botColor = Color.web("#7F1D1D");
@@ -1456,7 +1713,7 @@ public class PlayingDemoState implements GameState {
     private void renderHudCard(GraphicsContext gc, boolean safeZone) {
         gc.setFill(Color.rgb(15, 23, 42, 0.90));
         gc.fillRoundRect(24, 20, 740, 98, 14, 14);
-        gc.setStroke(ch4FinaleCompleted ? Color.web("#22C55E") : Color.web("#B82925"));
+        gc.setStroke(graduationReached ? Color.web("#22C55E") : Color.web("#B82925"));
         gc.setLineWidth(1.8);
         gc.strokeRoundRect(24, 20, 740, 98, 14, 14);
 
@@ -1475,7 +1732,7 @@ public class PlayingDemoState implements GameState {
         gc.setFill(playerHp > 40 ? Color.web("#22C55E") : Color.web("#EF4444"));
         gc.fillRoundRect(122, 59, 165 * (playerHp / 100.0), 14, 7, 7);
 
-        gc.setFill(ch4FinaleCompleted ? Color.web("#4ADE80") : Color.web("#FBBF24"));
+        gc.setFill(graduationReached ? Color.web("#4ADE80") : Color.web("#FBBF24"));
         gc.fillText(questStatus, 305, 72);
 
         gc.setFill(Color.web("#CBD5E1"));

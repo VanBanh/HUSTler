@@ -20,7 +20,7 @@ public class MainMenuState implements GameState {
             "THOÁT"
     };
     private final String[] subLabels = {
-            "Bước qua Cổng Parabol & giải mã bí ẩn HUST",
+            "Hành trình 5 năm Bách Khoa — Học Kỳ Cuối (The Last Semester)",
             "Phím di chuyển, nhảy & tương tác NPC",
             "Điều chỉnh âm lượng nhạc nền & hiệu ứng",
             "Đóng trò chơi HUSTler"

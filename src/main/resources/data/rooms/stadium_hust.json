@@ -1,10 +1,10 @@
 {
   "id": "stadium_hust",
-  "name": "Sân vận động Bách Khoa",
+  "name": "Chương III • SVĐ Bách Khoa Đêm Mưa (Sự Sụp Đổ)",
   "width": 1280,
   "height": 720,
   "safeZone": false,
-  "bgm": "stadium_sprint",
+  "bgm": "bgm_night_rain",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
     { "x": 0, "y": 620, "width": 1280, "height": 100 },
@@ -14,8 +14,9 @@
     { "x": 984, "y": 484, "width": 168, "height": 24 }
   ],
   "relic": {
-    "id": "relic_chia_khoa_svd",
-    "name": "Chìa Khóa Cổng Sau",
+    "id": "relic_tin_nhan_chua_gui",
+    "name": "Tin Nhắn Chưa Gửi",
+    "monologue": "\"Ê Tuấn, tối nay rảnh không...\" — Gõ xong rồi xóa. Có những đêm ngồi nhìn mưa mà không biết mình đang cố vì điều gì.",
     "x": 1052,
     "y": 436
   },
@@ -25,7 +26,7 @@
       "name": "Thầy Giáo Thể Chất",
       "x": 828,
       "y": 288,
-      "action": "UNLOCK_B1",
+      "action": "UNLOCK_CH3A",
       "dialogueId": "dialogue_giang_vien"
     }
   ],
@@ -36,22 +37,22 @@
   ],
   "portals": [
     {
-      "id": "portal_stadium_to_tqb",
+      "id": "portal_stadium_to_lab",
       "x": 45,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "thu_vien_tqb",
+      "targetRoom": "phong_may_lab",
       "targetX": 1080,
       "targetY": 544
     },
     {
-      "id": "portal_stadium_to_b1",
+      "id": "portal_stadium_to_ktx",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "toa_nha_b1",
+      "targetRoom": "ktx_me_cung",
       "targetX": 130,
       "targetY": 544
     }

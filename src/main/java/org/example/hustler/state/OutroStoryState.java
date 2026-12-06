@@ -8,15 +8,19 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.graphics.LastSemesterCutsceneRenderer;
 import org.example.hustler.graphics.StoryCutsceneRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+/**
+ * Phân cảnh kết thúc "THE LAST DAY" cho cốt truyện HUSTler: Học Kỳ Cuối (5 slide vẽ mới hoàn toàn).
+ */
 public class OutroStoryState implements GameState {
 
-    private record OutroSlide(String timeTag, String eventTag, String locationTag, String title, String narrative) {
+    private record OutroSlide(String timeTag, String eventTag, String locationTag, String title, String narrative, Color border) {
     }
 
     private final GameStateManager gsm;
@@ -45,25 +49,44 @@ public class OutroStoryState implements GameState {
     private void initSlides() {
         slides.clear();
         slides.add(new OutroSlide(
-                "05:30",
-                "GIẢI TRỪ PHONG ẤN",
-                "TÒA NHÀ B1 • TẦNG 1",
-                "NGẮT NGUỒN NHIỄU TẠI B1",
-                "Sau khi đánh bại ThesisBoss và thu hồi Thẻ Ngắt Cầu Dao cuối cùng, Minh cùng thầy Cố vấn học tập gạt cầu dao tổng tại sảnh tầng 1 Tòa nhà B1. Luồng chấn động đỏ thẫm lập tức tắt lịm, trả lại sự yên tĩnh cho toàn khu giảng đường."
+                "THE LAST DAY",
+                "NHÌN LẠI 5 NĂM",
+                "KÝ ỨC BÁCH KHOA",
+                "NHƯNG CUỐI CÙNG, CẬU VẪN Ở ĐÂY",
+                "\"Năm năm trước, cậu bước qua cánh cổng này với một giấc mơ. Cậu từng nghĩ chỉ cần đủ thông minh, mọi thứ sẽ trở nên dễ dàng. Nhưng cậu đã sai. Cậu đã thất bại, đã từng muốn bỏ cuộc. Nhưng cuối cùng, cậu vẫn ở đây.\"",
+                Color.web("#FACC15")
         ));
         slides.add(new OutroSlide(
-                "06:15",
-                "BÌNH MINH BÁCH KHOA",
+                "LỄ TỐT NGHIỆP",
+                "TÂN KỸ SƯ BÁCH KHOA",
+                "HỘI TRƯỜNG LỄ TỐT NGHIỆP",
+                "HOÀN THÀNH LỜI HỨA TUỔI 18",
+                "Khoác lên mình tấm áo cử nhân xanh Bách Khoa, Nguyễn Minh Khôi bước lên bục nhận tấm bằng đỏ từ tay Thầy Hướng Dẫn. Tiếng vỗ tay vang lên khắp hội trường — lời hứa năm năm trước cuối cùng đã trở thành sự thật.",
+                Color.web("#F59E0B")
+        ));
+        slides.add(new OutroSlide(
+                "HOÀNG HÔN ẤM ÁP",
+                "BƯỚC RA KHỎI CỔNG TRƯỜNG",
                 "CỔNG PARABOL • ĐƯỜNG GIẢI PHÓNG",
-                "TRỜI SÁNG TRÊN KHUÔN VIÊN",
-                "Ánh nắng sớm xuyên qua hàng cây cổ thụ, chiếu rọi Cổng Parabol nay đã thông thoáng trở lại. Những bóng ma Điểm F và lớp sương đỏ đêm qua tan biến hoàn toàn trong tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang."
+                "NGOÁI NHÌN LẠI LẦN CUỐI",
+                "Khôi bước ra khỏi Cổng Parabol, trên tay cầm tấm bằng tốt nghiệp trong ánh nắng chiều dịu dàng. Cậu ngoái nhìn lại hàng cây và giảng đường lần cuối — nơi từng làm cậu bật khóc nhưng cũng dạy cậu cách trưởng thành.",
+                Color.web("#FB923C")
         ));
         slides.add(new OutroSlide(
-                "06:55",
-                "HOÀN THÀNH HÀNH TRÌNH",
-                "GIẢNG ĐƯỜNG B1 • PHÒNG THI",
-                "SẴN SÀNG CHO GIỜ THI",
-                "Minh bước vào phòng thi tại Tòa nhà B1 với đầy đủ thẻ sinh viên, bút thước và sự tự tin sau một đêm vượt qua mọi nỗi ám ảnh thi cử. Đồng hồ điểm 06:55 — thử thách đêm Bách Khoa đã khép lại trọn vẹn."
+                "TING! • TIN NHẮN MỚI",
+                "TỪ TUẤN (BẠN THÂN K69)",
+                "CỔNG TRẦN ĐẠI NGHĨA",
+                "KHÔNG CÒN SỢ BẮT ĐẦU LẠI NỮA",
+                "Điện thoại rung lên với tin nhắn của Tuấn: \"Ê, tốt nghiệp rồi. Giờ đi đâu tiếp?\" Khôi mỉm cười nhắn lại: \"Không biết. Nhưng lần này, tao không còn sợ bắt đầu lại nữa.\"",
+                Color.web("#4ADE80")
+        ));
+        slides.add(new OutroSlide(
+                "THE END",
+                "HUSTler: THE LAST SEMESTER",
+                "KỶ NIỆM 5 NĂM ĐẠI HỌC BÁCH KHOA",
+                "CẢM ƠN VÌ ĐÃ ĐỒNG HÀNH CÙNG MINH KHÔI",
+                "Dưới Cổng Parabol, Minh Khôi chụp bức ảnh kỷ niệm cuối cùng bên Tuấn, Linh, Nam và Thầy Hướng Dẫn. Một chương đã khép lại thật đẹp — và một hành trình mới đang mở ra phía trước.",
+                Color.web("#FACC15")
         ));
     }
 
@@ -93,7 +116,7 @@ public class OutroStoryState implements GameState {
         }
         OutroSlide current = slides.get(currentIndex);
         if (revealedChars < current.narrative().length()) {
-            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 55.0);
+            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 52.0);
         }
     }
 
@@ -116,7 +139,7 @@ public class OutroStoryState implements GameState {
         double dotsTotalW = slides.size() * 24.0 - 10.0;
         double headerBoxW = Math.min(580.0, skipBtnX - marginX - dotsTotalW - 48.0);
         StoryCutsceneRenderer.drawPixelFrame(gc, marginX, topY, headerBoxW, topH,
-                Color.web("#0F2922"), Color.web("#22C55E"), Color.web("#FDE047"));
+                Color.web("#0F2922"), slide.border(), Color.web("#FDE047"));
 
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13.5));
@@ -153,14 +176,14 @@ public class OutroStoryState implements GameState {
         double artY = topY + topH + 24.0;
 
         StoryCutsceneRenderer.drawPixelFrame(gc, artX - 4, artY - 4, artW + 8, artH + 8,
-                Color.web("#050811"), Color.web("#22C55E"), Color.web("#FEF08A"));
+                Color.web("#050811"), slide.border(), Color.web("#FEF08A"));
 
         gc.save();
         try {
             gc.beginPath();
             gc.rect(artX, artY, artW, artH);
             gc.clip();
-            StoryCutsceneRenderer.renderOutroScene(gc, currentIndex, artX, artY, artW, artH, elapsedTime);
+            LastSemesterCutsceneRenderer.renderOutroScene(gc, currentIndex, artX, artY, artW, artH, elapsedTime);
         } finally {
             gc.restore();
         }
@@ -171,7 +194,7 @@ public class OutroStoryState implements GameState {
         double boxH = Math.max(172.0, h - boxY - 22.0);
 
         StoryCutsceneRenderer.drawPixelFrame(gc, boxX, boxY, boxW, boxH,
-                Color.web("#0B101D"), Color.web("#22C55E"), Color.web("#FEF08A"));
+                Color.web("#0B101D"), slide.border(), Color.web("#FEF08A"));
 
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 21));
@@ -192,7 +215,7 @@ public class OutroStoryState implements GameState {
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#FACC15"));
         String prompt = (currentIndex == slides.size() - 1)
-                ? "Nhấn ENTER / SPACE để về Menu chính  ▶"
+                ? "THE END — Nhấn ENTER / SPACE để về Menu chính  ▶"
                 : "Nhấn ENTER / SPACE để tiếp tục  ▶";
         gc.fillText(prompt, boxX + boxW - 32.0, boxY + boxH - 16.0);
     }

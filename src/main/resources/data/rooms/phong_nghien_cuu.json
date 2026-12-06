@@ -1,0 +1,58 @@
+{
+  "id": "phong_nghien_cuu",
+  "name": "Chương IV • Phòng Nghiên Cứu & Triển Lãm (Kẻ Cầu Toàn)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_campus_bright",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 220, "y": 524, "width": 196, "height": 24 },
+    { "x": 484, "y": 436, "width": 236, "height": 24 },
+    { "x": 792, "y": 356, "width": 224, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_nguyen_mau_c1",
+    "name": "Nguyên Mẫu Dự Án Năm Tư",
+    "monologue": "Bài học Năm Tư: Hoàn thành tốt quý hơn hoàn hảo trên giấy. Cứ làm, sai thì sửa đến cùng!",
+    "x": 886,
+    "y": 308
+  },
+  "npcs": [
+    {
+      "id": "npc_thay_huong_dan",
+      "name": "Thầy Hướng Dẫn",
+      "x": 566,
+      "y": 356,
+      "action": "UNLOCK_CH4B",
+      "dialogueId": "dialogue_thay_huong_dan"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 420, "y": 565 },
+    { "type": "PerfectionistBoss", "x": 860, "y": 545 }
+  ],
+  "portals": [
+    {
+      "id": "portal_research_to_c1",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "khuon_vien_c1",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_research_to_b1",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "toa_nha_b1",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}
