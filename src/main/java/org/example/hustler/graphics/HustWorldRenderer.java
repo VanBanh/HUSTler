@@ -1,4 +1,4 @@
-package org.example.hustler.ui;
+package org.example.hustler.graphics;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;

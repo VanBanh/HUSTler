@@ -17,11 +17,11 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.graphics.HustCharacterRenderer;
+import org.example.hustler.graphics.HustWorldRenderer;
 import org.example.hustler.ui.DialogueBox;
 import org.example.hustler.ui.DialogueNode;
 import org.example.hustler.ui.DialogueOption;
-import org.example.hustler.ui.HustCharacterRenderer;
-import org.example.hustler.ui.HustWorldRenderer;
 import org.example.hustler.ui.StoryBanner;
 
 import java.io.InputStream;
@@ -62,6 +62,7 @@ public class PlayingDemoState implements GameState {
     private boolean ch2TqbCleared = false;
     private boolean ch3StadiumCleared = false;
     private boolean ch4FinaleCompleted = false;
+    private boolean pendingOutro = false;
 
     private boolean ch1IntroShown = false;
     private boolean ch2IntroShown = false;
@@ -357,13 +358,9 @@ public class PlayingDemoState implements GameState {
                                 return;
                             }
                             ch4FinaleCompleted = true;
+                            pendingOutro = true;
                             updateRoomQuestSummary(roomId);
                             statusMessage = "Chúc mừng! Toàn bộ cổng trường Bách Khoa đã mở lại.";
-                            storyBanner.showChapter(
-                                    "HỒI KẾT  •  BÌNH MINH TRÊN TÒA NHÀ B1",
-                                    "TRỜI SÁNG Ở BÁCH KHOA",
-                                    "Dùng [Thẻ Ngắt Cầu Dao B1], Minh và thầy Cố vấn ngắt thành công nguồn nhiễu tại tầng 1. Màn sương đỏ lập tức tan biến, tiếng chuông đồng hồ Thư viện Tạ Quang Bửu ngân vang báo hiệu trời sáng kịp giờ vào phòng thi!"
-                            );
                         }
                     }
                 });
@@ -402,6 +399,13 @@ public class PlayingDemoState implements GameState {
     public void update(double deltaTime) {
         animTime += deltaTime;
         storyBanner.update(deltaTime);
+
+        if (pendingOutro && !dialogueBox.isActive()) {
+            pendingOutro = false;
+            pressedKeys.clear();
+            gsm.setState(new OutroStoryState(gsm));
+            return;
+        }
 
         if (invulnTimer > 0) {
             invulnTimer = Math.max(0, invulnTimer - deltaTime);
@@ -503,7 +507,14 @@ public class PlayingDemoState implements GameState {
 
             if (overlap) {
                 int dmg = ch2TqbCleared ? 10 : 15;
-                playerHp = Math.max(15, playerHp - dmg);
+                playerHp = Math.max(0, playerHp - dmg);
+                if (playerHp <= 0) {
+                    pressedKeys.clear();
+                    String roomId = currentRoom.path("id").asText("cantin_d3");
+                    String roomName = currentRoom.path("name").asText(getRoomDisplayName(roomId)).toUpperCase();
+                    gsm.setState(new GameOverState(gsm, roomName, () -> new PlayingDemoState(gsm)));
+                    return;
+                }
                 invulnTimer = 1.1;
                 velocityY = -280;
                 velocityX = (playerX < ex) ? -260 : 260;

@@ -36,9 +36,9 @@
     {
       "id": "cantin_info",
       "speaker": "Cô Bán Cơm D3",
-      "text": "Lúc nãy mấy đứa sinh viên chạy từ ngoài sân vào mặt cắt không còn giọt máu, bảo ngoài đó đầy những bóng đen lơ lửng trông ghê lắm! Con ăn bát cơm cô múc sẵn đi cho lại sức rồi hãy ra ngoài nhé.",
+      "text": "Lúc nãy mấy đứa sinh viên chạy từ ngoài sân vào mặt cắt không còn giọt máu, bảo ngoài đó đầy những bóng đen lơ lửng trông ghê lắm! Không được đâu, nửa đêm nguy hiểm thế này cô chốt chặt cửa ngách rồi — bao giờ con chịu ngồi ăn bát cơm cho tỉnh táo thì cô mới mở cửa cho ra ngoài!",
       "options": [
-        { "label": "Dạ vâng, cháu cảm ơn cô!", "nextNodeId": null, "action": "NONE" }
+        { "label": "Dạ vâng, vậy để cháu ngồi nghỉ thêm một lát đã ạ.", "nextNodeId": null, "action": "NONE" }
       ]
     },
 
