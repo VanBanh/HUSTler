@@ -1,5 +1,6 @@
 package org.example.hustler.entity;
 
+import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import org.example.hustler.combat.AttackHitbox;
 import org.example.hustler.combat.AttackType;
@@ -7,6 +8,7 @@ import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.Hitbox;
 import org.example.hustler.graphics.PlayerFallbackRenderer;
 import org.example.hustler.item.Inventory;
+import org.example.hustler.world.Platform;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -113,10 +115,20 @@ public class Player extends Entity implements Combatable {
     private boolean blocking;
     private double blockSparkTimer;
 
-    // --- Hiệu ứng khống chế (Crowd Control: Làm chậm / Choáng từ Boss & Hazard) ---
+    // --- Hiệu ứng khống chế (Crowd Control: Làm chậm / Choáng / Khóa chân / Đẩy lùi từ Boss & Hazard) ---
     private double slowTimer = 0.0;
     private double slowFactor = 1.0;
     private double stunTimer = 0.0;
+    private double rootTimer = 0.0;
+    private double knockbackVx = 0.0;
+    private double knockbackTimer = 0.0;
+
+    // --- Tương thích phòng TV3 (trọng lực theo phòng, năm học, tín chỉ, hoạt ảnh cận chiến) ---
+    private boolean gravityEnabled = false;
+    private double platformDropTimer = 0.0;
+    private double attackAnimTimer = 0.0;
+    private int studentYear = 1;
+    private int creditsEarned = 0;
 
     // --- Kho đồ ---
     private final Inventory inventory;
@@ -494,7 +506,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public boolean isAttacking() {
-        return currentAttack != null && currentAttack.isActive();
+        return (currentAttack != null && currentAttack.isActive()) || attackAnimTimer > 0.0;
     }
 
     public boolean isCastingSkillU() {
@@ -750,4 +762,184 @@ public class Player extends Entity implements Combatable {
     public Inventory getInventory() { return inventory; }
     public AttackHitbox getCurrentAttack() { return currentAttack; }
     public String getLastExecutedSkill() { return lastExecutedSkill; }
+
+    // =========================================================================
+    // CẦU NỐI TƯƠNG THÍCH CHO PHÒNG / BOSS / TEST TV3 (không ảnh hưởng vật lý TV2)
+    // =========================================================================
+
+    /**
+     * Cập nhật chuyển động nhân vật theo hệ tọa độ bục địa hình {@link Platform} và mặt đất {@code groundY} (TV3 Room).
+     */
+    public void update(double deltaTime, List<Platform> platforms, double groundY) {
+        if (!isAlive() || deltaTime <= 0.0) {
+            return;
+        }
+        if (invincibilityTimer > 0) invincibilityTimer = Math.max(0.0, invincibilityTimer - deltaTime);
+        if (attackAnimTimer > 0) attackAnimTimer = Math.max(0.0, attackAnimTimer - deltaTime);
+        if (platformDropTimer > 0) platformDropTimer = Math.max(0.0, platformDropTimer - deltaTime);
+        if (stunTimer > 0) {
+            stunTimer = Math.max(0.0, stunTimer - deltaTime);
+            blocking = false;
+        }
+        if (rootTimer > 0) rootTimer = Math.max(0.0, rootTimer - deltaTime);
+        if (slowTimer > 0) {
+            slowTimer = Math.max(0.0, slowTimer - deltaTime);
+            if (slowTimer <= 0.0) {
+                slowFactor = 1.0;
+            }
+        }
+
+        double prevBottom = y + height;
+
+        if (knockbackTimer > 0) {
+            double kbStepDt = Math.min(deltaTime, knockbackTimer);
+            x += knockbackVx * kbStepDt;
+            knockbackVx *= Math.max(0.0, 1.0 - 4.0 * kbStepDt);
+            knockbackTimer = Math.max(0.0, knockbackTimer - deltaTime);
+            if (knockbackTimer <= 0.0) {
+                knockbackVx = 0.0;
+            }
+        }
+
+        if (!isRooted() && !isStunned()) {
+            double speedScale = isSlowed() ? slowFactor : 1.0;
+            x += vx * speedScale * deltaTime;
+            if (Math.abs(vx) > 5.0) {
+                facingRight = vx > 0;
+            }
+        }
+
+        if (gravityEnabled) {
+            if (!isRooted()) {
+                vy += GRAVITY * deltaTime;
+                y += vy * deltaTime;
+            } else {
+                vy = 0.0;
+            }
+
+            onGround = false;
+            if (vy >= 0 && platformDropTimer <= 0.0 && platforms != null) {
+                for (Platform p : platforms) {
+                    boolean horizontalOverlap = (x + width - 6 > p.getX()) && (x + 6 < p.getX() + p.getWidth());
+                    double platformTop = p.getY();
+                    if (horizontalOverlap && prevBottom <= platformTop + 14.0 && (y + height) >= platformTop) {
+                        y = platformTop - height;
+                        vy = 0.0;
+                        onGround = true;
+                        break;
+                    }
+                }
+            }
+
+            if (y + height >= groundY) {
+                y = groundY - height;
+                vy = 0.0;
+                onGround = true;
+            }
+        } else if (!isRooted() && !isStunned()) {
+            double speedScale = isSlowed() ? slowFactor : 1.0;
+            y += vy * speedScale * deltaTime;
+        }
+    }
+
+    public boolean jump() {
+        if (isRooted() || isStunned() || isDead()) {
+            return false;
+        }
+        if (onGround || !gravityEnabled) {
+            vy = -JUMP_VELOCITY * (isSlowed() ? 0.85 : 1.0);
+            onGround = false;
+            return true;
+        }
+        return false;
+    }
+
+    public void dropDownFromPlatform(double groundY) {
+        if (!isStunned() && onGround && (y + height) < groundY - 10.0) {
+            y += 18.0;
+            onGround = false;
+            platformDropTimer = 0.22;
+        }
+    }
+
+    public void applyKnockback(double impulseVx, double impulseVy, double durationSeconds) {
+        if (isDead() || durationSeconds <= 0) {
+            return;
+        }
+        this.knockbackVx = impulseVx;
+        this.knockbackTimer = Math.max(this.knockbackTimer, durationSeconds);
+        if (impulseVy < 0 && gravityEnabled) {
+            this.vy = Math.min(this.vy, impulseVy);
+            this.onGround = false;
+        }
+    }
+
+    public boolean isKnockedBack() {
+        return knockbackTimer > 0 && Math.abs(knockbackVx) > 5.0;
+    }
+
+    public double getKnockbackVx() {
+        return knockbackTimer > 0 ? knockbackVx : 0.0;
+    }
+
+    public void applyRoot(double durationSeconds) {
+        if (durationSeconds > 0 && !isDead()) {
+            this.rootTimer = Math.max(this.rootTimer, durationSeconds);
+        }
+    }
+
+    public boolean isRooted() {
+        return rootTimer > 0.0;
+    }
+
+    public double getRootTimer() {
+        return rootTimer;
+    }
+
+    public Rectangle2D triggerAttackAnimation() {
+        this.attackAnimTimer = 0.24;
+        double reach = 74.0;
+        double hitX = facingRight ? (x + width - 4.0) : (x - reach + 4.0);
+        return new Rectangle2D(hitX, y - 6.0, reach, height + 12.0);
+    }
+
+    public void clampToRoom(double roomWidth, double roomHeight, double margin) {
+        double maxX = Math.max(margin, roomWidth - margin - width);
+        double maxY = Math.max(margin, roomHeight - margin - height);
+        x = Math.clamp(x, margin, maxX);
+        y = Math.clamp(y, margin, maxY);
+    }
+
+    public void healFull() {
+        this.hp = this.maxHp;
+        setAlive(true);
+        this.stunTimer = 0.0;
+        this.rootTimer = 0.0;
+        this.slowTimer = 0.0;
+        this.slowFactor = 1.0;
+        this.knockbackVx = 0.0;
+        this.knockbackTimer = 0.0;
+        this.invincibilityTimer = 0.0;
+    }
+
+    public double getHealth() { return hp; }
+    public double getMaxHealth() { return maxHp; }
+    public double getBaseSpeed() { return spd; }
+    public double getSpeedMultiplier() { return isSlowed() ? slowFactor : 1.0; }
+    public void setOnGround(boolean onGround) { this.onGround = onGround; }
+    public boolean isGravityEnabled() { return gravityEnabled; }
+    public void setGravityEnabled(boolean gravityEnabled) { this.gravityEnabled = gravityEnabled; }
+    public int getFacingDirection() { return facingRight ? 1 : -1; }
+    public void setFacingDirection(int dir) { this.facingRight = dir >= 0; }
+    public int getStudentYear() { return studentYear; }
+    public void setStudentYear(int year) { this.studentYear = Math.clamp(year, 1, 5); }
+    public int getCreditsEarned() { return creditsEarned; }
+
+    public void addCredits(int credits) {
+        if (credits > 0) {
+            this.creditsEarned += credits;
+            this.maxHp += credits * 8.0;
+            this.hp = Math.min(this.maxHp, this.hp + credits * 20.0);
+        }
+    }
 }

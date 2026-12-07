@@ -1,0 +1,35 @@
+{
+  "id": "c1_thesis_year4",
+  "name": "Hội Trường C1 — Màn 4 (Trùm Cuối): Bảo Vệ Đồ Án Tốt Nghiệp (IT4995)",
+  "academicYear": 4,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "b1_os_year3"
+  },
+  "platforms": [
+    { "x": 300, "y": 730, "width": 280, "height": 22, "label": "Bục Phản Biện 1" },
+    { "x": 760, "y": 570, "width": 380, "height": 22, "label": "Bục Bảo Vệ Đồ Án" },
+    { "x": 1300, "y": 730, "width": 280, "height": 22, "label": "Bục Phản Biện 2" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_chu_tich_hoi_dong",
+      "name": "Chủ Tịch Hội Đồng",
+      "title": "Tòa Nhà C1",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Màn 4 (Trùm Cuối) — Bảo vệ Đồ Án Tốt Nghiệp nhận Bằng Kỹ Sư Bách Khoa",
+      "dialogueIdle": "Trùm Cuối Đồ Án KHÔNG bất tử đầu trận nhưng cứ mỗi 15 giây sẽ bật Khiên Deadline! Khi khiên bật, hãy nhảy lên các bục phá sạch mục tiêu BUG để tắt khiên!",
+      "dialogueInProgress": "Hạ Lính Hộ Vệ hồi máu quanh Boss, nhảy/tụt bục né Tia Phản Biện tốc độ cao, và coi chừng Pha Nước Rút (<30% HP) lướt cận chiến liên hoàn kèm sóng xung kích!",
+      "dialogueCompleted": "CHÚC MỪNG TÂN KỸ SƯ ĐẠI HỌC BÁCH KHOA HÀ NỘI! Bạn đã chinh phục trọn vẹn cả 4 màn thử thách!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_DO_AN",
+      "x": 1400,
+      "y": 808
+    }
+  ]
+}

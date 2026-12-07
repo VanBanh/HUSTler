@@ -3,96 +3,68 @@ package org.example.hustler.world;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import org.example.hustler.core.GameEngine;
+import org.example.hustler.data.RoomLoader;
 import org.example.hustler.entity.Player;
 
+import java.io.IOException;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Đồ thị Bản đồ thế giới (World Graph).
- * <p>
- * Đảm nhiệm:
- * 1. Quản lý toàn bộ các phòng (Nodes) và các liên kết cổng (Edges) trong game HUSTler.
- * 2. Cơ chế chuyển cảnh Screen-to-Screen Graph Transition:
- *    - Tự động phát hiện khi Player chạm cổng biên màn hình.
- *    - Dịch chuyển tức thời tọa độ Player sang mép đối diện của căn phòng mới.
- *    - Tạo hiệu ứng Fade chuyển cảnh mượt mà và hiển thị thông báo khu vực mới.
+ * Đồ thị Bản đồ Thế giới (World Graph) hợp nhất của HUSTler:
+ * hỗ trợ đồng thời cả hệ thống Portal theo {@link Direction} (TV2) lẫn cạnh có hướng {@link EdgeDirection} (TV3).
  */
 public class WorldGraph {
 
-    private final Map<String, Room> rooms;
+    private final Map<String, Room> rooms = new LinkedHashMap<>();
     private Room currentRoom;
 
-    // Hiệu ứng Fade chuyển phòng
-    private double transitionTimer;
+    private double transitionTimer = 0.0;
     private final double transitionDuration = 0.22;
 
     public WorldGraph() {
-        this.rooms = new LinkedHashMap<>();
-        this.currentRoom = null;
-        this.transitionTimer = 0.0;
     }
 
-    /**
-     * Thêm một phòng vào đồ thị. Phòng đầu tiên được thêm sẽ tự động thành phòng xuất phát.
-     */
     public void addRoom(Room room) {
-        if (room == null) return;
-        rooms.put(room.getId(), room);
-        if (currentRoom == null) {
-            currentRoom = room;
+        if (room != null && room.getId() != null) {
+            rooms.put(room.getId(), room);
+            if (currentRoom == null) {
+                currentRoom = room;
+            }
         }
     }
 
-    /**
-     * Kết nối hai phòng trên đồ thị qua các cổng ranh giới (Portals).
-     *
-     * @param fromRoomId    ID phòng xuất phát
-     * @param direction     Hướng đi từ phòng xuất phát sang phòng đích
-     * @param toRoomId      ID phòng đích
-     * @param biDirectional Nếu true, tự động tạo cổng chiều ngược lại từ toRoom về fromRoom
-     */
     public void connectRooms(String fromRoomId, Direction direction, String toRoomId, boolean biDirectional) {
         Room fromRoom = rooms.get(fromRoomId);
         Room toRoom = rooms.get(toRoomId);
-
-        if (fromRoom != null && toRoom != null) {
+        if (fromRoom != null && toRoom != null && direction != null) {
             fromRoom.addPortal(new Portal(direction, toRoomId));
-
             if (biDirectional) {
                 toRoom.addPortal(new Portal(direction.getOpposite(), fromRoomId));
             }
         }
     }
 
-    /**
-     * Kiểm tra va chạm ranh giới và kích hoạt chuyển phòng (Screen-to-Screen Transition).
-     */
     public boolean checkAndTriggerTransition(Player player, GameEngine engine) {
         if (currentRoom == null || player == null || !player.isAlive()) {
             return false;
         }
-
         for (Portal portal : currentRoom.getPortals()) {
             if (portal.isPlayerTriggering(player)) {
-                // Nếu cổng đang bị khóa
                 if (portal.isLocked()) {
                     if (engine != null) {
                         engine.showNotification(portal.getLockMessage(), 1.5);
                     }
-                    // Đẩy lùi nhẹ người chơi ra khỏi cổng để không bị kẹt trigger
                     bouncePlayerBack(player, portal.getDirection());
                     return false;
                 }
-
-                // Cổng mở -> Kích hoạt chuyển phòng
                 Room nextRoom = rooms.get(portal.getTargetRoomId());
                 if (nextRoom != null) {
                     warpPlayerToOppositeEdge(player, portal.getDirection(), nextRoom);
                     this.currentRoom = nextRoom;
                     this.transitionTimer = transitionDuration;
-
                     if (engine != null) {
                         engine.showNotification("KHU VỰC MỚI: " + nextRoom.getName(), 2.2);
                     }
@@ -103,39 +75,24 @@ public class WorldGraph {
         return false;
     }
 
-    /**
-     * Dịch chuyển tọa độ người chơi sang mép đối diện của căn phòng mới.
-     */
     private void warpPlayerToOppositeEdge(Player player, Direction exitDirection, Room nextRoom) {
         double margin = 28.0;
-
         switch (exitDirection) {
             case RIGHT -> {
-                // Đi ra khỏi mép PHẢI -> Xuất hiện ở mép TRÁI phòng mới
                 player.setX(margin);
                 player.setY(nextRoom.getFloorY() - player.getHeight());
             }
             case LEFT -> {
-                // Đi ra khỏi mép TRÁI -> Xuất hiện ở mép PHẢI phòng mới
                 player.setX(Room.ROOM_WIDTH - player.getWidth() - margin);
                 player.setY(nextRoom.getFloorY() - player.getHeight());
             }
-            case UP -> {
-                // Đi lên mép TRÊN -> Xuất hiện ở mép DƯỚI phòng mới
-                player.setY(Room.ROOM_HEIGHT - player.getHeight() - margin);
-            }
-            case DOWN -> {
-                // Đi xuống mép DƯỚI -> Xuất hiện ở mép TRÊN phòng mới
-                player.setY(margin);
-            }
+            case UP -> player.setY(Room.ROOM_HEIGHT - player.getHeight() - margin);
+            case DOWN -> player.setY(margin);
         }
         player.setVx(0.0);
         player.setVy(0.0);
     }
 
-    /**
-     * Đẩy lùi nhẹ người chơi nếu cổng đang bị khóa.
-     */
     private void bouncePlayerBack(Player player, Direction portalDirection) {
         double bounceImpulse = 40.0;
         switch (portalDirection) {
@@ -146,29 +103,20 @@ public class WorldGraph {
         }
     }
 
-    /**
-     * Cập nhật logic phòng hiện tại và kiểm tra chuyển phòng.
-     */
     public void update(double deltaTime, Player player, GameEngine engine) {
         if (currentRoom != null) {
             currentRoom.update(deltaTime, player);
             checkAndTriggerTransition(player, engine);
         }
-
         if (transitionTimer > 0) {
             transitionTimer -= deltaTime;
         }
     }
 
-    /**
-     * Vẽ phòng hiện tại và hiệu ứng chuyển cảnh Fade.
-     */
     public void render(GraphicsContext gc, Player player) {
         if (currentRoom != null) {
             currentRoom.render(gc, player);
         }
-
-        // Hiệu ứng Fade chuyển phòng
         if (transitionTimer > 0) {
             double alpha = Math.sin((transitionTimer / transitionDuration) * Math.PI) * 0.75;
             gc.setFill(Color.color(0.05, 0.05, 0.10, Math.max(0.0, Math.min(1.0, alpha))));
@@ -176,11 +124,7 @@ public class WorldGraph {
         }
     }
 
-    // --- Getters & Setters ---
-
-    public Room getCurrentRoom() {
-        return currentRoom;
-    }
+    // --- API chuyển cảnh cạnh có hướng (TV3) ---
 
     public void setCurrentRoom(String roomId) {
         Room r = rooms.get(roomId);
@@ -189,19 +133,102 @@ public class WorldGraph {
         }
     }
 
-    public Room getRoom(String id) {
-        return rooms.get(id);
+    public void setCurrentRoom(String roomId, Player player) {
+        Room target = rooms.get(roomId);
+        if (target == null) {
+            throw new IllegalArgumentException("Không tìm thấy phòng có id: " + roomId);
+        }
+        this.currentRoom = target;
+        if (player != null) {
+            target.setPlayer(player);
+            player.setStudentYear(Math.max(player.getStudentYear(), target.getAcademicYear()));
+        }
     }
 
-    public Collection<Room> getAllRooms() {
-        return rooms.values();
+    public boolean checkAndTransition(Player player) {
+        if (currentRoom == null || player == null || player.isDead()) {
+            return false;
+        }
+        EdgeDirection triggeredEdge = currentRoom.checkTriggeredEdge(player);
+        if (triggeredEdge == null) {
+            return false;
+        }
+        return transition(triggeredEdge, player);
     }
 
-    public int getRoomCount() {
-        return rooms.size();
+    public boolean transition(EdgeDirection direction, Player player) {
+        if (currentRoom == null || direction == null) {
+            return false;
+        }
+        String targetRoomId = currentRoom.getNeighbor(direction);
+        if (targetRoomId == null) {
+            return false;
+        }
+        Room nextRoom = rooms.get(targetRoomId);
+        if (nextRoom == null) {
+            return false;
+        }
+
+        currentRoom.clearTransientCombatEntities();
+        currentRoom = nextRoom;
+
+        if (player != null) {
+            currentRoom.setPlayer(player);
+            player.setStudentYear(Math.max(player.getStudentYear(), currentRoom.getAcademicYear()));
+            repositionPlayerAtOppositeEdge(player, direction, currentRoom);
+        }
+        return true;
     }
 
-    public boolean isTransitioning() {
-        return transitionTimer > 0;
+    private void repositionPlayerAtOppositeEdge(Player player, EdgeDirection enteredFromDirection, Room room) {
+        double offset = 72.0;
+        double groundStandingY = room.getGroundY() - player.getHeight();
+        player.setVy(0.0);
+        switch (enteredFromDirection) {
+            case RIGHT -> {
+                player.setX(offset);
+                player.setY(groundStandingY);
+                player.setOnGround(true);
+            }
+            case LEFT -> {
+                player.setX(room.getWidth() - player.getWidth() - offset);
+                player.setY(groundStandingY);
+                player.setOnGround(true);
+            }
+            case UP -> {
+                player.setX((room.getWidth() - player.getWidth()) / 2.0);
+                player.setY(groundStandingY);
+                player.setOnGround(true);
+            }
+            case DOWN -> {
+                player.setX((room.getWidth() - player.getWidth()) / 2.0);
+                player.setY(offset);
+                player.setOnGround(false);
+            }
+        }
     }
+
+    public static WorldGraph loadDefaultHustCampus(RoomLoader loader) throws IOException {
+        WorldGraph graph = new WorldGraph();
+        String[] roomFiles = {
+                "/data/rooms/parabol_gate_year1.json",
+                "/data/rooms/d3_algebra_year1.json",
+                "/data/rooms/d5_calculus_year1.json",
+                "/data/rooms/d9_dsa_year2.json",
+                "/data/rooms/b1_os_year3.json",
+                "/data/rooms/c1_thesis_year4.json"
+        };
+        for (String path : roomFiles) {
+            Room room = loader.loadFromResource(path);
+            graph.addRoom(room);
+        }
+        return graph;
+    }
+
+    public Room getCurrentRoom() { return currentRoom; }
+    public Room getRoom(String id) { return rooms.get(id); }
+    public Collection<Room> getAllRooms() { return rooms.values(); }
+    public Map<String, Room> getNodes() { return Collections.unmodifiableMap(rooms); }
+    public int getRoomCount() { return rooms.size(); }
+    public boolean isTransitioning() { return transitionTimer > 0; }
 }

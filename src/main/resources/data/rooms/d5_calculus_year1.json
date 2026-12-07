@@ -1,0 +1,36 @@
+{
+  "id": "d5_calculus_year1",
+  "name": "Giảng Đường D5 — Màn 2: Giải Tích 1 (MI1111)",
+  "academicYear": 1,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "d3_algebra_year1",
+    "RIGHT": "d9_dsa_year2"
+  },
+  "platforms": [
+    { "x": 300, "y": 730, "width": 280, "height": 22, "label": "Bục Tích Phân 1" },
+    { "x": 760, "y": 580, "width": 360, "height": 22, "label": "Đỉnh Chuỗi Taylor" },
+    { "x": 1300, "y": 730, "width": 280, "height": 22, "label": "Bục Tích Phân 2" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_dan_anh_k65",
+      "name": "Đàn Anh K65",
+      "title": "CLB Hỗ Trợ Học Tập",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Màn 2 — Chinh phục Giải Tích 1 (MI1111)",
+      "dialogueIdle": "Boss phụ Đạo Hàm càng đuổi liên tục càng tăng tốc! Hãy nhảy lên bục cao để cắt tầm nhìn reset tốc độ của nó, và chui xuống dưới bục để tránh Mưa Tích Phân!",
+      "dialogueInProgress": "Cẩn thận Vùng Tiệm Cận hút vào tâm và Lính Bay bổ nhào! Ở độ khó cao khi Boss lên bục cao nhất gọi Mưa Tích Phân, hãy nấp ngay bên dưới các bục nhảy!",
+      "dialogueCompleted": "Chúc mừng hoàn thành Giải Tích 1! Đi qua cổng PHẢI để vào tòa D9 thi CTDL & GT!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_GIAI_TICH_1",
+      "x": 1380,
+      "y": 808
+    }
+  ]
+}

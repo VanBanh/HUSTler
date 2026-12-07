@@ -1,0 +1,45 @@
+{
+  "id": "parabol_gate_year1",
+  "name": "Cổng Parabol Giải Phóng — Nhập Học Năm 1",
+  "academicYear": 1,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "RIGHT": "d3_algebra_year1"
+  },
+  "platforms": [
+    { "x": 320, "y": 740, "width": 280, "height": 22, "label": "Bậc Thềm Parabol" },
+    { "x": 760, "y": 600, "width": 340, "height": 22, "label": "Vòm Parabol Giữa" },
+    { "x": 1280, "y": 740, "width": 280, "height": 22, "label": "Bục Phải" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_co_van",
+      "name": "Thầy Cố Vấn Học Tập",
+      "title": "Ban Đào Tạo",
+      "x": 280,
+      "y": 852,
+      "questTitle": "Khởi đầu tân sinh viên: Vượt qua đội Lính Gác & Điểm F để vào tòa D3",
+      "dialogueIdle": "Chào tân sinh viên HUST! Nhấn [A/D] chạy, [W/SPACE] nhảy lên bục, [J/Chuột trái] đánh hạ đội Lính Gác & Điểm F rồi qua cổng PHẢI tới D3!",
+      "dialogueInProgress": "Hãy hạ hết Lính Gác và Điểm F trong sân Cổng Parabol để mở cổng sang Giảng đường D3 (bên phải)!",
+      "dialogueCompleted": "Tốt lắm! Cổng bên phải đã mở. Tiến vào tòa D3 để đối đầu Boss Đại Số (MI1141) nhé!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "LINH_GAC",
+      "x": 1050,
+      "y": 878
+    },
+    {
+      "type": "LINH_GAC",
+      "x": 1350,
+      "y": 878
+    },
+    {
+      "type": "DIEM_F",
+      "x": 1200,
+      "y": 320
+    }
+  ]
+}

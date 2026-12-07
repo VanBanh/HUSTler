@@ -1,0 +1,51 @@
+{
+  "id": "b1_os_year3",
+  "name": "Hành Lang Lab B1 — Thử Thách Đội Hình Lính Gác Chuyên Ngành",
+  "academicYear": 3,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "d9_dsa_year2",
+    "RIGHT": "c1_thesis_year4"
+  },
+  "platforms": [
+    { "x": 300, "y": 730, "width": 280, "height": 22, "label": "Thread Pool 1" },
+    { "x": 780, "y": 580, "width": 360, "height": 22, "label": "Kernel Space" },
+    { "x": 1300, "y": 730, "width": 280, "height": 22, "label": "Thread Pool 2" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_gv_he_thong",
+      "name": "Trưởng Nhóm Lab Hệ Thống",
+      "title": "Tòa B1",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Vượt qua Hành Lang Lính Gác B1 trước kỳ Bảo Vệ Đồ Án",
+      "dialogueIdle": "Đây là phòng thực hành tổng hợp trước Trùm Cuối! Hãy dọn sạch đội Lính Gác cận chiến, Lính Bay bổ nhào, Lính Cảm Tử và Lính Hào Quang Chậm để mở cổng vào Hội Trường C1!",
+      "dialogueInProgress": "Tận dụng bục nhảy để tách đội hình lính áp sát và né vụ nổ cảm tử trước khi bước vào Màn 4 Trùm Cuối!",
+      "dialogueCompleted": "Hành lang B1 đã thông suốt! Tiến qua cổng PHẢI về Tòa C1 đối đầu Trùm Cuối Đồ Án Tốt Nghiệp!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "LINH_GAC",
+      "x": 760,
+      "y": 878
+    },
+    {
+      "type": "LINH_BAY_GIAI_TICH",
+      "x": 980,
+      "y": 250
+    },
+    {
+      "type": "LINH_CAM_TU",
+      "x": 1220,
+      "y": 878
+    },
+    {
+      "type": "LINH_LAM_CHAM",
+      "x": 1460,
+      "y": 878
+    }
+  ]
+}

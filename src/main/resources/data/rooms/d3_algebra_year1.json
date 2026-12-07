@@ -1,0 +1,37 @@
+{
+  "id": "d3_algebra_year1",
+  "name": "Giảng Đường D3 — Màn 1: Đại Số Tuyến Tính (MI1141)",
+  "academicYear": 1,
+  "width": 1920,
+  "height": 1080,
+  "neighbors": {
+    "LEFT": "parabol_gate_year1",
+    "RIGHT": "d5_calculus_year1"
+  },
+  "platforms": [
+    { "x": 280, "y": 740, "width": 260, "height": 22, "label": "Bàn Học Tầng 1" },
+    { "x": 740, "y": 600, "width": 360, "height": 22, "label": "Bục Giảng Đại Số" },
+    { "x": 1280, "y": 740, "width": 260, "height": 22, "label": "Bàn Học Phải" },
+    { "x": 520, "y": 450, "width": 240, "height": 20, "label": "Tầng 2 D3" }
+  ],
+  "npcs": [
+    {
+      "id": "npc_giang_vien_toan",
+      "name": "GV Viện Toán Ứng Dụng",
+      "title": "Giảng đường D3",
+      "x": 220,
+      "y": 852,
+      "questTitle": "Màn 1 — Vượt qua Boss Đại Số Tuyến Tính (MI1141)",
+      "dialogueIdle": "Boss Đại Số miễn sát thương cho tới khi hạ Boss phụ Kỳ Thi Giữa Kỳ! Nhảy lên bục né Laser Ma Trận quét ngang/dọc, và cảnh giác AoE đẩy lùi ở độ khó cao!",
+      "dialogueInProgress": "Hạ Boss phụ Giữa Kỳ trước để phá bất tử! Dùng [W/SPACE] nhảy bục hoặc [S] tụt bục né tia Laser Ma Trận và tránh vùng det(A)=0 làm chậm!",
+      "dialogueCompleted": "Qua môn Đại Số xuất sắc (+4 tín chỉ)! Hãy sang cổng PHẢI tới tòa D5 chinh phục Giải Tích 1!"
+    }
+  ],
+  "enemies": [
+    {
+      "type": "BOSS_DAI_SO",
+      "x": 1360,
+      "y": 808
+    }
+  ]
+}
