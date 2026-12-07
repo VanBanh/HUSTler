@@ -5,6 +5,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import org.example.hustler.audio.SoundManager;
+import org.example.hustler.core.GameSettings;
 import org.example.hustler.graphics.MainMenuRenderer;
 
 import java.util.function.Supplier;
@@ -21,12 +23,13 @@ public class MainMenuState implements GameState {
     };
     private final String[] subLabels = {
             "Hành trình 5 năm Bách Khoa — Học Kỳ Cuối (The Last Semester)",
-            "Phím di chuyển, nhảy & tương tác NPC",
-            "Điều chỉnh âm lượng nhạc nền & hiệu ứng",
+            "Phím di chuyển, combo chiến đấu, kỹ năng & tương tác NPC",
+            "Điều chỉnh âm lượng & 4 mức độ khó (Dễ → Ác Mộng)",
             "Đóng trò chơi HUSTler"
     };
 
     private int selectedIndex = 0;
+    private int settingsRow = 0; // 0 = Âm lượng, 1 = Độ khó
     private double animTime = 0;
     private boolean showInstructions = false;
     private boolean showSettings = false;
@@ -44,6 +47,8 @@ public class MainMenuState implements GameState {
     public void enter() {
         showInstructions = false;
         showSettings = false;
+        settingsRow = 0;
+        SoundManager.getInstance().playBgm("bgm_menu");
     }
 
     @Override
@@ -52,10 +57,38 @@ public class MainMenuState implements GameState {
 
         if (showInstructions || showSettings) {
             if (showSettings) {
-                if (code == KeyCode.LEFT || code == KeyCode.A) {
-                    gsm.setVolumePercent(gsm.getVolumePercent() - 10);
+                if (code == KeyCode.UP || code == KeyCode.W) {
+                    settingsRow = (settingsRow + 1) % 2;
+                    return;
+                } else if (code == KeyCode.DOWN || code == KeyCode.S) {
+                    settingsRow = (settingsRow + 1) % 2;
+                    return;
+                } else if (code == KeyCode.LEFT || code == KeyCode.A) {
+                    if (settingsRow == 0) {
+                        gsm.setVolumePercent(gsm.getVolumePercent() - 10);
+                    } else {
+                        GameSettings.shiftDifficulty(-1);
+                    }
+                    return;
                 } else if (code == KeyCode.RIGHT || code == KeyCode.D) {
-                    gsm.setVolumePercent(gsm.getVolumePercent() + 10);
+                    if (settingsRow == 0) {
+                        gsm.setVolumePercent(gsm.getVolumePercent() + 10);
+                    } else {
+                        GameSettings.shiftDifficulty(1);
+                    }
+                    return;
+                } else if (code == KeyCode.DIGIT1 || code == KeyCode.NUMPAD1) {
+                    GameSettings.setDifficulty(GameSettings.Difficulty.EASY);
+                    return;
+                } else if (code == KeyCode.DIGIT2 || code == KeyCode.NUMPAD2) {
+                    GameSettings.setDifficulty(GameSettings.Difficulty.NORMAL);
+                    return;
+                } else if (code == KeyCode.DIGIT3 || code == KeyCode.NUMPAD3) {
+                    GameSettings.setDifficulty(GameSettings.Difficulty.HARD);
+                    return;
+                } else if (code == KeyCode.DIGIT4 || code == KeyCode.NUMPAD4) {
+                    GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
+                    return;
                 }
             }
             if (code == KeyCode.ESCAPE || code == KeyCode.ENTER || code == KeyCode.SPACE) {
@@ -96,13 +129,31 @@ public class MainMenuState implements GameState {
         double my = e.getY();
 
         if (showSettings) {
-            if (mx >= 440 && mx <= 840 && my >= 335 && my <= 385) {
-                int pct = (int) Math.round(((mx - 440) / 400.0) * 10) * 10;
+            // Thanh trượt âm lượng (x: 420..860, y: 274..316)
+            if (mx >= 420 && mx <= 860 && my >= 274 && my <= 316) {
+                settingsRow = 0;
+                int pct = (int) Math.round(((mx - 420) / 440.0) * 10) * 10;
                 gsm.setVolumePercent(pct);
                 return;
             }
-            if ((mx >= 530 && mx <= 750 && my >= 445 && my <= 495)
-                    || mx < 280 || mx > 1000 || my < 125 || my > 595) {
+            // 4 nút chọn Độ khó (x: 344..936, y: 378..424)
+            GameSettings.Difficulty[] levels = GameSettings.Difficulty.getBarLevels();
+            double diffStartX = 344.0;
+            double diffBtnW = 140.0;
+            double diffGap = 10.0;
+            if (my >= 378 && my <= 424) {
+                for (int i = 0; i < levels.length; i++) {
+                    double bx = diffStartX + i * (diffBtnW + diffGap);
+                    if (mx >= bx && mx <= bx + diffBtnW) {
+                        settingsRow = 1;
+                        GameSettings.setDifficulty(levels[i]);
+                        return;
+                    }
+                }
+            }
+            // Nút Xác nhận hoặc click ra ngoài khung
+            if ((mx >= 530 && mx <= 750 && my >= 468 && my <= 516)
+                    || mx < 280 || mx > 1000 || my < 115 || my > 605) {
                 showSettings = false;
             }
             return;
@@ -146,7 +197,10 @@ public class MainMenuState implements GameState {
                 gsm.setState(next);
             }
             case 1 -> showInstructions = true;
-            case 2 -> showSettings = true;
+            case 2 -> {
+                settingsRow = 0;
+                showSettings = true;
+            }
             case 3 -> Platform.exit();
         }
     }
@@ -166,7 +220,8 @@ public class MainMenuState implements GameState {
                 animTime,
                 showInstructions,
                 showSettings,
-                gsm.getVolumePercent()
+                gsm.getVolumePercent(),
+                settingsRow
         );
     }
 

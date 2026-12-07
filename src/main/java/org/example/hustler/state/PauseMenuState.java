@@ -15,22 +15,24 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.core.GameSettings;
 
 public class PauseMenuState implements GameState {
     private final GameStateManager gsm;
     private final GameState previousPlayingState;
+    private final Runnable onDifficultyChanged;
     private int selectedIndex = 0;
     private double animTime = 0;
 
     private static final double CENTER_X = 640;
     private static final double PANEL_X = 300;
-    private static final double PANEL_Y = 112;
+    private static final double PANEL_Y = 90;
     private static final double PANEL_W = 680;
-    private static final double PANEL_H = 496;
+    private static final double PANEL_H = 540;
 
-    private static final double ROW_START_Y = 275;
-    private static final double ROW_GAP = 82;
-    private static final double ROW_H = 64;
+    private static final double ROW_START_Y = 248;
+    private static final double ROW_GAP = 74;
+    private static final double ROW_H = 58;
     private static final double HIT_LEFT = 350;
     private static final double HIT_RIGHT = 930;
 
@@ -52,14 +54,20 @@ public class PauseMenuState implements GameState {
     };
 
     public PauseMenuState(GameStateManager gsm, GameState previousPlayingState) {
+        this(gsm, previousPlayingState, null);
+    }
+
+    public PauseMenuState(GameStateManager gsm, GameState previousPlayingState, Runnable onDifficultyChanged) {
         this.gsm = gsm;
         this.previousPlayingState = previousPlayingState;
+        this.onDifficultyChanged = onDifficultyChanged;
     }
 
     private String[] getOptions() {
         return new String[]{
                 "TIẾP TỤC CHƠI",
                 "ÂM LƯỢNG:  ◀  " + gsm.getVolumePercent() + "%  ▶",
+                "ĐỘ KHÓ:  ◀  " + GameSettings.getCurrentDifficulty().getDisplayName() + "  ▶",
                 "QUAY VỀ MENU CHÍNH"
         };
     }
@@ -82,8 +90,32 @@ public class PauseMenuState implements GameState {
             gsm.setVolumePercent(gsm.getVolumePercent() - 10);
         } else if (selectedIndex == 1 && (code == KeyCode.RIGHT || code == KeyCode.D)) {
             gsm.setVolumePercent(gsm.getVolumePercent() + 10);
+        } else if (selectedIndex == 2 && (code == KeyCode.LEFT || code == KeyCode.A)) {
+            GameSettings.shiftDifficulty(-1);
+            notifyDifficultyChanged();
+        } else if (selectedIndex == 2 && (code == KeyCode.RIGHT || code == KeyCode.D)) {
+            GameSettings.shiftDifficulty(1);
+            notifyDifficultyChanged();
+        } else if (code == KeyCode.DIGIT1 || code == KeyCode.NUMPAD1) {
+            GameSettings.setDifficulty(GameSettings.Difficulty.EASY);
+            notifyDifficultyChanged();
+        } else if (code == KeyCode.DIGIT2 || code == KeyCode.NUMPAD2) {
+            GameSettings.setDifficulty(GameSettings.Difficulty.NORMAL);
+            notifyDifficultyChanged();
+        } else if (code == KeyCode.DIGIT3 || code == KeyCode.NUMPAD3) {
+            GameSettings.setDifficulty(GameSettings.Difficulty.HARD);
+            notifyDifficultyChanged();
+        } else if (code == KeyCode.DIGIT4 || code == KeyCode.NUMPAD4) {
+            GameSettings.setDifficulty(GameSettings.Difficulty.NIGHTMARE);
+            notifyDifficultyChanged();
         } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             executeOption();
+        }
+    }
+
+    private void notifyDifficultyChanged() {
+        if (onDifficultyChanged != null) {
+            onDifficultyChanged.run();
         }
     }
 
@@ -91,7 +123,8 @@ public class PauseMenuState implements GameState {
     public void handleMouseMoved(MouseEvent e) {
         double mx = e.getX();
         double my = e.getY();
-        for (int i = 0; i < 3; i++) {
+        int count = getOptions().length;
+        for (int i = 0; i < count; i++) {
             double btnY = ROW_START_Y + i * ROW_GAP;
             if (mx >= HIT_LEFT && mx <= HIT_RIGHT && my >= btnY && my <= btnY + ROW_H) {
                 selectedIndex = i;
@@ -104,13 +137,17 @@ public class PauseMenuState implements GameState {
     public void handleMouseClicked(MouseEvent e) {
         double mx = e.getX();
         double my = e.getY();
-        for (int i = 0; i < 3; i++) {
+        int count = getOptions().length;
+        for (int i = 0; i < count; i++) {
             double btnY = ROW_START_Y + i * ROW_GAP;
             if (mx >= HIT_LEFT && mx <= HIT_RIGHT && my >= btnY && my <= btnY + ROW_H) {
                 selectedIndex = i;
                 if (i == 1) {
                     if (mx < CENTER_X) gsm.setVolumePercent(gsm.getVolumePercent() - 10);
                     else gsm.setVolumePercent(gsm.getVolumePercent() + 10);
+                } else if (i == 2) {
+                    GameSettings.shiftDifficulty(mx < CENTER_X ? -1 : 1);
+                    notifyDifficultyChanged();
                 } else {
                     executeOption();
                 }
@@ -120,8 +157,14 @@ public class PauseMenuState implements GameState {
     }
 
     private void executeOption() {
-        if (selectedIndex == 0) gsm.setState(previousPlayingState);
-        else if (selectedIndex == 2) gsm.setState(new MainMenuState(gsm));
+        if (selectedIndex == 0) {
+            gsm.setState(previousPlayingState);
+        } else if (selectedIndex == 2) {
+            GameSettings.cycleDifficulty();
+            notifyDifficultyChanged();
+        } else if (selectedIndex == 3) {
+            gsm.setState(gsm.createMainMenuState());
+        }
     }
 
     @Override
@@ -328,7 +371,7 @@ public class PauseMenuState implements GameState {
         for (int i = 0; i < options.length; i++) {
             double btnY = ROW_START_Y + i * ROW_GAP;
             boolean isSelected = (i == selectedIndex);
-            double textY = (i == 1) ? (btnY + 33) : (btnY + 39);
+            double textY = (i == 1 || i == 2) ? (btnY + 30) : (btnY + 36);
 
             if (isSelected) {
                 LinearGradient barGrad = new LinearGradient(
@@ -410,7 +453,7 @@ public class PauseMenuState implements GameState {
                 double barW = 220;
                 double barH = 5;
                 double barX = CENTER_X - barW / 2.0;
-                double barY = btnY + 46;
+                double barY = btnY + 42;
                 double pct = Math.max(0, Math.min(100, gsm.getVolumePercent())) / 100.0;
 
                 gc.setFill(Color.rgb(15, 23, 42, 0.9));
@@ -418,6 +461,20 @@ public class PauseMenuState implements GameState {
 
                 gc.setFill(isSelected ? Color.web("#FEF08A") : Color.web("#F59E0B"));
                 gc.fillRoundRect(barX, barY, barW * pct, barH, 3, 3);
+            } else if (i == 2) {
+                double segW = 48;
+                double segGap = 8;
+                double totalW = 4 * segW + 3 * segGap;
+                double startX = CENTER_X - totalW / 2.0;
+                double barY = btnY + 42;
+                int activeIdx = GameSettings.getCurrentBarIndex();
+                Color[] segColors = {
+                        Color.web("#22C55E"), Color.web("#38BDF8"), Color.web("#F59E0B"), Color.web("#EF4444")
+                };
+                for (int s = 0; s < 4; s++) {
+                    gc.setFill(s <= activeIdx ? segColors[activeIdx] : Color.rgb(15, 23, 42, 0.9));
+                    gc.fillRoundRect(startX + s * (segW + segGap), barY, segW, 5, 3, 3);
+                }
             }
         }
     }
@@ -425,8 +482,8 @@ public class PauseMenuState implements GameState {
     private void renderPauseFooter(GraphicsContext gc) {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#CBD5E1"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
-        gc.fillText("◆  Phím ↑ / ↓ chọn  •  ◀ / ▶ chỉnh âm lượng  •  ESC quay lại game  ◆", CENTER_X, 578);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+        gc.fillText("◆  ↑ / ↓ chọn  •  ◀ / ▶ chỉnh âm lượng & độ khó  •  1–4 chọn nhanh độ khó  •  ESC quay lại  ◆", CENTER_X, 594);
     }
 
     @Override

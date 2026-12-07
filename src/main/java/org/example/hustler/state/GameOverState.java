@@ -35,15 +35,15 @@ public class GameOverState implements GameState {
     private double menuBtnX, menuBtnY, menuBtnW, menuBtnH;
 
     public GameOverState(GameStateManager gsm) {
-        this(gsm, "KHUÔN VIÊN BÁCH KHOA", () -> new MainMenuState(gsm), () -> new MainMenuState(gsm));
+        this(gsm, "KHUÔN VIÊN BÁCH KHOA", gsm::createMainMenuState, gsm::createMainMenuState);
     }
 
     public GameOverState(GameStateManager gsm, Supplier<GameState> retryStateFactory) {
-        this(gsm, "KHUÔN VIÊN BÁCH KHOA", retryStateFactory, () -> new MainMenuState(gsm));
+        this(gsm, "KHUÔN VIÊN BÁCH KHOA", retryStateFactory, gsm::createMainMenuState);
     }
 
     public GameOverState(GameStateManager gsm, String defeatedLocation, Supplier<GameState> retryStateFactory) {
-        this(gsm, defeatedLocation, retryStateFactory, () -> new MainMenuState(gsm));
+        this(gsm, defeatedLocation, retryStateFactory, gsm::createMainMenuState);
     }
 
     public GameOverState(

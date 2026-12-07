@@ -7,7 +7,10 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import org.example.hustler.audio.SoundManager;
 import org.example.hustler.state.GameStateManager;
+import org.example.hustler.state.IntegratedPlayingState;
+import org.example.hustler.state.IntroStoryState;
 import org.example.hustler.state.MainMenuState;
 
 public class App extends Application {
@@ -23,7 +26,11 @@ public class App extends Application {
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
         GameStateManager gsm = new GameStateManager();
-        gsm.setState(new MainMenuState(gsm));
+        gsm.setMainMenuFactory(() -> new MainMenuState(
+                gsm,
+                () -> new IntroStoryState(gsm, () -> new IntegratedPlayingState(gsm))
+        ));
+        gsm.setState(gsm.createMainMenuState());
 
         StackPane root = new StackPane(canvas);
         Scene scene = new Scene(root, LOGIC_WIDTH, LOGIC_HEIGHT);
@@ -35,6 +42,7 @@ public class App extends Application {
 
         primaryStage.setScene(scene);
         primaryStage.setResizable(false);
+        primaryStage.setOnCloseRequest(event -> SoundManager.getInstance().dispose());
         primaryStage.show();
 
         new AnimationTimer() {

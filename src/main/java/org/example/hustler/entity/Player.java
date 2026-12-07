@@ -197,6 +197,21 @@ public class Player extends Entity implements Combatable {
             stunTimer = Math.max(0.0, stunTimer - deltaTime);
             blocking = false;
         }
+        if (rootTimer > 0) {
+            rootTimer = Math.max(0.0, rootTimer - deltaTime);
+        }
+        if (platformDropTimer > 0) {
+            platformDropTimer = Math.max(0.0, platformDropTimer - deltaTime);
+        }
+        if (knockbackTimer > 0) {
+            double kbStepDt = Math.min(deltaTime, knockbackTimer);
+            x += knockbackVx * kbStepDt;
+            knockbackVx *= Math.max(0.0, 1.0 - 4.0 * kbStepDt);
+            knockbackTimer = Math.max(0.0, knockbackTimer - deltaTime);
+            if (knockbackTimer <= 0.0) {
+                knockbackVx = 0.0;
+            }
+        }
 
         // 2. Cập nhật Dash
         if (dashTimer > 0) {
@@ -210,8 +225,8 @@ public class Player extends Entity implements Combatable {
                 dashGhosts.add(new DashGhost(x, y, width, height, facingRight));
                 dashGhostSpawnTimer = 0.035;
             }
-        } else if (isStunned() || isActionLocked()) {
-            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi bị choáng hoặc đang tung chiêu U, I, J
+        } else if (isStunned() || isRooted() || isActionLocked()) {
+            vx = 0.0; // Khóa hoàn toàn di chuyển ngang khi bị choáng, trói chân hoặc đang tung chiêu U, I, J
         }
 
         // Cập nhật bóng mờ Dash

@@ -718,6 +718,45 @@ public class CourseBoss extends PlatformEnemy {
         return basePhase + ccSuffix;
     }
 
+    /**
+     * Vẽ các hiệu ứng nền trước sprite Boss (telegraph pha máu, hào quang hoán đổi, khiên bất tử)
+     * để lớp render tích hợp sử dụng trực tiếp bộ {@code EnemySpriteSet} của TV4.
+     */
+    public void renderPreSpriteOverlays(GraphicsContext gc) {
+        if (!active || isDead() || gc == null) {
+            return;
+        }
+        if (phaseThresholdAction != null) {
+            phaseThresholdAction.renderOverlay(this, gc);
+        }
+        if (swapVisualTimer > 0) {
+            gc.setFill(SWAP_AURA_COLOR);
+            gc.fillOval(x - 30, y - 22, width + 60, height + 44);
+            gc.setFill(Color.web("#FFD740"));
+            gc.setFont(SWAP_FONT);
+            gc.fillText("⇄ HOÁN ĐỔI VỊ TRÍ!", getCenterX() - 68, y - 28);
+        }
+        if (isInvulnerableUntilMinionsSpawned()) {
+            gc.setFill(SHIELD_AURA_FILL);
+            gc.fillOval(x - 24, y - 18, width + 48, height + 32);
+            gc.setStroke(SHIELD_AURA_STROKE);
+            gc.setLineWidth(3.0);
+            gc.strokeOval(x - 24, y - 18, width + 48, height + 32);
+        }
+    }
+
+    /**
+     * Vẽ các lớp phủ sau sprite Boss (trạng thái choáng/chậm, lời thoại ngắn Boss Bark và thanh máu Boss gọn gàng).
+     */
+    public void renderPostSpriteOverlays(GraphicsContext gc) {
+        if (!active || isDead() || gc == null) {
+            return;
+        }
+        renderCrowdControlEffects(gc);
+        renderBarkBubble(gc);
+        renderBossHud(gc);
+    }
+
     @Override
     public void render(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {

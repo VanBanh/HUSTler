@@ -560,6 +560,18 @@ public abstract class Enemy extends Entity implements Combatable {
         return isSlowed() ? speedMultiplier : 1.0;
     }
 
+    public int getFacingDirection() {
+        return facingDirection;
+    }
+
+    public void renderHealthBarOverlay(GraphicsContext gc, Color barColor) {
+        renderHealthBar(gc, barColor);
+    }
+
+    public void renderCrowdControlOverlay(GraphicsContext gc) {
+        renderCrowdControlEffects(gc);
+    }
+
     public EnemyAIStrategy getStrategy() {
         return strategy;
     }

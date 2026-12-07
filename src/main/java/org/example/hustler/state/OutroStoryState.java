@@ -8,6 +8,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.audio.SoundManager;
 import org.example.hustler.graphics.LastSemesterCutsceneRenderer;
 import org.example.hustler.graphics.StoryCutsceneRenderer;
 
@@ -33,7 +34,7 @@ public class OutroStoryState implements GameState {
     private double skipBtnX, skipBtnY, skipBtnW, skipBtnH;
 
     public OutroStoryState(GameStateManager gsm) {
-        this(gsm, () -> new MainMenuState(gsm));
+        this(gsm, gsm::createMainMenuState);
     }
 
     public OutroStoryState(GameStateManager gsm, GameState nextState) {
@@ -95,6 +96,7 @@ public class OutroStoryState implements GameState {
         currentIndex = 0;
         revealedChars = 0.0;
         elapsedTime = 0.0;
+        SoundManager.getInstance().playBgm("bgm_menu");
     }
 
     @Override

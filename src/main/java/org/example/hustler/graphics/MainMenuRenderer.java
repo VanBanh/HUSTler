@@ -12,6 +12,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import org.example.hustler.core.GameSettings;
 
 public final class MainMenuRenderer {
 
@@ -54,6 +55,19 @@ public final class MainMenuRenderer {
             boolean showInstructions,
             boolean showSettings,
             int volumePercent) {
+        render(gc, options, subLabels, selectedIndex, animTime, showInstructions, showSettings, volumePercent, 0);
+    }
+
+    public static void render(
+            GraphicsContext gc,
+            String[] options,
+            String[] subLabels,
+            int selectedIndex,
+            double animTime,
+            boolean showInstructions,
+            boolean showSettings,
+            int volumePercent,
+            int settingsRow) {
         renderAtmosphericBackdrop(gc, animTime);
         renderBlueprintAndParabolMotifs(gc, animTime);
         renderFloatingAcademicFormulas(gc, animTime);
@@ -68,7 +82,7 @@ public final class MainMenuRenderer {
         if (showInstructions) {
             renderInstructionsModal(gc, animTime);
         } else if (showSettings) {
-            renderSettingsModal(gc, volumePercent, animTime);
+            renderSettingsModal(gc, volumePercent, settingsRow, animTime);
         }
     }
 
@@ -872,11 +886,11 @@ public final class MainMenuRenderer {
         );
 
         String[][] controls = {
-                {"A / D  hoặc  ◀ / ▶", "Chạy mượt mà trên mặt đất và điều hướng trên không"},
-                {"SPACE", "Nhảy vượt chướng ngại vật (hỗ trợ Coyote Time)"},
-                {"E", "Tương tác với NPC mở khóa chương truyện & Vào Cổng"},
-                {"1 - 4  hoặc  ↑ / ↓ + ENTER", "Chọn phương án trả lời trong hộp thoại phân nhánh"},
-                {"ESC", "Mở Menu tạm dừng & chỉnh âm lượng"}
+                {"A / D  •  W / SPACE  •  ↓", "Di chuyển, Nhảy đôi (Double Jump) & Tụt khỏi bục (↓ hoặc S+SPACE)"},
+                {"J  •  K  •  L", "Combo 3 đòn / Đá xoáy [J]  •  Bắn Auto-Aim [K]  •  Lướt Dash bất tử [L]"},
+                {"S  •  U  •  I", "Khiên 360° [S]  •  Bão khí Chậm 50% [U]  •  Chưởng Choáng 100% MP [I]"},
+                {"E  •  1–6 + J", "Tương tác NPC / Nhặt đồ / Vào Cổng [E]  •  Chọn ô [1..6] + [J] dùng đồ"},
+                {"ESC", "Mở Menu tạm dừng, chỉnh Âm lượng & 4 mức Độ khó (Dễ → Ác Mộng)"}
         };
 
         double rowX = 265;
@@ -929,52 +943,52 @@ public final class MainMenuRenderer {
         gc.fillText("◆  Nhấn ESC, ENTER hoặc Click chuột bất kỳ để đóng  ◆", MENU_CENTER_X, 578);
     }
 
-    private static void renderSettingsModal(GraphicsContext gc, int vol, double animTime) {
+    private static void renderSettingsModal(GraphicsContext gc, int vol, int activeRow, double animTime) {
         double px = 280;
-        double py = 125;
+        double py = 115;
         double pw = 720;
-        double ph = 470;
+        double ph = 490;
 
         renderSubModalOrnateShell(
                 gc, px, py, pw, ph,
                 "◆  HUSTLER • THIẾT LẬP HỆ THỐNG  ◆",
-                "CÀI ĐẶT ÂM THANH",
-                206,
+                "CÀI ĐẶT ÂM THANH & ĐỘ KHÓ",
+                194,
                 animTime
         );
 
-        gc.setFill(Color.rgb(15, 23, 42, 0.85));
-        gc.fillRoundRect(435, 254, 410, 44, 10, 10);
-        gc.setStroke(Color.rgb(245, 158, 11, 0.38));
-        gc.setLineWidth(1.2);
-        gc.strokeRoundRect(435, 254, 410, 44, 10, 10);
+        // --- Hàng 0: Âm lượng ---
+        gc.setFill(activeRow == 0 ? Color.rgb(30, 41, 59, 0.92) : Color.rgb(15, 23, 42, 0.80));
+        gc.fillRoundRect(344, 224, 592, 98, 10, 10);
+        gc.setStroke(activeRow == 0 ? Color.web("#FACC15") : Color.rgb(245, 158, 11, 0.35));
+        gc.setLineWidth(activeRow == 0 ? 1.8 : 1.1);
+        gc.strokeRoundRect(344, 224, 592, 98, 10, 10);
 
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#F8FAFC"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 17.5));
-        gc.fillText("Âm lượng tổng (BGM & SFX):  " + vol + "%", MENU_CENTER_X, 282);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 15.5));
+        gc.fillText("Âm lượng tổng (BGM & SFX):  " + vol + "%", MENU_CENTER_X, 250);
 
-        double trackX = 440;
-        double trackW = 400;
-        double trackY = 348;
-        double trackH = 20;
+        double trackX = 420;
+        double trackW = 440;
+        double trackY = 282;
+        double trackH = 18;
 
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, FontPosture.ITALIC, 11));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 10.5));
         for (int p = 0; p <= 100; p += 25) {
             double tx = trackX + trackW * (p / 100.0);
-            gc.setStroke(Color.rgb(251, 191, 36, 0.45));
-            gc.setLineWidth(1.2);
-            gc.strokeLine(tx, trackY - 6, tx, trackY + trackH + 6);
-
+            gc.setStroke(Color.rgb(251, 191, 36, 0.40));
+            gc.setLineWidth(1.1);
+            gc.strokeLine(tx, trackY - 4, tx, trackY + trackH + 4);
             gc.setFill(Color.web("#94A3B8"));
-            gc.fillText(p + "%", tx, trackY + trackH + 20);
+            gc.fillText(p + "%", tx, trackY + trackH + 17);
         }
 
         gc.setFill(Color.web("#0F172A"));
-        gc.fillRoundRect(trackX, trackY, trackW, trackH, 10, 10);
+        gc.fillRoundRect(trackX, trackY, trackW, trackH, 9, 9);
         gc.setStroke(Color.rgb(245, 158, 11, 0.45));
-        gc.setLineWidth(1.4);
-        gc.strokeRoundRect(trackX, trackY, trackW, trackH, 10, 10);
+        gc.setLineWidth(1.3);
+        gc.strokeRoundRect(trackX, trackY, trackW, trackH, 9, 9);
 
         double fillW = trackW * (vol / 100.0);
         if (fillW > 0) {
@@ -985,23 +999,65 @@ public final class MainMenuRenderer {
                     new Stop(1.0, Color.web("#F59E0B"))
             );
             gc.setFill(sliderGrad);
-            gc.fillRoundRect(trackX, trackY, fillW, trackH, 10, 10);
+            gc.fillRoundRect(trackX, trackY, fillW, trackH, 9, 9);
         }
 
         double knobX = trackX + fillW;
         double knobY = trackY + trackH / 2.0;
         gc.setFill(Color.web("#FEF08A"));
-        gc.fillOval(knobX - 14, knobY - 14, 28, 28);
+        gc.fillOval(knobX - 12, knobY - 12, 24, 24);
         gc.setStroke(Color.web("#B91C1C"));
-        gc.setLineWidth(2.6);
-        gc.strokeOval(knobX - 14, knobY - 14, 28, 28);
-        gc.setFill(Color.web("#F59E0B"));
-        gc.fillOval(knobX - 6, knobY - 6, 12, 12);
+        gc.setLineWidth(2.4);
+        gc.strokeOval(knobX - 12, knobY - 12, 24, 24);
+
+        // --- Hàng 1: Độ khó 4 mức (GameSettings) ---
+        gc.setFill(activeRow == 1 ? Color.rgb(30, 41, 59, 0.92) : Color.rgb(15, 23, 42, 0.80));
+        gc.fillRoundRect(344, 336, 592, 114, 10, 10);
+        gc.setStroke(activeRow == 1 ? Color.web("#FACC15") : Color.rgb(245, 158, 11, 0.35));
+        gc.setLineWidth(activeRow == 1 ? 1.8 : 1.1);
+        gc.strokeRoundRect(344, 336, 592, 114, 10, 10);
+
+        GameSettings.Difficulty currentDiff = GameSettings.getCurrentDifficulty();
+        gc.setFill(Color.web("#F8FAFC"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 15.5));
+        gc.fillText("Mức độ khó thử thách:  " + currentDiff.getDisplayName() + "   (Phím 1–4 hoặc Click)", MENU_CENTER_X, 362);
+
+        GameSettings.Difficulty[] levels = GameSettings.Difficulty.getBarLevels();
+        Color[] levelColors = {
+                Color.web("#22C55E"),
+                Color.web("#38BDF8"),
+                Color.web("#F59E0B"),
+                Color.web("#EF4444")
+        };
+        double diffStartX = 354.0;
+        double diffBtnW = 136.0;
+        double diffGap = 10.0;
+        for (int i = 0; i < levels.length; i++) {
+            double bx = diffStartX + i * (diffBtnW + diffGap);
+            double by = 378.0;
+            boolean chosen = (levels[i] == currentDiff);
+            gc.setFill(chosen ? levelColors[i].deriveColor(0, 1, 0.45, 0.92) : Color.web("#0F172A"));
+            gc.fillRoundRect(bx, by, diffBtnW, 44, 8, 8);
+            gc.setStroke(chosen ? levelColors[i] : Color.web("#334155"));
+            gc.setLineWidth(chosen ? 2.4 : 1.2);
+            gc.strokeRoundRect(bx, by, diffBtnW, 44, 8, 8);
+
+            gc.setFill(chosen ? Color.WHITE : Color.web("#94A3B8"));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, chosen ? 14 : 13));
+            gc.fillText((i + 1) + ". " + levels[i].getDisplayName(), bx + diffBtnW * 0.5, by + 27);
+        }
 
         gc.setFill(Color.web("#CBD5E1"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, FontPosture.ITALIC, 13.5));
-        gc.fillText("Bấm phím ◀ / ▶ hoặc Click trực tiếp lên thanh âm lượng", MENU_CENTER_X, 418);
+        gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 11.5));
+        String diffHint = switch (currentDiff) {
+            case EASY -> "HP quái 60% • Sát thương 45% • Cảnh báo chiêu dài hơn — Lý tưởng để thưởng thức cốt truyện";
+            case NORMAL, CUSTOM -> "Thông số cân bằng chuẩn Bách Khoa (100% HP & Sát thương)";
+            case HARD -> "HP 135% • Sát thương 115% • Boss mở khóa tuyệt kỹ Pha Độ Khó Cao & hoán đổi bản sao";
+            case NIGHTMARE -> "HP 165% • Sát thương 130% • Cảnh báo siêu ngắn & kích hoạt tối đa tuyệt kỹ Boss!";
+        };
+        gc.fillText(diffHint, MENU_CENTER_X, 440, 566);
 
+        // Nút xác nhận
         LinearGradient confirmGrad = new LinearGradient(
                 530, 0, 750, 0, false, CycleMethod.NO_CYCLE,
                 new Stop(0.0, Color.web("#991B1B")),
@@ -1009,17 +1065,17 @@ public final class MainMenuRenderer {
                 new Stop(1.0, Color.web("#991B1B"))
         );
         gc.setFill(confirmGrad);
-        gc.fillRoundRect(530, 445, 220, 48, 12, 12);
+        gc.fillRoundRect(530, 468, 220, 48, 12, 12);
         gc.setStroke(Color.web("#FEF08A"));
         gc.setLineWidth(1.8);
-        gc.strokeRoundRect(530, 445, 220, 48, 12, 12);
+        gc.strokeRoundRect(530, 468, 220, 48, 12, 12);
 
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 16));
-        gc.fillText("◆  XÁC NHẬN  ◆", MENU_CENTER_X, 475);
+        gc.fillText("◆  XÁC NHẬN  ◆", MENU_CENTER_X, 498);
 
         gc.setFill(Color.web("#CBD5E1"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, FontPosture.ITALIC, 13));
-        gc.fillText("◆  Nhấn ESC, ENTER hoặc Click [XÁC NHẬN] để lưu & quay lại  ◆", MENU_CENTER_X, 554);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+        gc.fillText("◆  ↑/↓ chuyển mục  •  ◀/▶ chỉnh giá trị  •  ESC / ENTER để lưu  ◆", MENU_CENTER_X, 574);
     }
 }

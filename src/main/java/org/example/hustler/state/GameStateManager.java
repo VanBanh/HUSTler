@@ -3,10 +3,18 @@ package org.example.hustler.state;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import org.example.hustler.audio.SoundManager;
+
+import java.util.function.Supplier;
 
 public class GameStateManager {
     private GameState currentState;
     private int volumePercent = 80;
+    private Supplier<GameState> mainMenuFactory;
+
+    public GameStateManager() {
+        SoundManager.getInstance().setMasterVolume(volumePercent / 100.0);
+    }
 
     public void setState(GameState newState) {
         if (currentState != null) {
@@ -22,12 +30,21 @@ public class GameStateManager {
         return currentState;
     }
 
+    public void setMainMenuFactory(Supplier<GameState> mainMenuFactory) {
+        this.mainMenuFactory = mainMenuFactory;
+    }
+
+    public GameState createMainMenuState() {
+        return (mainMenuFactory != null) ? mainMenuFactory.get() : new MainMenuState(this);
+    }
+
     public int getVolumePercent() {
         return volumePercent;
     }
 
     public void setVolumePercent(int volumePercent) {
         this.volumePercent = Math.max(0, Math.min(100, volumePercent));
+        SoundManager.getInstance().setMasterVolume(this.volumePercent / 100.0);
     }
 
     public void handleKeyPressed(KeyEvent e) {
@@ -47,6 +64,7 @@ public class GameStateManager {
     }
 
     public void update(double deltaTime) {
+        SoundManager.getInstance().update(deltaTime);
         if (currentState != null) currentState.update(deltaTime);
     }
 

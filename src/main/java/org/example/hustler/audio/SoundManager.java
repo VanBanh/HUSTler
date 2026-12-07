@@ -1,5 +1,6 @@
 package org.example.hustler.audio;
 
+import javafx.application.Platform;
 import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
@@ -81,6 +82,9 @@ public final class SoundManager {
             logMissingOnce(BGM_DIR + key);
             return false;
         }
+        if (!isJavaFxToolkitReady()) {
+            return false;
+        }
 
         try {
             Media media = new Media(url.toExternalForm());
@@ -96,6 +100,15 @@ public final class SoundManager {
             return true;
         } catch (Throwable t) {
             System.err.println("[SoundManager] Không thể khởi tạo BGM '" + key + "': " + t.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean isJavaFxToolkitReady() {
+        try {
+            Platform.runLater(() -> { });
+            return true;
+        } catch (IllegalStateException e) {
             return false;
         }
     }
