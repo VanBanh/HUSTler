@@ -114,8 +114,9 @@ class IntegratedGameplayTest {
         player.setFacingRight(true);
         player.setOnGround(true, IntegratedPlayingState.GROUND_Y);
 
-        // Bỏ qua banner đầu phòng nếu đang hiện
-        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        // Bỏ qua cốt truyện mở màn để kiểm thử trực tiếp cơ chế chiến đấu
+        state.skipPreBattleStory();
+        assertFalse(state.isStoryFrozen());
         state.handleKeyPressed(keyPressed(KeyCode.I));
         state.update(0.05);
         assertEquals(PlayerSpriteSet.Action.CAST_BEAM, state.getSpriteRenderer().getCurrentPlayerSpriteAction(),
@@ -149,8 +150,7 @@ class IntegratedGameplayTest {
 
         IntegratedPlayingState state = new IntegratedPlayingState(gsm);
         state.loadRoom("ktx_me_cung"); // Có DoubtBoss (không khiên, dễ kiểm tra máu)
-        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        state.skipPreBattleStory();
 
         Enemy doubtBoss = state.getActiveEnemies().stream()
                 .filter(e -> e instanceof DoubtBoss)
@@ -204,5 +204,63 @@ class IntegratedGameplayTest {
 
         gsm.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
         assertInstanceOf(IntegratedPlayingState.class, gsm.getCurrentState());
+    }
+
+    @Test
+    @DisplayName("Ngưng đọng thời gian hoàn toàn trong suốt cốt truyện & hội thoại mở màn — xong hết mới bắt đầu chiến đấu")
+    void testPreBattleTimeFreezeAndFullStorySequenceBeforeCombat() {
+        GameStateManager gsm = new GameStateManager();
+        IntegratedPlayingState state = new IntegratedPlayingState(gsm);
+
+        assertTrue(state.loadRoom("ktx_me_cung"));
+        assertTrue(state.isStoryFrozen(), "Vừa vào màn mới phải ngưng đọng thời gian để đọc cốt truyện");
+
+        Player player = state.getPlayer();
+        Enemy doubtBoss = state.getActiveEnemies().stream()
+                .filter(e -> e instanceof DoubtBoss)
+                .findFirst()
+                .orElseThrow();
+
+        double initialPlayerX = player.getX();
+        double initialPlayerEnergy = player.getEnergy();
+        double initialBossX = doubtBoss.getX();
+        double initialBossHp = doubtBoss.getHealth();
+
+        // Thử bấm phím di chuyển / tấn công & cho trôi thời gian trong khi đang hiện StoryBanner (Pha 1)
+        state.handleKeyPressed(keyPressed(KeyCode.D));
+        state.handleKeyPressed(keyPressed(KeyCode.I));
+        state.update(0.30);
+        state.update(0.30);
+
+        assertEquals(initialPlayerX, player.getX(), 0.001, "Player không được di chuyển khi thời gian đang ngưng đọng");
+        assertEquals(initialPlayerEnergy, player.getEnergy(), 0.001, "Không được tiêu hao năng lượng chiêu [I] khi đang đọc cốt truyện");
+        assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss phải đứng yên tuyệt đối khi thời gian đang ngưng đọng");
+        assertEquals(initialBossHp, doubtBoss.getHealth(), 0.001, "Boss không được thay đổi máu khi đang ngưng đọng");
+
+        // Pha 1 -> Pha 2: Bấm ENTER 2 lần (hiện hết chữ StoryBanner -> đóng StoryBanner -> tự mở DialogueBox Bức Thư Của Nam)
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(state.isStoryFrozen(), "Lần bấm ENTER đầu chỉ hiện nhanh chữ, vẫn phải ngưng đọng");
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(state.isStoryFrozen(), "Sau StoryBanner phải tự động chuyển sang hội thoại cốt truyện và tiếp tục ngưng đọng");
+
+        // Kiểm tra trong lúc hội thoại mở màn, Boss vẫn đứng yên 100%
+        state.update(0.40);
+        assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss phải giữ nguyên vị trí trong suốt hội thoại mở màn");
+
+        // Pha 2 -> Pha 3: Chọn hết 2 node của hội thoại dialogue_nam_ktx -> tự mở BossIntroBanner
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(state.isStoryFrozen(), "Vẫn còn node hội thoại thứ 2 -> phải tiếp tục ngưng đọng");
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(state.isStoryFrozen(), "Sau hội thoại phải chuyển sang BossIntroBanner và vẫn ngưng đọng");
+        state.update(0.40);
+        assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss vẫn phải đứng yên khi BossIntroBanner đang hiện");
+
+        // Pha 3 -> Bắt đầu chiến đấu: Đóng BossIntroBanner -> hết ngưng đọng, Boss lập tức bắt đầu hành động!
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertFalse(state.isStoryFrozen(), "Hoàn thành toàn bộ cốt truyện & hội thoại mở màn phải mở khóa thời gian chiến đấu");
+
+        state.update(0.25);
+        state.update(0.25);
+        assertNotEquals(initialBossX, doubtBoss.getX(), "Sau khi hết ngưng đọng thời gian, Boss phải bắt đầu di chuyển chiến đấu");
     }
 }

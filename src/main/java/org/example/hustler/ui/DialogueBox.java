@@ -50,6 +50,13 @@ public class DialogueBox {
         recalculateCache();
     }
 
+    public void close() {
+        this.active = false;
+        this.currentNode = null;
+        this.onActionTriggered = null;
+        recalculateCache();
+    }
+
     public boolean isActive() {
         return active;
     }

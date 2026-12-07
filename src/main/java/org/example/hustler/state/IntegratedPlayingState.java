@@ -124,11 +124,19 @@ public class IntegratedPlayingState implements GameState {
     private final List<CombatHazard> hazards = new ArrayList<>();
     private final List<DamagePopup> damagePopups = new ArrayList<>();
 
+    private record PendingBossIntro(String chapterLabel, String bossTitle, String bossQuote, Color accentColor) {
+    }
+
     private JsonNode currentRoom;
     private String currentRoomId = "cong_parabol";
     private double animTime = 0.0;
     private double playerDropTimer = 0.0;
     private double promiseFlashTimer = -1.0;
+
+    // Hàng đợi cốt truyện đầu mỗi màn (ngưng đọng thời gian cho tới khi trò chuyện xong hết cốt truyện)
+    private String pendingPreBattleDialogueId = null;
+    private PendingBossIntro pendingBossIntro = null;
+    private boolean waitingForCombatStart = false;
 
     private int selectedInventorySlot = -1;
     private double slotSelectTimer = 0.0;
@@ -142,6 +150,8 @@ public class IntegratedPlayingState implements GameState {
         this.gsm = gsm;
         this.player = new Player(130.0, GROUND_Y - 64.0);
         this.player.setGravityEnabled(true);
+        // Không tự động đóng StoryBanner khi đang ngưng đọng thời gian chờ người chơi đọc hết cốt truyện
+        this.storyBanner.setWaitForUserAdvance(true);
         // Tặng sẵn 1 Bánh Mì D3 khởi đầu hành trình Năm Nhất để người chơi sử dụng ngay khi cần
         this.player.getInventory().addItem(new BanhMiD3(0, 0));
 
@@ -240,6 +250,12 @@ public class IntegratedPlayingState implements GameState {
             itemDropManager.clear();
             spriteRenderer.resetRoomCache();
             bossWasShielded = false;
+            pendingPreBattleDialogueId = null;
+            pendingBossIntro = null;
+            waitingForCombatStart = false;
+            storyBanner.dismissImmediately();
+            bossIntroBanner.dismissBossIntro();
+            dialogueBox.close();
 
             boolean hasEnemiesInJson = currentRoom.path("enemies").isArray() && !currentRoom.path("enemies").isEmpty();
             if (!hasEnemiesInJson) {
@@ -248,14 +264,15 @@ public class IntegratedPlayingState implements GameState {
                 spawnEnemiesFromRoomJson(currentRoom);
             }
 
-            // 5. Đồng bộ nhạc nền BGM (Boss vs Campus)
-            syncRoomBgm();
-
-            // 6. Hiện Banner chương & Boss Intro lần đầu vào phòng
+            // 5. Kích hoạt chuỗi cốt truyện & hội thoại mở màn (ngưng đọng thời gian tới khi đọc & trò chuyện xong)
             if (!shownChapterIntros.contains(currentRoomId)) {
                 shownChapterIntros.add(currentRoomId);
+                waitingForCombatStart = hasEnemiesInJson && !combatClearedRooms.contains(currentRoomId);
                 triggerRoomEntrancePresentation(currentRoomId);
             }
+
+            // 6. Đồng bộ nhạc nền BGM (chỉ bật nhạc Boss khi vào Boss Intro hoặc bắt đầu chiến đấu)
+            syncRoomBgm();
             return true;
         } catch (Exception e) {
             showNotification("Lỗi tải phòng " + roomId + ": " + e.getMessage(), 3.0);
@@ -331,11 +348,64 @@ public class IntegratedPlayingState implements GameState {
     }
 
     private void syncRoomBgm() {
-        if (hasAliveBoss()) {
+        boolean bossThemeReady = hasAliveBoss() && (!isStoryFrozen() || bossIntroBanner.isBossIntroActive());
+        if (bossThemeReady) {
             SoundManager.getInstance().playBgm("bgm_boss");
         } else {
             SoundManager.getInstance().playBgm("bgm_menu");
         }
+    }
+
+    /**
+     * Trả về {@code true} khi thời gian chiến đấu đang bị ngưng đọng để người chơi đọc/trò chuyện hết cốt truyện
+     * đầu màn (Banner chương -> Hội thoại NPC mở màn -> Boss Intro) hoặc khi đang trò chuyện với NPC trong màn.
+     */
+    public boolean isStoryFrozen() {
+        return dialogueBox.isActive()
+                || storyBanner.isActive()
+                || bossIntroBanner.isBossIntroActive()
+                || pendingPreBattleDialogueId != null
+                || pendingBossIntro != null;
+    }
+
+    private void advancePendingPreStageStory() {
+        if (storyBanner.isActive() || dialogueBox.isActive() || bossIntroBanner.isBossIntroActive()) {
+            return;
+        }
+        if (pendingPreBattleDialogueId != null) {
+            String dialogueId = pendingPreBattleDialogueId;
+            pendingPreBattleDialogueId = null;
+            pressedKeys.clear();
+            player.setBlocking(false);
+            stopShieldSfx();
+            dialogueBox.startDialogue(dialogueId, this::handleDialogueAction);
+            return;
+        }
+        if (pendingBossIntro != null) {
+            PendingBossIntro intro = pendingBossIntro;
+            pendingBossIntro = null;
+            bossIntroBanner.showBossIntro(intro.chapterLabel(), intro.bossTitle(), intro.bossQuote(), intro.accentColor());
+            syncRoomBgm();
+            return;
+        }
+        if (waitingForCombatStart) {
+            waitingForCombatStart = false;
+            syncRoomBgm();
+            showNotification("⚔ CỐT TRUYỆN ĐÃ XONG — CHIẾN ĐẤU BẮT ĐẦU!", 2.2);
+        }
+    }
+
+    /**
+     * Bỏ qua toàn bộ chuỗi cốt truyện mở màn đang chờ (hữu ích cho kiểm thử tự động).
+     */
+    public void skipPreBattleStory() {
+        storyBanner.dismissImmediately();
+        bossIntroBanner.dismissBossIntro();
+        dialogueBox.close();
+        pendingPreBattleDialogueId = null;
+        pendingBossIntro = null;
+        waitingForCombatStart = false;
+        syncRoomBgm();
     }
 
     public boolean hasAliveBoss() {
@@ -368,22 +438,34 @@ public class IntegratedPlayingState implements GameState {
             return;
         }
 
-        if (bossIntroBanner.isBossIntroActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
-            bossIntroBanner.dismissBossIntro();
+        if (promiseFlashTimer >= 0.0) {
             return;
         }
-        if (storyBanner.isActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
-            storyBanner.handleAdvanceInput(code);
-            return;
-        }
-        if (dialogueBox.isActive()) {
+
+        // Khi đang ngưng đọng thời gian đọc/trò chuyện cốt truyện: khóa toàn bộ phím di chuyển & chiến đấu
+        if (isStoryFrozen()) {
             pressedKeys.clear();
             player.setBlocking(false);
             stopShieldSfx();
-            dialogueBox.handleKeyPressed(code);
-            return;
-        }
-        if (promiseFlashTimer >= 0.0) {
+            if (code == KeyCode.ESCAPE) {
+                gsm.setState(new PauseMenuState(gsm, this, this::refreshCurrentRoomDifficulty));
+                return;
+            }
+            if (dialogueBox.isActive()) {
+                dialogueBox.handleKeyPressed(code);
+                advancePendingPreStageStory();
+                return;
+            }
+            if (storyBanner.isActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
+                storyBanner.handleAdvanceInput(code);
+                advancePendingPreStageStory();
+                return;
+            }
+            if (bossIntroBanner.isBossIntroActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
+                bossIntroBanner.dismissBossIntro();
+                advancePendingPreStageStory();
+                return;
+            }
             return;
         }
 
@@ -503,16 +585,19 @@ public class IntegratedPlayingState implements GameState {
 
     @Override
     public void handleMouseClicked(MouseEvent e) {
-        if (bossIntroBanner.isBossIntroActive()) {
-            bossIntroBanner.dismissBossIntro();
+        if (dialogueBox.isActive()) {
+            dialogueBox.handleMouseClicked(e.getX(), e.getY());
+            advancePendingPreStageStory();
             return;
         }
         if (storyBanner.isActive()) {
             storyBanner.handleMouseClick();
+            advancePendingPreStageStory();
             return;
         }
-        if (dialogueBox.isActive()) {
-            dialogueBox.handleMouseClicked(e.getX(), e.getY());
+        if (bossIntroBanner.isBossIntroActive()) {
+            bossIntroBanner.dismissBossIntro();
+            advancePendingPreStageStory();
         }
     }
 
@@ -778,8 +863,13 @@ public class IntegratedPlayingState implements GameState {
             return;
         }
 
-        if (currentRoom == null || dialogueBox.isActive()) {
-            spriteRenderer.update(deltaTime, player, activeEnemies);
+        if (currentRoom == null) {
+            return;
+        }
+
+        // NGƯNG ĐỌNG THỜI GIAN: Khóa hoàn toàn Player, Quái, Boss, Đạn & Hazard cho tới khi trò chuyện xong hết cốt truyện!
+        if (isStoryFrozen()) {
+            advancePendingPreStageStory();
             return;
         }
 
@@ -1286,10 +1376,45 @@ public class IntegratedPlayingState implements GameState {
         // 11. Thẻ địa điểm & nhiệm vụ gọn góc trên phải (x = 900..1262 -> 0% chồng lấn HUD Player & Boss!)
         renderCompactRoomQuestCard(gc);
 
+        // 11b. Hiệu ứng ngưng đọng thời gian khi đang đọc / trò chuyện cốt truyện trước hoặc trong màn chơi
+        if (isStoryFrozen()) {
+            renderTimeFreezeIndicator(gc);
+        }
+
         // 12. Lớp phủ Cốt truyện, Boss Intro & Hộp thoại (TV5)
         storyBanner.render(gc);
         bossIntroBanner.render(gc);
         dialogueBox.render(gc);
+    }
+
+    private void renderTimeFreezeIndicator(GraphicsContext gc) {
+        gc.save();
+        try {
+            // Màn phủ xanh đậm nhẹ thể hiện không gian chiến đấu đang tạm dừng thời gian
+            gc.setFill(Color.rgb(6, 12, 28, 0.28));
+            gc.fillRect(0, 0, ROOM_WIDTH, ROOM_HEIGHT);
+
+            double pillW = 540.0;
+            double pillH = 30.0;
+            double pillX = (ROOM_WIDTH - pillW) * 0.5;
+            double pillY = 86.0;
+
+            gc.setFill(Color.rgb(12, 22, 46, 0.94));
+            gc.fillRoundRect(pillX, pillY, pillW, pillH, 15, 15);
+            gc.setStroke(Color.web("#38BDF8"));
+            gc.setLineWidth(1.6);
+            gc.strokeRoundRect(pillX, pillY, pillW, pillH, 15, 15);
+
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+            gc.setFill(Color.web("#E0F2FE"));
+            String freezeMsg = waitingForCombatStart
+                    ? "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Trò chuyện xong cốt truyện để bắt đầu chiến đấu"
+                    : "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang trò chuyện cốt truyện";
+            gc.fillText(freezeMsg, ROOM_WIDTH * 0.5, pillY + 19.5, pillW - 24.0);
+        } finally {
+            gc.restore();
+        }
     }
 
     private void renderSelectedInventoryHighlight(GraphicsContext gc) {
@@ -1400,97 +1525,112 @@ public class IntegratedPlayingState implements GameState {
 
     private void triggerRoomEntrancePresentation(String roomId) {
         switch (roomId) {
-            case "cong_parabol" -> storyBanner.showChapter(
-                    "CHƯƠNG I  •  CỔNG PARABOL (NĂM NHẤT)",
-                    "NGÀY NHẬP HỌC — GIẤC MƠ MÀU HỒNG",
-                    "Nắng thu rực rỡ trước Cổng Parabol. Hãy trò chuyện với Tuấn [E] và nhảy lên bệ cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] để bắt đầu Năm Nhất!"
-            );
+            case "cong_parabol" -> {
+                storyBanner.showChapter(
+                        "CHƯƠNG I  •  CỔNG PARABOL (NĂM NHẤT)",
+                        "NGÀY NHẬP HỌC — GIẤC MƠ MÀU HỒNG",
+                        "Nắng thu rực rỡ trước Cổng Parabol. Tuấn đang đứng đợi phía trước — hãy trò chuyện xong với Tuấn và nhảy lên bệ cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] để bắt đầu Năm Nhất!"
+                );
+                pendingPreBattleDialogueId = "dialogue_tuan_parabol";
+            }
             case "cantin_d3" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG I  •  GIẢNG ĐƯỜNG & CĂN TIN D3",
+                        "CÚ SỐC ĐẠI HỌC ĐẦU TIÊN",
+                        "Cô Bán Cơm D3 sẵn sàng hồi đầy HP bất cứ lúc nào! Hãy nghe Nam kể về Kẻ Gác Cổng Đại Số rồi phá Boss Phụ Giữa Kỳ để tắt khiên bất tử và chinh phục Năm Nhất."
+                );
+                pendingPreBattleDialogueId = "dialogue_nam_d3";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG I • KẺ GÁC CỔNG ĐẠI CƯƠNG",
                         "THE GATEKEEPER — ĐẠI SỐ TUYẾN TÍNH",
                         "Điểm 10 cấp 3 của cậu ở đây chẳng có nghĩa lý gì!",
                         Color.web("#EF4444")
                 );
-                storyBanner.showChapter(
-                        "CHƯƠNG I  •  GIẢNG ĐƯỜNG & CĂN TIN D3",
-                        "CÚ SỐC ĐẠI HỌC ĐẦU TIÊN",
-                        "Cô Bán Cơm D3 sẵn sàng hồi đầy HP! Hạ Boss Đại Số Tuyến Tính (phá Boss Phụ Giữa Kỳ để tắt khiên!) để mở đường sang Năm Hai."
-                );
             }
-            case "thu_vien_tqb" -> storyBanner.showChapter(
-                    "CHƯƠNG II  •  THƯ VIỆN TQB 23:30 (NĂM HAI)",
-                    "KHI THỰC TẾ BẮT ĐẦU NGHIỀN NÁT ƯỚC MƠ",
-                    "Ánh đèn huỳnh quang lạnh lẽo giữa đêm. Quét sạch Điểm F & Trượt Môn, trò chuyện với Linh và nhặt [Ly Cà Phê Đá Tan] trên tầng cao."
-            );
+            case "thu_vien_tqb" -> {
+                storyBanner.showChapter(
+                        "CHƯƠNG II  •  THƯ VIỆN TQB 23:30 (NĂM HAI)",
+                        "KHI THỰC TẾ BẮT ĐẦU NGHIỀN NÁT ƯỚC MƠ",
+                        "Ánh đèn huỳnh quang lạnh lẽo giữa đêm. Trò chuyện cùng Linh rồi quét sạch Điểm F & Trượt Môn, nhặt [Ly Cà Phê Đá Tan] trên tầng cao."
+                );
+                pendingPreBattleDialogueId = "dialogue_linh_tqb";
+            }
             case "phong_may_lab" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG II  •  PHÒNG MÁY TÍNH & LAB",
+                        "ĐỒNG HỒ ĐẾM NGƯỢC ĐỎ RỰC",
+                        "Đối mặt Boss Giải Tích 1 trong Phòng Máy Tính! Né Mưa Tích Phân & Tiệm Cận bằng Dash [L] và Khiên [S] sau khi nghe Nam báo tình hình."
+                );
+                pendingPreBattleDialogueId = "dialogue_nam_lab";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG II • ÁP LỰC THỜI GIAN",
                         "THE DEADLINE — ÁC MỘNG GIẢI TÍCH & CODE LỖI",
                         "Đồng hồ đang đếm ngược từng giây. Bạn cậu đi thực tập hết rồi — cậu vẫn đứng yên à?",
                         Color.web("#38BDF8")
                 );
-                storyBanner.showChapter(
-                        "CHƯƠNG II  •  PHÒNG MÁY TÍNH & LAB",
-                        "ĐỒNG HỒ ĐẾM NGƯỢC ĐỎ RỰC",
-                        "Đối mặt Boss Giải Tích 1 trong Phòng Máy Tính! Né Mưa Tích Phân & Tiệm Cận bằng Dash [L] và Khiên [S]."
-                );
             }
             case "stadium_hust" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
+                        "ĐÁY SÂU CỦA CÔ ĐỘC",
+                        "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Hãy lắng nghe lời động viên từ Thầy Giáo Thể Chất trước khi đối đầu Vòng Lặp Vô Hạn — CTDL & Giải Thuật!"
+                );
+                pendingPreBattleDialogueId = "dialogue_giang_vien";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG III • SỰ SỤP ĐỔ TRONG MƯA",
                         "VÒNG LẶP VÔ HẠN — CTDL & GIẢI THUẬT",
                         "Càng cố bước đi, vòng lặp thất bại càng kéo cậu quay lại vạch xuất phát.",
                         Color.web("#A855F7")
                 );
-                storyBanner.showChapter(
-                        "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
-                        "ĐÁY SÂU CỦA CÔ ĐỘC",
-                        "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Vượt qua Boss CTDL & Giải Thuật và gặp Thầy Giáo Thể Chất trên khán đài!"
-                );
             }
             case "ktx_me_cung" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG III  •  KTX U ÁM & MÊ CUNG CODE",
+                        "TRẬN ĐẤU GƯƠNG 1-VS-1",
+                        "Bóng tối mang chính hình hài Minh Khôi đang đứng chờ phía trước — càng ít máu càng nhanh! Hãy đọc [Bức Thư Của Nam] trước khi đối mặt Bản Ngã Hoài Nghi."
+                );
+                pendingPreBattleDialogueId = "dialogue_nam_ktx";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG III • ĐỐI DIỆN CHÍNH BẢN THÂN",
                         "THE DOUBT — BẢN NGÃ HOÀI NGHI",
                         "Mày thực sự nghĩ mình có thể tốt nghiệp sao?",
                         Color.web("#C084FC")
                 );
-                storyBanner.showChapter(
-                        "CHƯƠNG III  •  KTX U ÁM & MÊ CUNG CODE",
-                        "TRẬN ĐẤU GƯƠNG 1-VS-1",
-                        "Bóng tối mang chính hình hài Minh Khôi đang lao tới — càng ít máu càng nhanh! Vượt qua nỗi hoài nghi để bước sang Năm Tư."
-                );
             }
-            case "khuon_vien_c1" -> storyBanner.showChapter(
-                    "CHƯƠNG IV  •  KHUÔN VIÊN C1 NẮNG CHIỀU (NĂM TƯ)",
-                    "THE AWAKENING — ĐỨNG DẬY SAU THẤT BẠI",
-                    "Nắng chiều ấm áp trở lại trên sân C1! Dọn dẹp tàn dư Trượt Môn, tái hợp cùng Tuấn & Linh và nhặt [Bản Vẽ Dự Án Chung]."
-            );
+            case "khuon_vien_c1" -> {
+                storyBanner.showChapter(
+                        "CHƯƠNG IV  •  KHUÔN VIÊN C1 NẮNG CHIỀU (NĂM TƯ)",
+                        "THE AWAKENING — ĐỨNG DẬY SAU THẤT BẠI",
+                        "Nắng chiều ấm áp trở lại trên sân C1! Tái hợp cùng Tuấn & Linh trước khi dọn dẹp tàn dư Trượt Môn và nhặt [Bản Vẽ Dự Án Chung]."
+                );
+                pendingPreBattleDialogueId = "dialogue_tuan_linh_c1";
+            }
             case "phong_nghien_cuu" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG IV  •  PHÒNG NGHIÊN CỨU & TRIỂN LÃM",
+                        "TÀI NĂNG KHÔNG BẰNG SỰ KIÊN TRÌ",
+                        "Nghe Thầy Hướng Dẫn dặn dò rồi hạ gục Kẻ Cầu Toàn (dùng Chưởng Choáng [I] để ngắt giao thức tự sửa chữa!) để mở cánh cửa Học Kỳ Cuối!"
+                );
+                pendingPreBattleDialogueId = "dialogue_thay_huong_dan";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG IV • CẠM BẪY CỦA SỰ CẦU TOÀN",
                         "THE PERFECTIONIST — CỖ MÁY CẦU TOÀN",
                         "99% vẫn là thất bại! Xóa hết đi làm lại từ đầu!",
                         Color.web("#14B8A6")
                 );
-                storyBanner.showChapter(
-                        "CHƯƠNG IV  •  PHÒNG NGHIÊN CỨU & TRIỂN LÃM",
-                        "TÀI NĂNG KHÔNG BẰNG SỰ KIÊN TRÌ",
-                        "Hạ gục Kẻ Cầu Toàn (dùng Chưởng Choáng [I] để ngắt giao thức tự sửa chữa!) để mở cánh cửa Học Kỳ Cuối!"
-                );
             }
             case "giang_duong_b1" -> {
-                bossIntroBanner.showBossIntro(
+                storyBanner.showChapter(
+                        "CHƯƠNG V  •  GIẢNG ĐƯỜNG B1 — HỘI TRƯỜNG BẢO VỆ",
+                        "TRẬN CHIẾN CUỐI CÙNG",
+                        "Hội đồng Bảo vệ Đồ Án Tốt Nghiệp đã sẵn sàng! Trò chuyện cùng Thầy Hướng Dẫn rồi chinh phục Trùm Cuối Đồ Án (phá sạch BUG khi Khiên Deadline kích hoạt!)."
+                );
+                pendingPreBattleDialogueId = "dialogue_co_van_b1";
+                pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG V • HỌC KỲ CUỐI (THE LAST SEMESTER)",
                         "THE GRADUATION — HỘI ĐỒNG ĐỒ ÁN TỐT NGHIỆP",
                         "Năm năm trước, cậu đã hứa gì trước Cổng Parabol?",
                         Color.web("#FACC15")
-                );
-                storyBanner.showChapter(
-                        "CHƯƠNG V  •  GIẢNG ĐƯỜNG B1 — HỘI TRƯỜNG BẢO VỆ",
-                        "TRẬN CHIẾN CUỐI CÙNG",
-                        "Đánh bại Trùm Cuối Đồ Án Tốt Nghiệp (phá sạch BUG khi Khiên Deadline kích hoạt!) để bước vào Hành Lang Lễ Tốt Nghiệp!"
                 );
             }
             case "hanh_lang_tot_nghiep" -> storyBanner.showChapter(

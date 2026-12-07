@@ -18,11 +18,20 @@ public class StoryBanner {
 
     private boolean active = false;
     private boolean fadingOut = false;
+    private boolean waitForUserAdvance = false;
     private double alpha = 0.0;
     private double revealedChars = 0.0;
     private double autoCloseTimer = 0.0;
 
     private static final double TYPE_SPEED = 48.0; // Ký tự mỗi giây
+
+    public void setWaitForUserAdvance(boolean waitForUserAdvance) {
+        this.waitForUserAdvance = waitForUserAdvance;
+    }
+
+    public boolean isWaitForUserAdvance() {
+        return waitForUserAdvance;
+    }
 
     public void showChapter(String chapterTag, String title, String content) {
         this.chapterTag = chapterTag;
@@ -35,6 +44,12 @@ public class StoryBanner {
         this.autoCloseTimer = 0.0;
     }
 
+    public void dismissImmediately() {
+        this.active = false;
+        this.fadingOut = false;
+        this.alpha = 0.0;
+    }
+
     public boolean isActive() {
         return active;
     }
@@ -44,6 +59,8 @@ public class StoryBanner {
         if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             if (revealedChars < fullText.length()) {
                 revealedChars = fullText.length();
+            } else if (waitForUserAdvance) {
+                dismissImmediately();
             } else {
                 fadingOut = true;
             }
@@ -54,6 +71,8 @@ public class StoryBanner {
         if (!active) return;
         if (revealedChars < fullText.length()) {
             revealedChars = fullText.length();
+        } else if (waitForUserAdvance) {
+            dismissImmediately();
         } else {
             fadingOut = true;
         }
@@ -66,7 +85,7 @@ public class StoryBanner {
             alpha = Math.min(1.0, alpha + deltaTime * 2.2);
             if (revealedChars < fullText.length()) {
                 revealedChars = Math.min(fullText.length(), revealedChars + TYPE_SPEED * deltaTime);
-            } else {
+            } else if (!waitForUserAdvance) {
                 autoCloseTimer += deltaTime;
                 if (autoCloseTimer >= 9.0) {
                     fadingOut = true;
