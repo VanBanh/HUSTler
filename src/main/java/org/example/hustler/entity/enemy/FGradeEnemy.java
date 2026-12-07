@@ -34,6 +34,7 @@ public class FGradeEnemy extends Enemy {
     private static final Font GRADE_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 22);
 
     private Image sprite;
+    private Image diveSprite;
 
     public FGradeEnemy(double x, double y) {
         this(x, y, DEFAULT_MAX_HEALTH, DEFAULT_DAMAGE, DEFAULT_SPEED);
@@ -46,12 +47,11 @@ public class FGradeEnemy extends Enemy {
     }
 
     private void loadSpriteIfPresent() {
-        try (InputStream is = getClass().getResourceAsStream("/images/enemies/f_grade.png")) {
-            if (is != null) {
-                this.sprite = new Image(is);
-            }
-        } catch (Exception ignored) {
-        }
+        this.sprite = loadImageFirstAvailable(getClass(),
+                "/images/enemies/enemy_f_grade_fly.png",
+                "/images/enemies/f_grade.png");
+        this.diveSprite = loadImageFirstAvailable(getClass(),
+                "/images/enemies/enemy_f_grade_dive.png");
     }
 
     @Override
@@ -62,13 +62,16 @@ public class FGradeEnemy extends Enemy {
 
         renderHealthBar(gc, HP_BAR_COLOR);
 
-        if (sprite != null && !sprite.isError()) {
-            gc.drawImage(sprite, x, y, width, height);
-            return;
-        }
-
         boolean diving = (strategy instanceof ZigZagDiveStrategy zigZag)
                 && zigZag.getState() == ZigZagDiveStrategy.State.LOCK_AND_DIVE;
+
+        Image activeSprite = ((diving || isAttackAnimating()) && diveSprite != null && !diveSprite.isError())
+                ? diveSprite : sprite;
+        if (activeSprite != null && !activeSprite.isError()) {
+            drawAnimatedSprite(gc, activeSprite, vx < 0);
+            renderCrowdControlEffects(gc);
+            return;
+        }
 
         double cx = getCenterX();
         double cy = getCenterY();

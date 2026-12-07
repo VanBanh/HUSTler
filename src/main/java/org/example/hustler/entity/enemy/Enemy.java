@@ -1,9 +1,11 @@
 package org.example.hustler.entity.enemy;
 
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import org.example.hustler.combat.CombatHazard;
 import org.example.hustler.combat.Combatable;
 import org.example.hustler.combat.InfiniteLoopZone;
@@ -13,6 +15,7 @@ import org.example.hustler.entity.Entity;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.ai.EnemyAIStrategy;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -571,5 +574,86 @@ public abstract class Enemy extends Entity implements Combatable {
 
     public void setTarget(Player target) {
         this.target = target;
+    }
+
+    /**
+     * Nạp ảnh đầu tiên tồn tại trên classpath theo danh sách đường dẫn ưu tiên (an toàn trong môi trường test headless).
+     */
+    protected static Image loadImageFirstAvailable(Class<?> owner, String... resourcePaths) {
+        if (owner == null || resourcePaths == null) {
+            return null;
+        }
+        for (String path : resourcePaths) {
+            if (path == null || path.isBlank()) {
+                continue;
+            }
+            try (InputStream is = owner.getResourceAsStream(path)) {
+                if (is != null) {
+                    Image img = new Image(is);
+                    if (!img.isError() && img.getWidth() > 0 && img.getHeight() > 0) {
+                        return img;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Bỏ qua an toàn nếu tài nguyên chưa tồn tại hoặc JavaFX Toolkit chưa khởi động trong unit test
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Vẽ sprite đơn hoặc tự động cắt từng frame trên sprite-sheet ngang của TV4 (không bị kéo dẹt toàn bộ dải ảnh)
+     * kèm lật ngang theo hướng nhìn của quái/Boss.
+     */
+    protected void drawAnimatedSprite(GraphicsContext gc, Image spriteSheet, boolean flipHorizontal) {
+        if (gc == null || spriteSheet == null || spriteSheet.isError()) {
+            return;
+        }
+        double imgW = spriteSheet.getWidth();
+        double imgH = spriteSheet.getHeight();
+        if (imgW <= 0 || imgH <= 0) {
+            return;
+        }
+
+        int frameCount = (imgW > imgH * 1.4) ? Math.max(1, (int) Math.round(imgW / imgH)) : 1;
+        double frameW = imgW / frameCount;
+        int frameIndex = (frameCount <= 1 || isStunned())
+                ? 0
+                : Math.floorMod((int) Math.floor(animTimer * 2.2), frameCount);
+        double srcX = frameIndex * frameW;
+
+        gc.save();
+        try {
+            gc.setImageSmoothing(false);
+            if (flipHorizontal) {
+                gc.translate(x + width, y);
+                gc.scale(-1.0, 1.0);
+                gc.drawImage(spriteSheet, srcX, 0.0, frameW, imgH, 0.0, 0.0, width, height);
+            } else {
+                gc.drawImage(spriteSheet, srcX, 0.0, frameW, imgH, x, y, width, height);
+            }
+        } finally {
+            gc.restore();
+        }
+    }
+
+    /**
+     * Đo bề rộng thực tế của văn bản UI (an toàn trong môi trường unit test headless).
+     */
+    protected static double measureUiTextWidth(String text, Font font) {
+        if (text == null || text.isEmpty()) {
+            return 0.0;
+        }
+        Font activeFont = (font != null) ? font : Font.font("Segoe UI", FontWeight.BOLD, 13);
+        try {
+            Text probe = new Text(text);
+            probe.setFont(activeFont);
+            double w = probe.getLayoutBounds().getWidth();
+            if (w > 0.0) {
+                return w;
+            }
+        } catch (Throwable ignored) {
+        }
+        return text.length() * activeFont.getSize() * 0.56;
     }
 }

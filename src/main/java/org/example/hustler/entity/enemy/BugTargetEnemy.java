@@ -1,6 +1,7 @@
 package org.example.hustler.entity.enemy;
 
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -25,6 +26,7 @@ public class BugTargetEnemy extends Enemy {
 
     private final Enemy shieldedBoss;
     private final double baseAnchorY;
+    private final Image sprite;
 
     public BugTargetEnemy(double x, double y) {
         this(x, y, null);
@@ -35,6 +37,7 @@ public class BugTargetEnemy extends Enemy {
                 DEFAULT_MAX_HEALTH, 8.0, 0.0, null);
         this.shieldedBoss = shieldedBoss;
         this.baseAnchorY = y;
+        this.sprite = loadImageFirstAvailable(getClass(), "/images/enemies/enemy_bug_target.png");
     }
 
     @Override
@@ -63,6 +66,11 @@ public class BugTargetEnemy extends Enemy {
         }
 
         renderHealthBar(gc, BUG_GLOW);
+
+        if (sprite != null && !sprite.isError()) {
+            drawAnimatedSprite(gc, sprite, false);
+            return;
+        }
 
         // Chân bọ điện tử hai bên
         gc.setStroke(BUG_GLOW);

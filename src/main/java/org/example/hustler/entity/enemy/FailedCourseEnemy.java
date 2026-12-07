@@ -78,13 +78,14 @@ public class FailedCourseEnemy extends PlatformEnemy {
         return new MiniFailedCourseEnemy(x, y, halfMaxHealth, halfDamage, cloneSpeed);
     }
 
+    private Image attackSprite;
+
     private void loadSpriteIfPresent() {
-        try (InputStream is = getClass().getResourceAsStream("/images/enemies/failed_course.png")) {
-            if (is != null) {
-                this.sprite = new Image(is);
-            }
-        } catch (Exception ignored) {
-        }
+        this.sprite = loadImageFirstAvailable(getClass(),
+                "/images/enemies/enemy_failed_course_walk.png",
+                "/images/enemies/failed_course.png");
+        this.attackSprite = loadImageFirstAvailable(getClass(),
+                "/images/enemies/enemy_failed_course_attack.png");
     }
 
     @Override
@@ -150,8 +151,11 @@ public class FailedCourseEnemy extends PlatformEnemy {
 
         renderHealthBar(gc, HP_BAR_COLOR);
 
-        if (sprite != null && !sprite.isError()) {
-            gc.drawImage(sprite, x, y, width, height);
+        Image activeSprite = (isAttackAnimating() && attackSprite != null && !attackSprite.isError())
+                ? attackSprite : sprite;
+        if (activeSprite != null && !activeSprite.isError()) {
+            drawAnimatedSprite(gc, activeSprite, facingDirection < 0);
+            renderCrowdControlEffects(gc);
             return;
         }
 

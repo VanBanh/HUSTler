@@ -6,6 +6,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 import org.example.hustler.combat.InfiniteLoopZone;
 import org.example.hustler.core.GameSettings;
 import org.example.hustler.entity.Player;
@@ -92,16 +93,17 @@ public class CourseBoss extends PlatformEnemy {
     private static final Color HUD_DIVIDER_COLOR = Color.rgb(255, 255, 255, 0.70);
     private static final Color HUD_BORDER_COLOR = Color.web("#E0E0EC");
 
-    private static final Font BADGE_FONT = Font.font("Monospaced", FontWeight.EXTRA_BOLD, 16);
-    private static final Font CODE_FONT = Font.font("SansSerif", FontWeight.BOLD, 12);
-    private static final Font HUD_TITLE_FONT = Font.font("SansSerif", FontWeight.BOLD, 14);
-    private static final Font HUD_HP_FONT = Font.font("Monospaced", FontWeight.BOLD, 13);
-    private static final Font SWAP_FONT = Font.font("SansSerif", FontWeight.EXTRA_BOLD, 13);
-    private static final Font BARK_FONT = Font.font("SansSerif", FontWeight.BOLD, 12.5);
+    private static final Font BADGE_FONT = Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 16);
+    private static final Font CODE_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12);
+    private static final Font HUD_TITLE_FONT = Font.font("Segoe UI", FontWeight.BOLD, 13.5);
+    private static final Font HUD_HP_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12.5);
+    private static final Font SWAP_FONT = Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 13);
+    private static final Font BARK_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12.5);
     private static final Color BARK_BG_COLOR = Color.rgb(12, 16, 30, 0.92);
     private static final Color BARK_BORDER_COLOR = Color.web("#FACC15");
     private static final Color BARK_TEXT_COLOR = Color.web("#FEF9C3");
     public static final double DEFAULT_BARK_DURATION = 3.8;
+    public static final double COMPACT_HUD_MAX_WIDTH = 460.0;
 
     private final int academicYear;
     private final String courseCode;
@@ -109,6 +111,7 @@ public class CourseBoss extends PlatformEnemy {
     private final String trapZoneLabel;
     private int currentPhase = 1;
     private Image sprite;
+    private Image attackSprite;
 
     private InvulnerabilityRule invulnerabilityRule;
     private SupportZoneBehavior supportZoneBehavior;
@@ -179,11 +182,10 @@ public class CourseBoss extends PlatformEnemy {
         if (resourcePath == null) {
             return;
         }
-        try (InputStream is = getClass().getResourceAsStream(resourcePath)) {
-            if (is != null) {
-                this.sprite = new Image(is);
-            }
-        } catch (Exception ignored) {
+        this.sprite = loadImageFirstAvailable(getClass(), resourcePath);
+        if (resourcePath.endsWith("_walk.png")) {
+            String attackPath = resourcePath.substring(0, resourcePath.length() - "_walk.png".length()) + "_attack.png";
+            this.attackSprite = loadImageFirstAvailable(getClass(), attackPath);
         }
     }
 
@@ -742,7 +744,9 @@ public class CourseBoss extends PlatformEnemy {
                 gc.setLineWidth(3.0);
                 gc.strokeOval(x - 24, y - 18, width + 48, height + 32);
             }
-            gc.drawImage(sprite, x, y, width, height);
+            Image activeSprite = ((isAttackAnimating() || isMeleeSmashing()) && attackSprite != null && !attackSprite.isError())
+                    ? attackSprite : sprite;
+            drawAnimatedSprite(gc, activeSprite, facingDirection < 0);
             renderCrowdControlEffects(gc);
             renderBarkBubble(gc);
             renderBossHud(gc);
@@ -836,83 +840,114 @@ public class CourseBoss extends PlatformEnemy {
             return;
         }
         String text = "\"" + activeBarkText + "\"";
-        double bubbleW = Math.min(440.0, Math.max(180.0, text.length() * 6.9 + 26.0));
+        double measuredW = measureUiTextWidth(text, BARK_FONT);
+        double maxBubbleW = Math.min(460.0, Math.max(220.0, roomWidth - 40.0));
+        double bubbleW = Math.min(maxBubbleW, Math.max(180.0, Math.ceil(measuredW) + 28.0));
         double bubbleH = 30.0;
         double bx = Math.clamp(getCenterX() - bubbleW * 0.5, 16.0, Math.max(16.0, roomWidth - bubbleW - 16.0));
-        double by = Math.max(118.0, y - 48.0);
+        double by = Math.max(106.0, y - 48.0);
 
         gc.save();
-        double alpha = barkTimer < 0.45 ? Math.max(0.0, barkTimer / 0.45) : 1.0;
-        gc.setGlobalAlpha(alpha);
-        gc.setFill(BARK_BG_COLOR);
-        gc.fillRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
-        gc.setStroke(BARK_BORDER_COLOR);
-        gc.setLineWidth(1.6);
-        gc.strokeRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
+        try {
+            double alpha = barkTimer < 0.45 ? Math.max(0.0, barkTimer / 0.45) : 1.0;
+            gc.setGlobalAlpha(alpha);
+            gc.setFill(BARK_BG_COLOR);
+            gc.fillRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
+            gc.setStroke(BARK_BORDER_COLOR);
+            gc.setLineWidth(1.6);
+            gc.strokeRoundRect(bx, by, bubbleW, bubbleH, 10, 10);
 
-        gc.setFill(BARK_TEXT_COLOR);
-        gc.setFont(BARK_FONT);
-        gc.fillText(text, bx + 13.0, by + 19.5);
-        gc.restore();
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFill(BARK_TEXT_COLOR);
+            gc.setFont(BARK_FONT);
+            gc.fillText(text, bx + bubbleW * 0.5, by + 19.5, bubbleW - 22.0);
+        } finally {
+            gc.restore();
+        }
+    }
+
+    /**
+     * Tính bề rộng thanh máu Boss gọn gàng theo kích thước phòng (nhường gọn góc trên trái cho HUD Player TV2
+     * và góc trên phải cho bảng nhiệm vụ TV5).
+     */
+    public double computeBossHudBarWidth(double viewportWidth) {
+        double hudSpaceWidth = viewportWidth > 0 ? viewportWidth : DEFAULT_ROOM_WIDTH;
+        return Math.min(COMPACT_HUD_MAX_WIDTH, Math.max(260.0, hudSpaceWidth - 500.0));
     }
 
     protected void renderBossHud(GraphicsContext gc) {
-        double hudSpaceWidth = roomWidth > 0 ? roomWidth : DEFAULT_ROOM_WIDTH;
-        double barWidth = Math.min(780.0, hudSpaceWidth - 160.0);
-        double barHeight = 20.0;
+        double hudSpaceWidth = (gc.getCanvas() != null && gc.getCanvas().getWidth() > 0)
+                ? gc.getCanvas().getWidth()
+                : (roomWidth > 0 ? roomWidth : DEFAULT_ROOM_WIDTH);
+        double barWidth = computeBossHudBarWidth(hudSpaceWidth);
+        double barHeight = 18.0;
         double barX = (hudSpaceWidth - barWidth) / 2.0;
-        double barY = 44.0;
+        double barY = 40.0;
 
         boolean shielded = isInvulnerableUntilMinionsSpawned();
         double shieldRatio = invulnerabilityRule.getShieldBarRatio(this);
 
-        gc.setFill(HUD_PANEL_BG);
-        gc.fillRoundRect(barX - 20, barY - 30, barWidth + 40, barHeight + (shielded ? 64 : 54), 12, 12);
+        gc.save();
+        try {
+            double panelX = barX - 16.0;
+            double panelY = 14.0;
+            double panelW = barWidth + 32.0;
+            double panelH = shielded ? 64.0 : 54.0;
 
-        gc.setFill(shielded ? SHIELD_AURA_STROKE : BORDER_PHASE_2);
-        gc.setFont(HUD_TITLE_FONT);
-        String title = String.format("BOSS (%s) %s — %s", courseCode, name, getPhaseStatusText());
-        gc.fillText(title, barX - 6, barY - 9);
+            gc.setFill(HUD_PANEL_BG);
+            gc.fillRoundRect(panelX, panelY, panelW, panelH, 10, 10);
+            gc.setStroke(shielded ? SHIELD_AURA_STROKE : Color.rgb(255, 215, 64, 0.55));
+            gc.setLineWidth(1.4);
+            gc.strokeRoundRect(panelX, panelY, panelW, panelH, 10, 10);
 
-        gc.setFill(HUD_BAR_BG);
-        gc.fillRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFill(shielded ? SHIELD_AURA_STROKE : BORDER_PHASE_2);
+            gc.setFont(HUD_TITLE_FONT);
+            String title = String.format("BOSS (%s) %s — %s", courseCode, name, getPhaseStatusText());
+            gc.fillText(title, barX + barWidth * 0.5, barY - 8.0, panelW - 20.0);
 
-        Color hpColor = shielded
-                ? HUD_SHIELD_HP_COLOR
-                : switch (currentPhase) {
-            case 1 -> BORDER_PHASE_1;
-            case 2 -> HUD_PHASE2_HP_COLOR;
-            default -> BORDER_PHASE_3;
-        };
-        double fillWidth = Math.max(0.0, barWidth * getHealthPercentage());
-        gc.setFill(hpColor);
-        gc.fillRoundRect(barX, barY, fillWidth, barHeight, 6, 6);
-
-        gc.setStroke(HUD_DIVIDER_COLOR);
-        gc.setLineWidth(1.5);
-        double mark65 = barX + barWidth * PHASE_1_THRESHOLD;
-        double mark30 = barX + barWidth * PHASE_3_THRESHOLD;
-        gc.strokeLine(mark65, barY, mark65, barY + barHeight);
-        gc.strokeLine(mark30, barY, mark30, barY + barHeight);
-
-        gc.setStroke(shielded ? SHIELD_AURA_STROKE : HUD_BORDER_COLOR);
-        gc.setLineWidth(shielded ? 2.4 : 1.5);
-        gc.strokeRoundRect(barX, barY, barWidth, barHeight, 6, 6);
-
-        // Thanh tiến trình Khiên Bất Tử bên dưới thanh Máu khi Boss đang bật khiên
-        if (shielded) {
-            double shieldBarY = barY + barHeight + 6.0;
             gc.setFill(HUD_BAR_BG);
-            gc.fillRoundRect(barX, shieldBarY, barWidth, 8.0, 4, 4);
-            gc.setFill(HUD_SHIELD_OVERLAY_COLOR);
-            gc.fillRoundRect(barX, shieldBarY, barWidth * Math.clamp(shieldRatio, 0.05, 1.0), 8.0, 4, 4);
-        }
+            gc.fillRoundRect(barX, barY, barWidth, barHeight, 6, 6);
 
-        gc.setFill(Color.WHITE);
-        gc.setFont(HUD_HP_FONT);
-        String hpText = String.format("%.0f / %.0f HP (%.0f%%)%s",
-                health, maxHealth, getHealthPercentage() * 100.0,
-                shielded ? " [KHIÊN MIỄN SÁT THƯƠNG]" : "");
-        gc.fillText(hpText, barX + barWidth / 2.0 - (shielded ? 150 : 75), barY + 15);
+            Color hpColor = shielded
+                    ? HUD_SHIELD_HP_COLOR
+                    : switch (currentPhase) {
+                case 1 -> BORDER_PHASE_1;
+                case 2 -> HUD_PHASE2_HP_COLOR;
+                default -> BORDER_PHASE_3;
+            };
+            double fillWidth = Math.max(0.0, barWidth * getHealthPercentage());
+            gc.setFill(hpColor);
+            gc.fillRoundRect(barX, barY, fillWidth, barHeight, 6, 6);
+
+            gc.setStroke(HUD_DIVIDER_COLOR);
+            gc.setLineWidth(1.4);
+            double mark65 = barX + barWidth * PHASE_1_THRESHOLD;
+            double mark30 = barX + barWidth * PHASE_3_THRESHOLD;
+            gc.strokeLine(mark65, barY, mark65, barY + barHeight);
+            gc.strokeLine(mark30, barY, mark30, barY + barHeight);
+
+            gc.setStroke(shielded ? SHIELD_AURA_STROKE : HUD_BORDER_COLOR);
+            gc.setLineWidth(shielded ? 2.2 : 1.4);
+            gc.strokeRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+
+            // Thanh tiến trình Khiên Bất Tử bên dưới thanh Máu khi Boss đang bật khiên
+            if (shielded) {
+                double shieldBarY = barY + barHeight + 5.0;
+                gc.setFill(HUD_BAR_BG);
+                gc.fillRoundRect(barX, shieldBarY, barWidth, 7.0, 4, 4);
+                gc.setFill(HUD_SHIELD_OVERLAY_COLOR);
+                gc.fillRoundRect(barX, shieldBarY, barWidth * Math.clamp(shieldRatio, 0.05, 1.0), 7.0, 4, 4);
+            }
+
+            gc.setFill(Color.WHITE);
+            gc.setFont(HUD_HP_FONT);
+            String hpText = String.format("%.0f / %.0f HP (%.0f%%)%s",
+                    health, maxHealth, getHealthPercentage() * 100.0,
+                    shielded ? " [KHIÊN MIỄN SÁT THƯƠNG]" : "");
+            gc.fillText(hpText, barX + barWidth * 0.5, barY + 13.5, barWidth - 16.0);
+        } finally {
+            gc.restore();
+        }
     }
 }

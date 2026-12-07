@@ -488,5 +488,13 @@ class StageBossDifferentiationTest {
             g.update(0.2, player);
             assertTrue(g.consumeSpawnedProjectiles().isEmpty());
         }
+
+        // 4. Xác minh thanh máu Boss gọn gàng trên khung 1280x720 (không đè lên bảng HUD Player x=18..390)
+        double barW = doubt.computeBossHudBarWidth(1280.0);
+        double panelLeftX = (1280.0 - barW) * 0.5 - 16.0;
+        assertTrue(barW <= CourseBoss.COMPACT_HUD_MAX_WIDTH,
+                "Thanh máu Boss không được rộng hơn COMPACT_HUD_MAX_WIDTH (460px)");
+        assertTrue(panelLeftX >= 390.0,
+                "Khung thanh máu Boss phải nằm bên phải HUD Player TV2 (x >= 390)");
     }
 }
