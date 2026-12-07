@@ -1,0 +1,66 @@
+{
+  "id": "hanh_lang_tot_nghiep",
+  "name": "Chương V • Hành Lang Dẫn Tới Lễ Tốt Nghiệp (The Last Day)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": true,
+  "bgm": "bgm_piano_ending",
+  "spawnPoint": { "x": 110, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 }
+  ],
+  "relic": {
+    "id": "relic_tam_bang_do",
+    "name": "Tấm Bằng Kỹ Sư Bách Khoa",
+    "monologue": "Năm năm mồ hôi, nước mắt và tình bạn — tất cả đều xứng đáng cho khoảnh khắc này.",
+    "x": 580,
+    "y": 540
+  },
+  "npcs": [
+    {
+      "id": "npc_nam_grad",
+      "name": "Nam",
+      "x": 240,
+      "y": 540,
+      "action": "NONE",
+      "dialogueId": "dialogue_grad_nam"
+    },
+    {
+      "id": "npc_linh_grad",
+      "name": "Linh",
+      "x": 430,
+      "y": 540,
+      "action": "NONE",
+      "dialogueId": "dialogue_grad_linh"
+    },
+    {
+      "id": "npc_tuan_grad",
+      "name": "Tuấn",
+      "x": 710,
+      "y": 540,
+      "action": "NONE",
+      "dialogueId": "dialogue_grad_tuan"
+    },
+    {
+      "id": "npc_thay_grad",
+      "name": "Thầy Hướng Dẫn",
+      "x": 890,
+      "y": 540,
+      "action": "NONE",
+      "dialogueId": "dialogue_grad_thay"
+    }
+  ],
+  "enemies": [],
+  "portals": [
+    {
+      "id": "portal_grad_to_b1",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "giang_duong_b1",
+      "targetX": 1080,
+      "targetY": 544
+    }
+  ]
+}

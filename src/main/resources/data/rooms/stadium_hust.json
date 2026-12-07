@@ -1,0 +1,60 @@
+{
+  "id": "stadium_hust",
+  "name": "Chương III • SVĐ Bách Khoa Đêm Mưa (Sự Sụp Đổ)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_night_rain",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 240, "y": 532, "width": 184, "height": 24 },
+    { "x": 480, "y": 452, "width": 200, "height": 24 },
+    { "x": 744, "y": 368, "width": 224, "height": 24 },
+    { "x": 984, "y": 484, "width": 168, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_tin_nhan_chua_gui",
+    "name": "Tin Nhắn Chưa Gửi",
+    "monologue": "\"Ê Tuấn, tối nay rảnh không...\" — Gõ xong rồi xóa. Có những đêm ngồi nhìn mưa mà không biết mình đang cố vì điều gì.",
+    "x": 1052,
+    "y": 436
+  },
+  "npcs": [
+    {
+      "id": "npc_giang_vien_the_chat",
+      "name": "Thầy Giáo Thể Chất",
+      "x": 828,
+      "y": 288,
+      "action": "UNLOCK_CH3A",
+      "dialogueId": "dialogue_giang_vien"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 420, "y": 565 },
+    { "type": "DiemF", "x": 640, "y": 312 },
+    { "type": "BossCTDLGT", "x": 860, "y": 545 }
+  ],
+  "portals": [
+    {
+      "id": "portal_stadium_to_lab",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "phong_may_lab",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_stadium_to_ktx",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "ktx_me_cung",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}

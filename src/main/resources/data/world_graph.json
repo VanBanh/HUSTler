@@ -1,0 +1,15 @@
+{
+  "startRoom": "cong_parabol",
+  "rooms": [
+    { "id": "cong_parabol", "file": "data/rooms/cong_parabol.json", "neighbors": ["cantin_d3"] },
+    { "id": "cantin_d3", "file": "data/rooms/cantin_d3.json", "neighbors": ["cong_parabol", "thu_vien_tqb"] },
+    { "id": "thu_vien_tqb", "file": "data/rooms/thu_vien_tqb.json", "neighbors": ["cantin_d3", "phong_may_lab"] },
+    { "id": "phong_may_lab", "file": "data/rooms/phong_may_lab.json", "neighbors": ["thu_vien_tqb", "stadium_hust"] },
+    { "id": "stadium_hust", "file": "data/rooms/stadium_hust.json", "neighbors": ["phong_may_lab", "ktx_me_cung"] },
+    { "id": "ktx_me_cung", "file": "data/rooms/ktx_me_cung.json", "neighbors": ["stadium_hust", "khuon_vien_c1"] },
+    { "id": "khuon_vien_c1", "file": "data/rooms/khuon_vien_c1.json", "neighbors": ["ktx_me_cung", "phong_nghien_cuu"] },
+    { "id": "phong_nghien_cuu", "file": "data/rooms/phong_nghien_cuu.json", "neighbors": ["khuon_vien_c1", "giang_duong_b1"] },
+    { "id": "giang_duong_b1", "file": "data/rooms/giang_duong_b1.json", "neighbors": ["phong_nghien_cuu", "hanh_lang_tot_nghiep"] },
+    { "id": "hanh_lang_tot_nghiep", "file": "data/rooms/hanh_lang_tot_nghiep.json", "neighbors": ["giang_duong_b1"] }
+  ]
+}

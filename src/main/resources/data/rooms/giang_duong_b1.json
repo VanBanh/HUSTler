@@ -1,0 +1,59 @@
+{
+  "id": "giang_duong_b1",
+  "name": "Chương V • Giảng Đường B1 — Hội Trường Bảo Vệ (Học Kỳ Cuối)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_boss_epic",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 208, "y": 524, "width": 200, "height": 24 },
+    { "x": 464, "y": 436, "width": 208, "height": 24 },
+    { "x": 712, "y": 348, "width": 232, "height": 24 },
+    { "x": 968, "y": 456, "width": 192, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_bao_cao_do_an",
+    "name": "Báo Cáo Đồ Án Tốt Nghiệp",
+    "monologue": "Lần này không còn chiến đấu để hơn ai nữa — chỉ để giữ trọn lời hứa với chính mình 5 năm trước.",
+    "x": 812,
+    "y": 300
+  },
+  "npcs": [
+    {
+      "id": "npc_co_van_b1",
+      "name": "Thầy Hướng Dẫn (Hội Đồng B1)",
+      "x": 1040,
+      "y": 376,
+      "action": "UNLOCK_CH5A",
+      "dialogueId": "dialogue_co_van_b1"
+    }
+  ],
+  "enemies": [
+    { "type": "DiemF", "x": 520, "y": 318 },
+    { "type": "ThesisBoss", "x": 860, "y": 545 }
+  ],
+  "portals": [
+    {
+      "id": "portal_b1_to_research",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "phong_nghien_cuu",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_b1_to_graduation",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "hanh_lang_tot_nghiep",
+      "targetX": 110,
+      "targetY": 544
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "ktx_me_cung",
+  "name": "Chương III • KTX U Ám & Mê Cung Code (Bản Ngã Hoài Nghi)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_night_rain",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 248, "y": 516, "width": 196, "height": 24 },
+    { "x": 528, "y": 424, "width": 224, "height": 24 },
+    { "x": 840, "y": 500, "width": 196, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_guong_ky_uc",
+    "name": "Mảnh Gương Ký Ức",
+    "monologue": "Kẻ thù đáng sợ nhất không nằm trong đề thi — mà là giọng nói bảo mình bỏ cuộc trong chính đầu mình.",
+    "x": 624,
+    "y": 376
+  },
+  "npcs": [
+    {
+      "id": "npc_nam_ktx",
+      "name": "Bức Thư Của Nam",
+      "x": 292,
+      "y": 436,
+      "action": "UNLOCK_CH3B",
+      "dialogueId": "dialogue_nam_ktx"
+    }
+  ],
+  "enemies": [
+    { "type": "DoubtBoss", "x": 850, "y": 544 }
+  ],
+  "portals": [
+    {
+      "id": "portal_ktx_to_stadium",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "stadium_hust",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_ktx_to_c1",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "khuon_vien_c1",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}

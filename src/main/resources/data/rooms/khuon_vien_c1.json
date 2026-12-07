@@ -1,0 +1,57 @@
+{
+  "id": "khuon_vien_c1",
+  "name": "Chương IV • Khuôn Viên C1 Nắng Chiều (Đứng Dậy & Tái Hợp)",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_campus_bright",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 240, "y": 528, "width": 196, "height": 24 },
+    { "x": 496, "y": 440, "width": 232, "height": 24 },
+    { "x": 790, "y": 360, "width": 216, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_ban_ve_c1",
+    "name": "Bản Vẽ Dự Án Chung",
+    "monologue": "Ba nét chữ của Khôi, Linh và Tuấn trên cùng một tờ nháp — tài năng không phải tất cả, sự kiên trì và đồng đội mới đưa ta đi xa.",
+    "x": 880,
+    "y": 312
+  },
+  "npcs": [
+    {
+      "id": "npc_tuan_linh_c1",
+      "name": "Tuấn & Linh",
+      "x": 575,
+      "y": 360,
+      "action": "UNLOCK_CH4A",
+      "dialogueId": "dialogue_tuan_linh_c1"
+    }
+  ],
+  "enemies": [
+    { "type": "TruotMon", "x": 460, "y": 565 }
+  ],
+  "portals": [
+    {
+      "id": "portal_c1_to_ktx",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "ktx_me_cung",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_c1_to_research",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "phong_nghien_cuu",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}
