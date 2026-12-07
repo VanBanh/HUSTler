@@ -17,7 +17,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("HUSTler");
+        primaryStage.setTitle("HUSTler: Học Kỳ Cuối");
 
         Canvas canvas = new Canvas(LOGIC_WIDTH, LOGIC_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();

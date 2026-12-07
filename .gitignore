@@ -72,3 +72,11 @@ Desktop.ini
 $RECYCLE.BIN/
 *~
 .fuse_hidden*
+
+### TÀI LIỆU CỤC BỘ & BÀI GIẢNG (KHÔNG ĐƯA LÊN GIT) ###
+Tai_Lieu_Ly_Thuyet/
+*.pdf
+*.docx
+agent/
+docs/
+GEMINI.md
