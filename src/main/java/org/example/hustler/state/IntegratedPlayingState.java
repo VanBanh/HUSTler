@@ -432,6 +432,13 @@ public class IntegratedPlayingState implements GameState {
     }
 
     @Override
+    public void onFocusLost() {
+        pressedKeys.clear();
+        player.setBlocking(false);
+        stopShieldSfx();
+    }
+
+    @Override
     public void handleKeyPressed(KeyEvent e) {
         KeyCode code = resolveKeyCode(e);
         if (code == null) {
@@ -479,6 +486,11 @@ public class IntegratedPlayingState implements GameState {
             return;
         }
 
+        // Khóa toàn bộ thao tác (nhảy, thủ, lướt, đánh, dùng đồ, nhặt đồ, tụt bục...) khi đang tung chiêu U, I hoặc đánh thường J (chuẩn TV2)
+        if (player.isActionLocked()) {
+            return;
+        }
+
         // Phím số 1..6: Chọn ô đồ (bấm 1 lần chọn -> bấm J hoặc bấm lại chính phím số đó để dùng/trang bị)
         int digitSlot = mapDigitKeyToSlot(code);
         if (digitSlot >= 0 && newlyPressed) {
@@ -491,21 +503,28 @@ public class IntegratedPlayingState implements GameState {
             tryDropDownFromPlatform();
             return;
         }
-        if (code == KeyCode.SPACE && pressedKeys.contains(KeyCode.S) && isStandingOnElevatedPlatform()) {
+        if (code == KeyCode.SPACE && newlyPressed && pressedKeys.contains(KeyCode.S) && isStandingOnElevatedPlatform()) {
             tryDropDownFromPlatform();
             return;
         }
 
+        // Hủy trạng thái đỡ đòn ngay lập tức khi bấm bất kỳ chiêu thức tấn công hoặc nhảy/lướt (chuẩn TV2 InputManager)
+        if (newlyPressed && (code == KeyCode.J || code == KeyCode.K || code == KeyCode.U || code == KeyCode.I
+                || code == KeyCode.L || code == KeyCode.W || code == KeyCode.UP || code == KeyCode.SPACE)) {
+            if (player.isBlocking()) {
+                player.setBlocking(false);
+            }
+            stopShieldSfx();
+        }
+
         // Nhảy & Double Jump: W / SPACE / UP
         if ((code == KeyCode.W || code == KeyCode.SPACE || code == KeyCode.UP) && newlyPressed) {
-            player.setBlocking(false);
-            stopShieldSfx();
             player.triggerJump();
             return;
         }
 
-        // Giữ [S] trên mặt đất: Khiên năng lượng 360°
-        if (code == KeyCode.S) {
+        // Nhấn [S] trên mặt đất: Bật Khiên năng lượng 360° (chỉ bật ở lần nhấn mới — bỏ qua key-repeat của OS để không vừa giữ S vừa ném K)
+        if (code == KeyCode.S && newlyPressed) {
             if (player.isOnGround() && !player.isDashing() && !player.isStunned() && !player.isActionLocked()) {
                 player.setBlocking(true);
                 if (player.isBlocking() && !shieldSfxPlaying) {
@@ -516,8 +535,8 @@ public class IntegratedPlayingState implements GameState {
             return;
         }
 
-        // L / SHIFT: Dash lướt né đòn
-        if ((code == KeyCode.L || code == KeyCode.SHIFT) && newlyPressed) {
+        // L: Dash lướt né đòn (đúng chuẩn phím TV2, không gắn thêm SHIFT tránh kích hoạt nhầm)
+        if (code == KeyCode.L && newlyPressed) {
             stopShieldSfx();
             if (player.triggerDash()) {
                 SoundManager.getInstance().playSfx("sfx_whoosh");
@@ -525,9 +544,12 @@ public class IntegratedPlayingState implements GameState {
             return;
         }
 
-        // J: Nếu đang chọn ô đồ thì dùng/trang bị ô đó, ngược lại tung Combo 3 đòn / Đá xoáy
+        // J: Nếu đang giữ phím số 1..6 hoặc vừa chọn ô đồ thì dùng/trang bị ô đó, ngược lại tung Combo 3 đòn / Đá xoáy
         if (code == KeyCode.J && newlyPressed) {
-            if (selectedInventorySlot >= 0) {
+            int heldDigitSlot = getCurrentlyHeldDigitSlot();
+            int targetSlot = (heldDigitSlot >= 0) ? heldDigitSlot : selectedInventorySlot;
+            if (targetSlot >= 0) {
+                selectedInventorySlot = targetSlot;
                 useSelectedInventorySlot();
                 return;
             }
@@ -603,9 +625,7 @@ public class IntegratedPlayingState implements GameState {
 
     private void executePlayerAttack(String actionKey) {
         stopShieldSfx();
-        boolean upHeld = pressedKeys.contains(KeyCode.W) || pressedKeys.contains(KeyCode.UP);
-        boolean downHeld = pressedKeys.contains(KeyCode.S) || pressedKeys.contains(KeyCode.DOWN);
-        AttackHitbox attack = player.executeComboAttack(upHeld, downHeld, actionKey);
+        AttackHitbox attack = player.executeComboAttack(false, false, actionKey);
         if (attack == null) {
             if ("I".equalsIgnoreCase(actionKey) && player.getEnergy() < 100.0) {
                 showNotification("Cần đủ 100% MP để tung Siêu Chưởng [I]!", 1.4);
@@ -663,11 +683,12 @@ public class IntegratedPlayingState implements GameState {
     }
 
     private void tryDropDownFromPlatform() {
-        if (isStandingOnElevatedPlatform() && !player.isStunned()) {
+        if (isStandingOnElevatedPlatform() && !player.isStunned() && !player.isActionLocked()) {
             player.setBlocking(false);
             stopShieldSfx();
             player.setY(player.getY() + 14.0);
             player.setOnGround(false, GROUND_Y);
+            player.clearCoyoteTimer();
             playerDropTimer = 0.24;
         }
     }
@@ -905,15 +926,10 @@ public class IntegratedPlayingState implements GameState {
         if (pressedKeys.contains(KeyCode.A) || pressedKeys.contains(KeyCode.LEFT)) moveDir -= 1.0;
         if (pressedKeys.contains(KeyCode.D) || pressedKeys.contains(KeyCode.RIGHT)) moveDir += 1.0;
 
-        // Duy trì trạng thái Khiên 360° khi đang giữ [S] trên mặt đất
-        if (pressedKeys.contains(KeyCode.S) && player.isOnGround()
-                && !player.isDashing() && !player.isStunned() && !player.isActionLocked()) {
-            player.setBlocking(true);
-            if (player.isBlocking() && !shieldSfxPlaying) {
-                SoundManager.getInstance().playSfxLoop("sfx_energy_shield");
-                shieldSfxPlaying = true;
-            }
-        } else if (!pressedKeys.contains(KeyCode.S) || !player.isOnGround()) {
+        // Tự động tắt Khiên 360° nếu đã nhả [S], rời mặt đất, hoặc đang Dash/Choáng/Khóa hành động.
+        // Không tự bật lại khiên theo trạng thái giữ [S] (chuẩn TV2: sau khi bấm K/J/U/I/L/W hủy khiên phải nhả và nhấn lại [S]).
+        if (!pressedKeys.contains(KeyCode.S) || !player.isOnGround()
+                || player.isDashing() || player.isStunned() || player.isActionLocked()) {
             if (player.isBlocking()) {
                 player.setBlocking(false);
             }
@@ -944,7 +960,7 @@ public class IntegratedPlayingState implements GameState {
         if (!landed) {
             if (bottom >= GROUND_Y) {
                 player.setOnGround(true, GROUND_Y);
-            } else {
+            } else if (player.isOnGround()) {
                 player.setOnGround(false, GROUND_Y);
             }
         }
@@ -1678,6 +1694,16 @@ public class IntegratedPlayingState implements GameState {
             SoundManager.getInstance().stopSfx("sfx_energy_shield");
             shieldSfxPlaying = false;
         }
+    }
+
+    private int getCurrentlyHeldDigitSlot() {
+        if (pressedKeys.contains(KeyCode.DIGIT1) || pressedKeys.contains(KeyCode.NUMPAD1)) return 0;
+        if (pressedKeys.contains(KeyCode.DIGIT2) || pressedKeys.contains(KeyCode.NUMPAD2)) return 1;
+        if (pressedKeys.contains(KeyCode.DIGIT3) || pressedKeys.contains(KeyCode.NUMPAD3)) return 2;
+        if (pressedKeys.contains(KeyCode.DIGIT4) || pressedKeys.contains(KeyCode.NUMPAD4)) return 3;
+        if (pressedKeys.contains(KeyCode.DIGIT5) || pressedKeys.contains(KeyCode.NUMPAD5)) return 4;
+        if (pressedKeys.contains(KeyCode.DIGIT6) || pressedKeys.contains(KeyCode.NUMPAD6)) return 5;
+        return -1;
     }
 
     private static int mapDigitKeyToSlot(KeyCode code) {

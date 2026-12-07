@@ -263,4 +263,121 @@ class IntegratedGameplayTest {
         state.update(0.25);
         assertNotEquals(initialBossX, doubtBoss.getX(), "Sau khi hết ngưng đọng thời gian, Boss phải bắt đầu di chuyển chiến đấu");
     }
+
+    @Test
+    @DisplayName("Bộ nút IntegratedPlayingState chuẩn TV2: chỉ Double Jump (không nhảy vô hạn), W+D không ra chiêu I, khóa thao tác khi tung U/I/J và bỏ SHIFT Dash")
+    void testIntegratedPlayerControlsDoubleJumpAndNoAccidentalSkillI() {
+        GameStateManager gsm = new GameStateManager();
+        IntegratedPlayingState state = new IntegratedPlayingState(gsm);
+        state.loadRoom("cong_parabol");
+        state.skipPreBattleStory();
+
+        Player player = state.getPlayer();
+        player.setX(200.0);
+        player.setY(IntegratedPlayingState.GROUND_Y - player.getHeight());
+        player.setOnGround(true, IntegratedPlayingState.GROUND_Y);
+        player.setEnergy(100.0);
+
+        // 1. Nhấn tổ hợp W + D: chỉ nhảy & đi sang phải, tuyệt đối KHÔNG kích hoạt chiêu I
+        state.handleKeyPressed(keyPressed(KeyCode.D));
+        state.handleKeyPressed(keyPressed(KeyCode.W));
+        state.update(0.05);
+
+        assertEquals(100.0, player.getEnergy(), 0.001, "Nhấn W + D không được tiêu hao MP hay kích hoạt chiêu I");
+        assertFalse(player.isCastingSkillI(), "Nhấn W + D không được tung chiêu I");
+        assertTrue(player.getActiveAttacks().isEmpty(), "Nhấn W + D không được tạo hitbox tấn công");
+        assertTrue(player.getX() > 200.0, "Giữ D phải di chuyển sang phải");
+        assertTrue(player.getVy() < 0.0, "Nhấn W phải nhảy lên");
+
+        // 2. Kiểm tra cơ chế chỉ Double Jump (không nhảy liên tục khi đang rơi)
+        state.handleKeyReleased(keyReleased(KeyCode.W));
+        state.handleKeyReleased(keyReleased(KeyCode.D));
+        for (int i = 0; i < 25; i++) {
+            state.update(0.02); // bay lên đỉnh rồi bắt đầu rơi
+        }
+        assertFalse(player.isOnGround());
+        assertTrue(player.getVy() >= 0.0, "Phải đang rơi xuống trước khi Double Jump");
+
+        // Nhảy lần 2 (Double Jump)
+        state.handleKeyPressed(keyPressed(KeyCode.W));
+        state.handleKeyReleased(keyReleased(KeyCode.W));
+        assertTrue(player.getVy() < 0.0, "Double Jump lần 2 phải hoạt động");
+        assertFalse(player.canDoubleJump(), "Đã dùng hết lượt Double Jump");
+
+        // Bay lên đỉnh lần 2 rồi rơi xuống (đủ xa mặt đất)
+        for (int i = 0; i < 22; i++) {
+            state.update(0.02);
+        }
+        assertFalse(player.isOnGround());
+        double vyFalling = player.getVy();
+        assertTrue(vyFalling > 0.0, "Phải đang rơi sau Double Jump");
+
+        // Nhấn W / SPACE lần 3 trên không -> KHÔNG ĐƯỢC NHẢY TIẾP
+        state.handleKeyPressed(keyPressed(KeyCode.W));
+        state.handleKeyReleased(keyReleased(KeyCode.W));
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        state.handleKeyReleased(keyReleased(KeyCode.SPACE));
+        assertEquals(vyFalling, player.getVy(), 0.001, "Không được nhảy lần 3/liên tục khi đang rơi giữa không trung");
+
+        // Cho rơi chạm đất lại -> hồi phục Double Jump
+        for (int i = 0; i < 60; i++) {
+            state.update(0.02);
+        }
+        assertTrue(player.isOnGround(), "Phải tiếp đất sau khi rơi");
+        assertTrue(player.canDoubleJump(), "Chạm đất phải hồi lại lượt Double Jump");
+
+        // 3. Kiểm tra SHIFT không kích hoạt Dash, chỉ phím L mới kích hoạt Dash (chuẩn TV2)
+        state.handleKeyPressed(keyPressed(KeyCode.SHIFT));
+        state.handleKeyReleased(keyReleased(KeyCode.SHIFT));
+        assertFalse(player.isDashing(), "Phím SHIFT không được kích hoạt Dash");
+
+        state.handleKeyPressed(keyPressed(KeyCode.L));
+        state.handleKeyReleased(keyReleased(KeyCode.L));
+        assertTrue(player.isDashing(), "Phím L phải kích hoạt Dash");
+        for (int i = 0; i < 20; i++) {
+            state.update(0.02);
+        }
+        assertFalse(player.isDashing());
+
+        // 4. Kiểm tra khóa thao tác (isActionLocked) trong khi tung chiêu U: không dùng được đồ [1] hay tụt bục [DOWN]
+        player.setHp(60.0);
+        int itemsBefore = player.getInventory().size();
+        state.handleKeyPressed(keyPressed(KeyCode.U));
+        state.handleKeyReleased(keyReleased(KeyCode.U));
+        assertTrue(player.isActionLocked(), "Đang tung chiêu U phải khóa hành động");
+
+        state.handleKeyPressed(keyPressed(KeyCode.DIGIT1));
+        state.handleKeyReleased(keyReleased(KeyCode.DIGIT1));
+        state.handleKeyPressed(keyPressed(KeyCode.DIGIT1));
+        state.handleKeyReleased(keyReleased(KeyCode.DIGIT1));
+        assertEquals(itemsBefore, player.getInventory().size(), "Không được dùng đồ khi đang bị khóa hành động (tung chiêu U)");
+        assertEquals(60.0, player.getHp(), 0.001);
+
+        // Chờ hết chiêu U (0.40s) + hồi chiêu (0.65s) rồi kiểm tra KHÔNG thể vừa giữ [S] đỡ đòn vừa ném [K]
+        for (int i = 0; i < 40; i++) {
+            state.update(0.02);
+        }
+        assertFalse(player.isActionLocked());
+
+        // 5. Giữ [S] bật khiên -> nhấn [K] ném phi tiêu: phải hủy khiên ngay và KHÔNG tự bật lại khiên khi vẫn giữ [S]
+        state.handleKeyPressed(keyPressed(KeyCode.S));
+        assertTrue(player.isBlocking(), "Nhấn [S] trên mặt đất phải bật Khiên 360°");
+
+        state.handleKeyPressed(keyPressed(KeyCode.K));
+        state.handleKeyReleased(keyReleased(KeyCode.K));
+        assertFalse(player.isBlocking(), "Bấm [K] phải hủy ngay trạng thái đỡ đòn [S]");
+
+        // Mô phỏng OS key-repeat phím [S] + nhiều frame update trong khi vẫn đang giữ [S]
+        for (int i = 0; i < 10; i++) {
+            state.handleKeyPressed(keyPressed(KeyCode.S)); // key repeat của OS khi vẫn giữ S
+            state.update(0.02);
+            assertFalse(player.isBlocking(), "Không được tự bật lại khiên khi đang giữ [S] sau khi ném [K]");
+        }
+
+        // Nhả [S] rồi nhấn [S] lại mới bật khiên lại được
+        state.handleKeyReleased(keyReleased(KeyCode.S));
+        state.handleKeyPressed(keyPressed(KeyCode.S));
+        assertTrue(player.isBlocking(), "Sau khi nhả và nhấn lại [S] trên mặt đất phải bật lại Khiên 360°");
+        state.handleKeyReleased(keyReleased(KeyCode.S));
+    }
 }

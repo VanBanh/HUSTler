@@ -63,6 +63,10 @@ public class GameStateManager {
         if (currentState != null) currentState.handleMouseClicked(e);
     }
 
+    public void onWindowFocusLost() {
+        if (currentState != null) currentState.onFocusLost();
+    }
+
     public void update(double deltaTime) {
         SoundManager.getInstance().update(deltaTime);
         if (currentState != null) currentState.update(deltaTime);

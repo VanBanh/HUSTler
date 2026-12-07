@@ -42,6 +42,11 @@ public class App extends Application {
 
         primaryStage.setScene(scene);
         primaryStage.setResizable(false);
+        primaryStage.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused) {
+                gsm.onWindowFocusLost();
+            }
+        });
         primaryStage.setOnCloseRequest(event -> SoundManager.getInstance().dispose());
         primaryStage.show();
 

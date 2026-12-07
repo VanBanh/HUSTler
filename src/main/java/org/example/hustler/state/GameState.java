@@ -9,6 +9,7 @@ public interface GameState {
     void handleKeyPressed(KeyEvent e);
     default void handleKeyReleased(KeyEvent e) {}
     default void handleMouseMoved(MouseEvent e) {}
+    default void onFocusLost() {}
     void handleMouseClicked(MouseEvent e);
     void update(double deltaTime);
     void render(GraphicsContext gc);

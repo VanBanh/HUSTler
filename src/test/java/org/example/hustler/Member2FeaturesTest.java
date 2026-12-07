@@ -507,4 +507,42 @@ class Member2FeaturesTest {
         new LonBoHuc(0, 0).applyEffect(player);
         assertEquals(LonBoHuc.MAX_BOOSTED_SPEED + 40.0, player.getSpd(), 0.001);
     }
+
+    @Test
+    @DisplayName("Kiểm tra Double Jump chỉ cho nhảy tối đa 2 lần, không nhảy liên tục khi đang rơi")
+    void testDoubleJumpStrictlyLimitedEvenWhenFalling() {
+        player.setOnGround(true, 560.0);
+
+        // Nhảy lần 1 (mặt đất)
+        player.triggerJump();
+        assertFalse(player.isOnGround());
+        assertTrue(player.getVy() < 0, "Nhảy lần 1 phải bật lên trên");
+        assertTrue(player.canDoubleJump(), "Sau nhảy lần 1 phải còn 1 lần Double Jump");
+
+        // Cho bay lên rồi bắt đầu rơi (vy >= 0) và gọi setOnGround(false) liên tục mỗi frame
+        for (int i = 0; i < 30; i++) {
+            player.update(0.02);
+            player.setOnGround(false, 560.0);
+        }
+        assertTrue(player.getVy() >= 0, "Nhân vật phải đang rơi xuống");
+        assertEquals(0.0, player.getCoyoteTimer(), 0.001, "Đang rơi giữa không trung tuyệt đối không được nạp lại Coyote Time");
+
+        // Nhảy lần 2 (Double Jump)
+        player.triggerJump();
+        assertTrue(player.getVy() < 0, "Double Jump phải bật lên lần 2");
+        assertFalse(player.canDoubleJump(), "Sau Double Jump phải hết lượt nhảy trên không");
+
+        // Tiếp tục bay lên đỉnh rồi rơi xuống, gọi setOnGround(false) mỗi frame
+        for (int i = 0; i < 35; i++) {
+            player.update(0.02);
+            player.setOnGround(false, 560.0);
+        }
+        double vyBeforeThirdJump = player.getVy();
+        assertTrue(vyBeforeThirdJump > 0, "Nhân vật phải đang rơi tự do sau Double Jump");
+
+        // Thử bấm nhảy lần 3 giữa không trung -> KHÔNG ĐƯỢC NHẢY!
+        player.triggerJump();
+        assertEquals(vyBeforeThirdJump, player.getVy(), 0.001, "Không được phép nhảy lần 3 khi chưa chạm đất");
+        assertFalse(player.canDoubleJump());
+    }
 }

@@ -360,6 +360,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public void setOnGround(boolean grounded, double floorY) {
+        boolean wasOnGround = this.onGround;
         this.onGround = grounded;
         if (grounded) {
             this.y = floorY - this.height;
@@ -367,11 +368,18 @@ public class Player extends Entity implements Combatable {
             this.coyoteTimer = COYOTE_TIME_MAX;
             this.canDoubleJump = true;
             this.canAirUppercut = true;
-        } else {
-            if (vy >= 0 && coyoteTimer <= 0) {
-                coyoteTimer = COYOTE_TIME_MAX;
-            }
+        } else if (wasOnGround && vy >= 0) {
+            // Chỉ cấp Coyote Time ĐÚNG 1 LẦN khi vừa bước hụt khỏi mép sàn/bục,
+            // tuyệt đối không nạp lại khi nhân vật đang rơi giữa không trung.
+            this.coyoteTimer = COYOTE_TIME_MAX;
         }
+    }
+
+    /**
+     * Xóa Coyote Time ngay lập tức (dùng khi chủ động tụt khỏi bục hoặc bị hất tung).
+     */
+    public void clearCoyoteTimer() {
+        this.coyoteTimer = 0.0;
     }
 
     /**
@@ -574,6 +582,7 @@ public class Player extends Entity implements Combatable {
             this.vx = knockbackX * 0.20; // Giảm 80% lực đẩy lùi
             this.vy = knockbackY * 0.20;
             this.onGround = false;
+            this.coyoteTimer = 0.0;
             this.blockSparkTimer = 0.25; // Kích hoạt hiệu ứng tia lửa phòng thủ
 
             // Thưởng lớn năng lượng phản đòn khi đỡ đòn thành công
@@ -588,6 +597,7 @@ public class Player extends Entity implements Combatable {
         this.vx = knockbackX;
         this.vy = knockbackY;
         this.onGround = false;
+        this.coyoteTimer = 0.0;
 
         addEnergy(damageTaken * 0.5 + 5.0);
         return damageTaken;
