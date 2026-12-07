@@ -12,6 +12,7 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 
 public final class StoryCutsceneRenderer {
@@ -63,16 +64,59 @@ public final class StoryCutsceneRenderer {
         gc.fillRect(x + w - 3, y + h - 3, 5, 5);
     }
 
+    public static double measureTextWidth(String text, Font font) {
+        if (text == null || text.isEmpty()) {
+            return 0.0;
+        }
+        Font activeFont = (font != null) ? font : Font.font("Segoe UI", FontWeight.NORMAL, 14);
+        try {
+            Text probe = new Text(text);
+            probe.setFont(activeFont);
+            double width = probe.getLayoutBounds().getWidth();
+            if (width > 0.0) {
+                return width;
+            }
+        } catch (Throwable ignored) {
+            // Fallback an toàn trong môi trường unit test không khởi chạy JavaFX Toolkit
+        }
+        return text.length() * activeFont.getSize() * 0.56;
+    }
+
+    /**
+     * Vẽ thanh tiêu đề góc trên trái cho mọi màn cắt cảnh với font tiếng Việt chuẩn ({@code Segoe UI})
+     * và bề rộng khung tự động co giãn vừa khít theo nội dung (không bao giờ tràn viền hoặc đè lên ô chỉ số slide).
+     *
+     * @return Bề rộng thực tế {@code headerBoxW} đã vẽ để căn tọa độ các ô chỉ số slide ngay bên phải.
+     */
+    public static double drawCutsceneHeader(
+            GraphicsContext gc,
+            double marginX, double topY, double topH, double maxHeaderW,
+            String text, Color bg, Color border, Color cornerDot, Color textColor) {
+        Font headerFont = Font.font("Segoe UI", FontWeight.BOLD, 13.5);
+        double textW = measureTextWidth(text, headerFont);
+        double safeMaxW = Math.max(260.0, maxHeaderW);
+        double headerBoxW = Math.max(280.0, Math.min(safeMaxW, Math.ceil(textW) + 36.0));
+
+        drawPixelFrame(gc, marginX, topY, headerBoxW, topH, bg, border, cornerDot);
+
+        gc.setTextAlign(TextAlignment.LEFT);
+        gc.setFont(headerFont);
+        gc.setFill(textColor);
+        gc.fillText(text, marginX + 16.0, topY + topH * 0.5 + 5.0, Math.max(80.0, headerBoxW - 32.0));
+        return headerBoxW;
+    }
+
     public static void drawWrappedText(GraphicsContext gc, String text, double x, double y, double maxWidth, double lineHeight) {
         if (text == null || text.isEmpty()) return;
+        Font activeFont = gc.getFont();
         String[] words = text.split(" ");
         StringBuilder line = new StringBuilder();
         double curY = y;
 
         for (String word : words) {
             String test = line.length() == 0 ? word : line + " " + word;
-            if (test.length() * 8.4 > maxWidth && line.length() > 0) {
-                gc.fillText(line.toString(), x, curY);
+            if (measureTextWidth(test, activeFont) > maxWidth && line.length() > 0) {
+                gc.fillText(line.toString(), x, curY, maxWidth);
                 line = new StringBuilder(word);
                 curY += lineHeight;
             } else {
@@ -80,7 +124,7 @@ public final class StoryCutsceneRenderer {
             }
         }
         if (line.length() > 0) {
-            gc.fillText(line.toString(), x, curY);
+            gc.fillText(line.toString(), x, curY, maxWidth);
         }
     }
 

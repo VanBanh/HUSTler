@@ -242,7 +242,7 @@ public final class LastSemesterCutsceneRenderer {
             }
 
             gc.setTextAlign(TextAlignment.CENTER);
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 16));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 15.5));
             gc.setFill(Color.WHITE);
             gc.fillText(years[i], midX, cy + 32);
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
@@ -285,7 +285,7 @@ public final class LastSemesterCutsceneRenderer {
             gc.setFill(colors[i]);
             gc.fillText(symbols[i], bx, by + 6);
 
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 11.5));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
             gc.setFill(Color.web("#E2E8F0"));
             gc.fillText(bossNames[i], bx, by + 74);
         }
@@ -682,7 +682,7 @@ public final class LastSemesterCutsceneRenderer {
         gc.strokeRoundRect(phoneX, phoneY, phoneW, phoneH, 16, 16);
 
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#4ADE80"));
         gc.fillText("● TUẤN (BẠN THÂN K69)  •  VỪA XONG", phoneX + 24, phoneY + 30);
 
@@ -777,15 +777,17 @@ public final class LastSemesterCutsceneRenderer {
     }
 
     private static void drawFaintPeerBadge(GraphicsContext gc, double cx, double cy, String text) {
+        Font badgeFont = Font.font("Segoe UI", FontWeight.BOLD, 12.5);
+        double badgeW = Math.max(190.0, StoryCutsceneRenderer.measureTextWidth(text, badgeFont) + 32.0);
         gc.setFill(Color.rgb(30, 58, 138, 0.45));
-        gc.fillRoundRect(cx - 95, cy - 18, 190, 34, 10, 10);
+        gc.fillRoundRect(cx - badgeW * 0.5, cy - 18, badgeW, 34, 10, 10);
         gc.setStroke(Color.rgb(125, 211, 252, 0.45));
         gc.setLineWidth(1.2);
-        gc.strokeRoundRect(cx - 95, cy - 18, 190, 34, 10, 10);
+        gc.strokeRoundRect(cx - badgeW * 0.5, cy - 18, badgeW, 34, 10, 10);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 12));
-        gc.setFill(Color.rgb(186, 230, 253, 0.75));
-        gc.fillText(text, cx, cy + 4);
+        gc.setFont(badgeFont);
+        gc.setFill(Color.rgb(186, 230, 253, 0.85));
+        gc.fillText(text, cx, cy + 4, badgeW - 18.0);
     }
 
     private static void drawStudentCharacter(

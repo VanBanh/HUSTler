@@ -822,10 +822,10 @@ public class PlayingDemoState implements GameState {
 
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
         gc.setFill(Color.web("#FEF08A"));
-        gc.fillText("Minh Khôi (18 tuổi): \"Chúng ta... đã làm được rồi phải không?\"", bubbleCenterX, gy - 48);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 12.5));
+        gc.fillText("Minh Khôi (18 tuổi): \"Chúng ta... đã làm được rồi phải không?\"", bubbleCenterX, gy - 48, 396);
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
         gc.setFill(near ? Color.web("#4ADE80") : Color.web("#E2E8F0"));
-        gc.fillText(near ? "★ NHẤN [E] ĐỂ HOÀN THÀNH LỜI HỨA 5 NĂM ★" : "Bước tới Cánh Cửa Tốt Nghiệp...", bubbleCenterX, gy - 26);
+        gc.fillText(near ? "★ NHẤN [E] ĐỂ HOÀN THÀNH LỜI HỨA 5 NĂM ★" : "Bước tới Cánh Cửa Tốt Nghiệp...", bubbleCenterX, gy - 26, 396);
     }
 
     private void renderThemedPlatforms(GraphicsContext gc, String roomId) {
@@ -862,7 +862,7 @@ public class PlayingDemoState implements GameState {
 
             gc.setTextAlign(TextAlignment.LEFT);
             gc.setFill(Color.rgb(255, 255, 255, 0.45));
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
             gc.fillText("LÀN 1", px + 145, py + 26);
             gc.fillText("LÀN 2", px + 135, py + 55);
             gc.fillText("LÀN 3", px + 125, py + 85);

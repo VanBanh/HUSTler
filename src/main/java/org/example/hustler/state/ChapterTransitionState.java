@@ -209,17 +209,12 @@ public class ChapterTransitionState implements GameState {
         skipBtnY = topY;
 
         double dotsTotalW = slides.size() * 24.0 - 10.0;
-        double headerBoxW = Math.min(620.0, skipBtnX - marginX - dotsTotalW - 48.0);
-        StoryCutsceneRenderer.drawPixelFrame(gc, marginX, topY, headerBoxW, topH,
-                Color.web("#0F172A"), accent, Color.web("#FDE047"));
+        String headerText = "◆  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag();
+        double headerBoxW = StoryCutsceneRenderer.drawCutsceneHeader(
+                gc, marginX, topY, topH, skipBtnX - marginX - dotsTotalW - 44.0,
+                headerText, Color.web("#0F172A"), accent, Color.web("#FDE047"), Color.web("#FEF08A"));
 
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13.5));
-        gc.setFill(Color.web("#FEF08A"));
-        gc.fillText("◆  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag(),
-                marginX + 16, topY + 25);
-
-        double dotsStartX = marginX + headerBoxW + 24.0;
+        double dotsStartX = marginX + headerBoxW + 22.0;
         for (int i = 0; i < slides.size(); i++) {
             double dx = dotsStartX + i * 24.0;
             double dy = topY + 13.0;
@@ -238,7 +233,7 @@ public class ChapterTransitionState implements GameState {
         StoryCutsceneRenderer.drawPixelFrame(gc, skipBtnX, skipBtnY, skipBtnW, skipBtnH,
                 Color.web("#111827"), Color.web("#64748B"), Color.web("#FDE047"));
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#E2E8F0"));
         gc.fillText("BỎ QUA [ESC]  »", skipBtnX + skipBtnW * 0.5, skipBtnY + 25);
 
@@ -284,7 +279,7 @@ public class ChapterTransitionState implements GameState {
                 boxX + 32.0, boxY + 78.0, boxW - 64.0, 27.0);
 
         gc.setTextAlign(TextAlignment.RIGHT);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
         gc.setFill(Color.web("#FACC15"));
         String prompt = (currentIndex == slides.size() - 1)
                 ? "Nhấn ENTER / SPACE để bước vào chương mới  ▶"

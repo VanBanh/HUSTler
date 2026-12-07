@@ -129,17 +129,17 @@ public class BossIntroBanner {
         gc.fillRect(0, bandY + bandH - 3.0, W, 3.0);
 
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14.5));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14.5));
         gc.setFill(Color.web("#FDE047"));
-        gc.fillText("◆  " + chapterLabel + "  ◆", W * 0.5, bandY + 34.0);
+        gc.fillText("◆  " + chapterLabel + "  ◆", W * 0.5, bandY + 34.0, W - 80.0);
 
         gc.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 34));
         gc.setFill(Color.WHITE);
-        gc.fillText(bossTitle, W * 0.5, bandY + 80.0);
+        gc.fillText(bossTitle, W * 0.5, bandY + 80.0, W - 80.0);
 
         gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 16.5));
         gc.setFill(Color.web("#E2E8F0"));
-        gc.fillText("\"" + bossQuote + "\"", W * 0.5, bandY + 116.0);
+        gc.fillText("\"" + bossQuote + "\"", W * 0.5, bandY + 116.0, W - 80.0);
 
         gc.restore();
     }
@@ -169,13 +169,13 @@ public class BossIntroBanner {
         gc.strokeRoundRect(boxX, boxY, boxW, boxH, 12, 12);
 
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
         gc.setFill(Color.web("#FACC15"));
-        gc.fillText("★ KÝ ỨC ĐÃ NHẶT: " + monologueTitle.toUpperCase(), boxX + 22, boxY + 26);
+        gc.fillText("★ KÝ ỨC ĐÃ NHẶT: " + monologueTitle.toUpperCase(), boxX + 22, boxY + 26, boxW - 44.0);
 
         gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 15.5));
         gc.setFill(Color.web("#F1F5F9"));
-        gc.fillText("\"" + monologueBody + "\"", boxX + 22, boxY + 56);
+        gc.fillText("\"" + monologueBody + "\"", boxX + 22, boxY + 56, boxW - 44.0);
 
         gc.restore();
     }

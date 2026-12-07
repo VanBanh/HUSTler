@@ -138,17 +138,12 @@ public class GameOverState implements GameState {
         skipBtnY = topY;
 
         double dotsTotalW = slides.size() * 24.0 - 10.0;
-        double headerBoxW = Math.min(600.0, skipBtnX - marginX - dotsTotalW - 48.0);
-        StoryCutsceneRenderer.drawPixelFrame(gc, marginX, topY, headerBoxW, topH,
-                Color.web("#2B0912"), Color.web("#EF4444"), Color.web("#FACC15"));
+        String headerText = "✕  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag();
+        double headerBoxW = StoryCutsceneRenderer.drawCutsceneHeader(
+                gc, marginX, topY, topH, skipBtnX - marginX - dotsTotalW - 44.0,
+                headerText, Color.web("#2B0912"), Color.web("#EF4444"), Color.web("#FACC15"), Color.web("#FECACA"));
 
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13.5));
-        gc.setFill(Color.web("#FECACA"));
-        gc.fillText("✕  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag(),
-                marginX + 16, topY + 24);
-
-        double dotsStartX = marginX + headerBoxW + 24.0;
+        double dotsStartX = marginX + headerBoxW + 22.0;
         for (int i = 0; i < slides.size(); i++) {
             double dx = dotsStartX + i * 24.0;
             double dy = topY + 12.0;
@@ -167,7 +162,7 @@ public class GameOverState implements GameState {
         StoryCutsceneRenderer.drawPixelFrame(gc, skipBtnX, skipBtnY, skipBtnW, skipBtnH,
                 Color.web("#111827"), Color.web("#64748B"), Color.web("#FACC15"));
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         gc.setFill(Color.web("#E2E8F0"));
         gc.fillText(isFinalSlide() ? "CHƠI LẠI [R]  ↻" : "BỎ QUA [ESC]  »",
                 skipBtnX + skipBtnW * 0.5, skipBtnY + 24);
@@ -234,7 +229,7 @@ public class GameOverState implements GameState {
                     "⌂   VỀ MENU CHÍNH", selectedOption == 1);
 
             gc.setTextAlign(TextAlignment.CENTER);
-            gc.setFont(Font.font("Consolas", FontWeight.NORMAL, 12.5));
+            gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 12.5));
             gc.setFill(Color.web("#94A3B8"));
             gc.fillText("↑ / ↓ : Chọn   •   ENTER : Xác nhận   •   R : Chơi lại nhanh",
                     boxX + boxW * 0.5, boxY + boxH - 12.0);
@@ -242,7 +237,7 @@ public class GameOverState implements GameState {
             retryBtnW = 0;
             menuBtnW = 0;
             gc.setTextAlign(TextAlignment.RIGHT);
-            gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
             gc.setFill(Color.web("#FACC15"));
             gc.fillText("Nhấn ENTER / SPACE để tiếp tục  ▶   (R: Chơi lại nhanh)",
                     boxX + boxW - 32.0, boxY + boxH - 14.0);
@@ -256,7 +251,7 @@ public class GameOverState implements GameState {
         StoryCutsceneRenderer.drawPixelFrame(gc, x, y, w, h, bg, border, dot);
 
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
         gc.setFill(selected ? Color.web("#FEF08A") : Color.web("#E2E8F0"));
         gc.fillText(label, x + w * 0.5, y + 22.0);
     }
