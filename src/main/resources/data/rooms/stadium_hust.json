@@ -32,8 +32,9 @@
   ],
   "enemies": [
     { "type": "TruotMon", "x": 420, "y": 565 },
-    { "type": "DiemF", "x": 640, "y": 312 },
-    { "type": "BossCTDLGT", "x": 860, "y": 545 }
+    { "type": "DiemF", "x": 560, "y": 300 },
+    { "type": "TruotMon", "x": 780, "y": 565 },
+    { "type": "DiemF", "x": 920, "y": 290 }
   ],
   "portals": [
     {

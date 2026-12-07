@@ -76,7 +76,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *       {@link EnemyFactory}, đạn/vùng khống chế/Hazard và độ khó 4 mức ({@link GameSettings}).</li>
  *   <li><b>TV4:</b> Bộ 13 Sprite nhân vật, 7 bộ Sprite Quái/Boss, 14 VFX Sprite Sheet thông qua
  *       {@link IntegratedSpriteRenderer} và hệ thống BGM/SFX {@link SoundManager}.</li>
- *   <li><b>TV5:</b> Chuỗi 10 bản đồ pixel art HUST, 10 Ký ức (Memory Relics), hệ thống hội thoại NPC,
+ *   <li><b>TV5:</b> Chuỗi 11 bản đồ pixel art HUST, 11 Ký ức (Memory Relics), hệ thống hội thoại NPC,
  *       {@link StoryBanner}, {@link BossIntroBanner}, {@link ChapterTransitionState}, {@link AmbientWeatherRenderer},
  *       {@link OutroStoryState} và {@link GameOverState}.</li>
  * </ul>
@@ -90,6 +90,7 @@ public class IntegratedPlayingState implements GameState {
     private static final List<String> CAMPAIGN_ORDER = List.of(
             "cong_parabol",
             "cantin_d3",
+            "giang_duong_d3",
             "thu_vien_tqb",
             "phong_may_lab",
             "stadium_hust",
@@ -119,6 +120,7 @@ public class IntegratedPlayingState implements GameState {
 
     private final List<Platform> elevatedPlatforms = new ArrayList<>();
     private final List<Enemy> activeEnemies = new ArrayList<>();
+    private final List<PendingWaveEnemy> pendingWaveEnemies = new ArrayList<>();
     private final List<Projectile> enemyProjectiles = new ArrayList<>();
     private final List<InfiniteLoopZone> loopZones = new ArrayList<>();
     private final List<CombatHazard> hazards = new ArrayList<>();
@@ -127,8 +129,13 @@ public class IntegratedPlayingState implements GameState {
     private record PendingBossIntro(String chapterLabel, String bossTitle, String bossQuote, Color accentColor) {
     }
 
+    private record PendingWaveEnemy(String type, double x, double y, double hpScale, int wave) {
+    }
+
     private JsonNode currentRoom;
     private String currentRoomId = "cong_parabol";
+    private int currentWaveNumber = 1;
+    private int totalWavesInRoom = 1;
     private double animTime = 0.0;
     private double playerDropTimer = 0.0;
     private double promiseFlashTimer = -1.0;
@@ -243,6 +250,9 @@ public class IntegratedPlayingState implements GameState {
 
             // 4. Dọn dẹp thực thể phòng cũ & sinh Quái/Boss thực của TV3
             activeEnemies.clear();
+            pendingWaveEnemies.clear();
+            currentWaveNumber = 1;
+            totalWavesInRoom = 1;
             enemyProjectiles.clear();
             loopZones.clear();
             hazards.clear();
@@ -281,6 +291,7 @@ public class IntegratedPlayingState implements GameState {
     }
 
     private void spawnEnemiesFromRoomJson(JsonNode roomJson) {
+        int maxWave = 1;
         for (JsonNode enemyNode : roomJson.path("enemies")) {
             String type = enemyNode.path("type").asText("");
             if (type.isBlank() || !EnemyFactory.isRegistered(type)) {
@@ -288,9 +299,21 @@ public class IntegratedPlayingState implements GameState {
             }
             double ex = enemyNode.path("x").asDouble(860.0);
             double ey = enemyNode.path("y").asDouble(GROUND_Y - 80.0);
-            Enemy enemy = EnemyFactory.createEnemy(type, ex, ey);
-            configureAndAddEnemy(enemy, true);
+            int wave = Math.max(1, enemyNode.path("wave").asInt(1));
+            double hpScale = enemyNode.path("hpScale").asDouble(1.0);
+            maxWave = Math.max(maxWave, wave);
+            if (wave == 1) {
+                Enemy enemy = EnemyFactory.createEnemy(type, ex, ey);
+                if (enemy != null) {
+                    enemy.scaleBaseMaxHealth(hpScale);
+                    configureAndAddEnemy(enemy, true);
+                }
+            } else {
+                pendingWaveEnemies.add(new PendingWaveEnemy(type, ex, ey, hpScale, wave));
+            }
         }
+        currentWaveNumber = 1;
+        totalWavesInRoom = maxWave;
     }
 
     private void configureAndAddEnemy(Enemy enemy, boolean initialRoomSpawn) {
@@ -774,7 +797,7 @@ public class IntegratedPlayingState implements GameState {
             case "UNLOCK_CH1A" -> {
                 SoundManager.getInstance().playSfx("sfx_collectable");
                 if (canEnterRoom("cantin_d3")) {
-                    showNotification("Cổng sang Giảng Đường & Căn Tin D3 đã mở!", 2.5);
+                    showNotification("Cổng sang Căn Tin D3 đã mở!", 2.5);
                 } else {
                     showNotification("Hãy nhảy lên bệ cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] để mở cổng!", 2.6);
                 }
@@ -1246,14 +1269,73 @@ public class IntegratedPlayingState implements GameState {
             }
         }
         if (!anyAlive) {
+            if (!pendingWaveEnemies.isEmpty()) {
+                spawnNextEnemyWave();
+                return;
+            }
             combatClearedRooms.add(currentRoomId);
             syncRoomBgm();
             if ("giang_duong_b1".equals(currentRoomId)) {
                 showNotification("★ ĐÃ BẢO VỆ THÀNH CÔNG ĐỒ ÁN! Cổng sang Hành Lang Lễ Tốt Nghiệp đã mở!", 3.8);
+            } else if ("giang_duong_d3".equals(currentRoomId)) {
+                showNotification("★ VƯỢT QUA CỬA ẢI TOÁN ĐẠI CƯƠNG! Cổng sang Năm Hai (Thư Viện TQB) đã mở!", 3.5);
             } else {
                 showNotification("★ SẠCH QUÁI! Cổng đi tiếp sang khu vực mới đã mở!", 3.0);
             }
         }
+    }
+
+    private void spawnNextEnemyWave() {
+        int nextWave = pendingWaveEnemies.stream()
+                .mapToInt(PendingWaveEnemy::wave)
+                .min()
+                .orElse(currentWaveNumber + 1);
+        currentWaveNumber = nextWave;
+
+        // Dọn sạch đạn, vùng làm chậm & hazard tồn dư từ đợt trước trước khi đợt mới xuất hiện
+        enemyProjectiles.clear();
+        loopZones.clear();
+        hazards.clear();
+        bossWasShielded = false;
+
+        List<PendingWaveEnemy> toSpawn = new ArrayList<>();
+        Iterator<PendingWaveEnemy> iter = pendingWaveEnemies.iterator();
+        while (iter.hasNext()) {
+            PendingWaveEnemy candidate = iter.next();
+            if (candidate.wave() <= nextWave) {
+                toSpawn.add(candidate);
+                iter.remove();
+            }
+        }
+
+        boolean spawnedBoss = false;
+        for (PendingWaveEnemy spec : toSpawn) {
+            Enemy enemy = EnemyFactory.createEnemy(spec.type(), spec.x(), spec.y());
+            if (enemy != null) {
+                enemy.scaleBaseMaxHealth(spec.hpScale());
+                configureAndAddEnemy(enemy, true);
+                if (enemy instanceof CourseBoss) {
+                    spawnedBoss = true;
+                }
+            }
+        }
+
+        if ("giang_duong_d3".equals(currentRoomId) && nextWave == 2 && spawnedBoss) {
+            pressedKeys.clear();
+            player.setBlocking(false);
+            stopShieldSfx();
+            bossIntroBanner.showBossIntro(
+                    "CHƯƠNG I • CỬA ẢI TOÁN ĐẠI CƯƠNG (ĐỢT 2/2)",
+                    "GIẢI TÍCH 1 — ÁC MỘNG TIỆM CẬN & MƯA TÍCH PHÂN",
+                    "Qua được Đại Số rồi sao? Đừng hòng sống sót qua Giải Tích 1!",
+                    Color.web("#38BDF8")
+            );
+            SoundManager.getInstance().playSfx("sfx_shieldbreak");
+            showNotification("⚡ ĐỢT 2/2: BOSS GIẢI TÍCH 1 XUẤT HIỆN!", 3.2);
+        } else {
+            showNotification("⚡ ĐỢT " + currentWaveNumber + "/" + totalWavesInRoom + " XUẤT HIỆN!", 2.6);
+        }
+        syncRoomBgm();
     }
 
     private void checkRelicCollection() {
@@ -1335,7 +1417,7 @@ public class IntegratedPlayingState implements GameState {
         }
         gc.setImageSmoothing(false);
 
-        // 1. Nền 16:9 pixel art thực tế (đủ 10/10 map Bách Khoa)
+        // 1. Nền 16:9 pixel art thực tế (đủ 11/11 map Bách Khoa)
         IntegratedWorldDecorationRenderer.renderRoomBackground(gc, currentRoomId, animTime);
 
         // 2. Mặt sàn, bệ nhảy, ký ức, cổng dịch chuyển & NPC
@@ -1424,9 +1506,15 @@ public class IntegratedPlayingState implements GameState {
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
             gc.setFill(Color.web("#E0F2FE"));
-            String freezeMsg = waitingForCombatStart
-                    ? "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Trò chuyện xong cốt truyện để bắt đầu chiến đấu"
-                    : "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang trò chuyện cốt truyện";
+            String freezeMsg;
+            if (bossIntroBanner.isBossIntroActive() && currentWaveNumber > 1) {
+                freezeMsg = "⚡  ĐỢT " + currentWaveNumber + "/" + totalWavesInRoom
+                        + " XUẤT HIỆN  •  Nhấn [SPACE] hoặc [ENTER] để nghênh chiến";
+            } else if (waitingForCombatStart) {
+                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Trò chuyện xong cốt truyện để bắt đầu chiến đấu";
+            } else {
+                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang trò chuyện cốt truyện";
+            }
             gc.fillText(freezeMsg, ROOM_WIDTH * 0.5, pillY + 19.5, pillW - 24.0);
         } finally {
             gc.restore();
@@ -1493,14 +1581,20 @@ public class IntegratedPlayingState implements GameState {
                 gc.fillText(unlocked
                         ? "✔ Cổng sang Căn Tin D3 đã mở [E]"
                         : "○ Gặp Tuấn [E] & nhặt Giấy Báo trên cao", cardX + 12, cardY + 46, cardW - 24);
+            } else if ("cantin_d3".equals(currentRoomId)) {
+                gc.setFill(Color.web("#4ADE80"));
+                gc.fillText("☕ Trạm nghỉ an toàn: Hồi máu [E] -> Giảng Đường D3", cardX + 12, cardY + 46, cardW - 24);
             } else if ("hanh_lang_tot_nghiep".equals(currentRoomId)) {
                 gc.setFill(Color.web("#FACC15"));
                 gc.fillText("★ Gặp Minh Khôi (18 tuổi) cuối hành lang [E]", cardX + 12, cardY + 46, cardW - 24);
             } else {
                 int aliveCount = countAliveEnemies();
-                if (aliveCount > 0) {
+                if (aliveCount > 0 || !pendingWaveEnemies.isEmpty()) {
+                    String waveSuffix = (totalWavesInRoom > 1)
+                            ? " [Đợt " + currentWaveNumber + "/" + totalWavesInRoom + "]"
+                            : "";
                     gc.setFill(Color.web("#FCA5A5"));
-                    gc.fillText("⚔ Địch còn lại: " + aliveCount + (hasAliveBoss() ? " (Có BOSS!)" : ""),
+                    gc.fillText("⚔ Địch còn lại: " + aliveCount + (hasAliveBoss() ? " (BOSS!)" : "") + waveSuffix,
                             cardX + 12, cardY + 46, cardW - 24);
                 } else {
                     gc.setFill(Color.web("#4ADE80"));
@@ -1509,14 +1603,15 @@ public class IntegratedPlayingState implements GameState {
             }
 
             // Trạng thái Ký ức & Phím Tạm dừng
+            int totalRelics = CAMPAIGN_ORDER.size();
             gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 11.5));
             gc.setFill(Color.web("#CBD5E1"));
-            String relicLine = "Ký ức đã thu thập: " + collectedRelics.size() + " / 10";
+            String relicLine = "Ký ức đã thu thập: " + collectedRelics.size() + " / " + totalRelics;
             if (currentRoom.has("relic")) {
                 String relicId = currentRoom.path("relic").path("id").asText("");
                 String relicName = currentRoom.path("relic").path("name").asText("");
                 relicLine = collectedRelics.contains(relicId)
-                        ? "✔ Ký ức: " + relicName + " (" + collectedRelics.size() + "/10)"
+                        ? "✔ Ký ức: " + relicName + " (" + collectedRelics.size() + "/" + totalRelics + ")"
                         : "★ Ký ức phòng này: " + relicName;
             }
             gc.fillText(relicLine, cardX + 12, cardY + 70, cardW - 24);
@@ -1551,13 +1646,20 @@ public class IntegratedPlayingState implements GameState {
             }
             case "cantin_d3" -> {
                 storyBanner.showChapter(
-                        "CHƯƠNG I  •  GIẢNG ĐƯỜNG & CĂN TIN D3",
-                        "CÚ SỐC ĐẠI HỌC ĐẦU TIÊN",
-                        "Cô Bán Cơm D3 sẵn sàng hồi đầy HP bất cứ lúc nào! Hãy nghe Nam kể về Kẻ Gác Cổng Đại Số rồi phá Boss Phụ Giữa Kỳ để tắt khiên bất tử và chinh phục Năm Nhất."
+                        "CHƯƠNG I  •  CĂN TIN D3 (TRẠM NGHỈ CHÂN)",
+                        "BỮA CƠM SƯỜN TRƯỚC CỬA ẢI ĐẠI CƯƠNG",
+                        "Khu vực an toàn! Gặp Cô Bán Cơm D3 [E] để hồi đầy 100% HP bất cứ lúc nào và nghe Nam cảnh báo về 2 môn Toán Đại Cương đang chờ bên Giảng Đường D3."
                 );
                 pendingPreBattleDialogueId = "dialogue_nam_d3";
+            }
+            case "giang_duong_d3" -> {
+                storyBanner.showChapter(
+                        "CHƯƠNG I  •  GIẢNG ĐƯỜNG D3 (CỬA ẢI TOÁN ĐẠI CƯƠNG)",
+                        "CÚ SỐC ĐẠI HỌC — ĐẠI SỐ & GIẢI TÍCH",
+                        "Bảng trượt xanh kín đặc ma trận và tích phân! Vượt qua liên tiếp 2 đợt Boss Đại Cương: Đợt 1 [Đại Số Tuyến Tính] -> Đợt 2 [Giải Tích 1] để bước sang Năm Hai!"
+                );
                 pendingBossIntro = new PendingBossIntro(
-                        "CHƯƠNG I • KẺ GÁC CỔNG ĐẠI CƯƠNG",
+                        "CHƯƠNG I • CỬA ẢI TOÁN ĐẠI CƯƠNG (ĐỢT 1/2)",
                         "THE GATEKEEPER — ĐẠI SỐ TUYẾN TÍNH",
                         "Điểm 10 cấp 3 của cậu ở đây chẳng có nghĩa lý gì!",
                         Color.web("#EF4444")
@@ -1574,30 +1676,24 @@ public class IntegratedPlayingState implements GameState {
             case "phong_may_lab" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG II  •  PHÒNG MÁY TÍNH & LAB",
-                        "ĐỒNG HỒ ĐẾM NGƯỢC ĐỎ RỰC",
-                        "Đối mặt Boss Giải Tích 1 trong Phòng Máy Tính! Né Mưa Tích Phân & Tiệm Cận bằng Dash [L] và Khiên [S] sau khi nghe Nam báo tình hình."
+                        "VÒNG LẶP VÔ HẠN — CTDL & GIẢI THUẬT",
+                        "Đồng hồ đếm ngược đỏ rực trên tường! Nghe Nam báo tình hình rồi đối mặt Boss CTDL & Giải Thuật — cẩn thận vùng tua ngược và đạn rẽ nhánh cây nhị phân!"
                 );
                 pendingPreBattleDialogueId = "dialogue_nam_lab";
                 pendingBossIntro = new PendingBossIntro(
-                        "CHƯƠNG II • ÁP LỰC THỜI GIAN",
-                        "THE DEADLINE — ÁC MỘNG GIẢI TÍCH & CODE LỖI",
-                        "Đồng hồ đang đếm ngược từng giây. Bạn cậu đi thực tập hết rồi — cậu vẫn đứng yên à?",
-                        Color.web("#38BDF8")
+                        "CHƯƠNG II • VÒNG LẶP VÔ HẠN",
+                        "THE INFINITE LOOP — CTDL & GIẢI THUẬT",
+                        "Càng cố sửa bug không có tư duy cấu trúc, vòng lặp càng kéo cậu quay lại điểm bắt đầu!",
+                        Color.web("#A855F7")
                 );
             }
             case "stadium_hust" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
                         "ĐÁY SÂU CỦA CÔ ĐỘC",
-                        "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Hãy lắng nghe lời động viên từ Thầy Giáo Thể Chất trước khi đối đầu Vòng Lặp Vô Hạn — CTDL & Giải Thuật!"
+                        "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Hãy lắng nghe lời động viên từ Thầy Giáo Thể Chất rồi vượt qua cơn bão Điểm F & Trượt Môn để trở về KTX!"
                 );
                 pendingPreBattleDialogueId = "dialogue_giang_vien";
-                pendingBossIntro = new PendingBossIntro(
-                        "CHƯƠNG III • SỰ SỤP ĐỔ TRONG MƯA",
-                        "VÒNG LẶP VÔ HẠN — CTDL & GIẢI THUẬT",
-                        "Càng cố bước đi, vòng lặp thất bại càng kéo cậu quay lại vạch xuất phát.",
-                        Color.web("#A855F7")
-                );
             }
             case "ktx_me_cung" -> {
                 storyBanner.showChapter(
@@ -1660,7 +1756,7 @@ public class IntegratedPlayingState implements GameState {
 
     private static int resolveStudentYear(String roomId) {
         return switch (roomId) {
-            case "cong_parabol", "cantin_d3" -> 1;
+            case "cong_parabol", "cantin_d3", "giang_duong_d3" -> 1;
             case "thu_vien_tqb", "phong_may_lab" -> 2;
             case "stadium_hust", "ktx_me_cung" -> 3;
             case "khuon_vien_c1", "phong_nghien_cuu" -> 4;
@@ -1671,7 +1767,8 @@ public class IntegratedPlayingState implements GameState {
     public String getRoomDisplayName(String roomId) {
         return switch (roomId) {
             case "cong_parabol" -> "Cổng Parabol";
-            case "cantin_d3" -> "Giảng Đường & Căn Tin D3";
+            case "cantin_d3" -> "Căn Tin D3";
+            case "giang_duong_d3" -> "Giảng Đường D3";
             case "thu_vien_tqb" -> "Thư Viện Tạ Quang Bửu";
             case "phong_may_lab" -> "Phòng Máy Tính & Lab";
             case "stadium_hust" -> "SVĐ Bách Khoa";
@@ -1787,5 +1884,17 @@ public class IntegratedPlayingState implements GameState {
 
     public Set<String> getCollectedRelics() {
         return Collections.unmodifiableSet(collectedRelics);
+    }
+
+    public int getCurrentWaveNumber() {
+        return currentWaveNumber;
+    }
+
+    public int getTotalWavesInRoom() {
+        return totalWavesInRoom;
+    }
+
+    public boolean hasPendingEnemyWave() {
+        return !pendingWaveEnemies.isEmpty();
     }
 }

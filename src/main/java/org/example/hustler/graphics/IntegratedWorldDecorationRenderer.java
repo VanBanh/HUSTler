@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 
 /**
  * Bộ vẽ các thành phần bối cảnh tương tác trong màn chơi tích hợp:
- * bệ nhảy theo chủ đề 10 map Bách Khoa, mặt sàn, vật phẩm ký ức (Memory Relics),
+ * bệ nhảy theo chủ đề 11 map Bách Khoa, mặt sàn, vật phẩm ký ức (Memory Relics),
  * cổng dịch chuyển ma thuật, NPC cốt truyện (kết hợp sprite Thầy Hướng Dẫn TV4) và hình bóng tuổi 18.
  */
 public final class IntegratedWorldDecorationRenderer {
@@ -34,6 +34,7 @@ public final class IntegratedWorldDecorationRenderer {
         switch (roomId) {
             case "cong_parabol" -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
             case "cantin_d3" -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
+            case "giang_duong_d3" -> HustWorldRenderer.renderGiangDuongD3Scene(gc, animTime);
             case "thu_vien_tqb" -> HustWorldRenderer.renderTaQuangBuuScene(gc, animTime);
             case "phong_may_lab" -> HustWorldRenderer.renderComputerLabScene(gc, animTime);
             case "stadium_hust" -> HustWorldRenderer.renderStadiumScene(gc, animTime);
@@ -93,6 +94,18 @@ public final class IntegratedWorldDecorationRenderer {
             for (double gx = px; gx < px + pw; gx += P * 16) {
                 gc.fillRect(gx, py + P * 3, P * 14, P * 6);
             }
+        } else if ("giang_duong_d3".equals(roomId)) {
+            // Bục giảng bê tông kem-xám & viền gỗ giảng đường D3 Bách Khoa
+            gc.setFill(Color.web("#E2DDD2"));
+            gc.fillRect(px, py, pw, P * 2);
+            gc.setFill(Color.web("#7C7468"));
+            gc.fillRect(px, py + P * 2, pw, P);
+            gc.setFill(Color.web("#5B544A"));
+            gc.fillRect(px, py + P * 3, pw, ph - P * 3);
+            gc.setFill(Color.web("#474139"));
+            for (double gx = px; gx < px + pw; gx += P * 18) {
+                gc.fillRect(gx, py + P * 3, P, ph - P * 3);
+            }
         } else if ("phong_may_lab".equals(roomId) || "ktx_me_cung".equals(roomId)) {
             gc.setFill(Color.web("#38BDF8"));
             gc.fillRect(px, py, pw, P);
@@ -126,6 +139,12 @@ public final class IntegratedWorldDecorationRenderer {
                 topColor = Color.web("#F8FAFC");
                 bodyTop = Color.web("#B45309");
                 bodyBot = Color.web("#78350F");
+                accent = Color.web("#FDE68A");
+            }
+            case "giang_duong_d3" -> {
+                topColor = Color.web("#F1F5F9");
+                bodyTop = Color.web("#1F5C48");
+                bodyBot = Color.web("#133A2E");
                 accent = Color.web("#FDE68A");
             }
             case "cong_parabol", "khuon_vien_c1" -> {

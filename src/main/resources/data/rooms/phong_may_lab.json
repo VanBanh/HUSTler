@@ -1,6 +1,6 @@
 {
   "id": "phong_may_lab",
-  "name": "Chương II • Phòng Máy Tính & Lab (Ác Mộng Deadline)",
+  "name": "Chương II • Phòng Máy Tính & Lab (Vòng Lặp Vô Hạn — CTDL & GT)",
   "width": 1280,
   "height": 720,
   "safeZone": false,
@@ -31,7 +31,7 @@
   ],
   "enemies": [
     { "type": "TruotMon", "x": 540, "y": 565 },
-    { "type": "BossGiaiTich", "x": 875, "y": 545 }
+    { "type": "BossCTDLGT", "x": 875, "y": 545 }
   ],
   "portals": [
     {

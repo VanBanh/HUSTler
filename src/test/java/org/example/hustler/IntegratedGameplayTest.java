@@ -52,7 +52,7 @@ class IntegratedGameplayTest {
     }
 
     @Test
-    @DisplayName("Tải đủ 10 phòng chiến dịch HUSTler và sinh đủ toàn bộ 6 Boss cốt truyện thực từ TV3")
+    @DisplayName("Tải đủ 11 phòng chiến dịch HUSTler, Boss 2 đợt Đại Cương tại Giảng Đường D3 và sinh đủ 6 Boss cốt truyện thực")
     void testAllTenCampaignRoomsAndSixRealBosses() {
         GameStateManager gsm = new GameStateManager();
         IntegratedPlayingState state = new IntegratedPlayingState(gsm);
@@ -62,7 +62,7 @@ class IntegratedGameplayTest {
         assertEquals(1, state.getPlayer().getInventory().size(), "Khởi đầu phải có sẵn 1 Bánh Mì D3 trong túi đồ");
 
         List<String> allRooms = List.of(
-                "cong_parabol", "cantin_d3", "thu_vien_tqb", "phong_may_lab",
+                "cong_parabol", "cantin_d3", "giang_duong_d3", "thu_vien_tqb", "phong_may_lab",
                 "stadium_hust", "ktx_me_cung", "khuon_vien_c1", "phong_nghien_cuu",
                 "giang_duong_b1", "hanh_lang_tot_nghiep"
         );
@@ -71,16 +71,93 @@ class IntegratedGameplayTest {
         for (String roomId : allRooms) {
             assertTrue(state.loadRoom(roomId), "Phải tải thành công phòng " + roomId);
             assertEquals(roomId, state.getCurrentRoomId());
+
+            if ("cantin_d3".equals(roomId)) {
+                assertTrue(state.getActiveEnemies().isEmpty(), "Căn Tin D3 phải là trạm nghỉ an toàn không có quái");
+                assertTrue(state.isRoomCombatCleared("cantin_d3"), "Căn Tin D3 phải mở sẵn cổng sang Giảng Đường D3");
+            }
+
             for (Enemy enemy : state.getActiveEnemies()) {
                 if (enemy instanceof CourseBoss) {
                     spawnedBossTypes.add(enemy.getClass());
                 }
             }
+
+            if ("giang_duong_d3".equals(roomId)) {
+                assertEquals("NĂM 1", state.getGameHud().getStudentYearLabel(), "Giảng Đường D3 thuộc Năm Nhất");
+                assertEquals(1, state.getCurrentWaveNumber());
+                assertEquals(2, state.getTotalWavesInRoom());
+                assertTrue(state.hasPendingEnemyWave(), "Giảng Đường D3 phải có Đợt 2 (Boss Giải Tích 1) đang chờ");
+
+                AlgebraBoss algebraBoss = state.getActiveEnemies().stream()
+                        .filter(AlgebraBoss.class::isInstance)
+                        .map(AlgebraBoss.class::cast)
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Đợt 1 Giảng Đường D3 phải có AlgebraBoss"));
+                assertTrue(algebraBoss.getMaxHealth() < AlgebraBoss.DEFAULT_MAX_HEALTH,
+                        "AlgebraBoss tại Giảng Đường D3 phải được tinh chỉnh hpScale (< 100%) để hợp lý khi đấu 2 đợt");
+
+                // Dọn sạch Đợt 1 (lính/sub-boss trước rồi tới AlgebraBoss) -> kích hoạt Đợt 2 (CalculusBoss)
+                state.skipPreBattleStory();
+                for (int round = 0; round < 6 && state.getCurrentWaveNumber() == 1; round++) {
+                    for (Enemy enemy : List.copyOf(state.getActiveEnemies())) {
+                        if (!(enemy instanceof CourseBoss)) {
+                            enemy.takeDamage(99999.0);
+                        }
+                    }
+                    state.update(0.05);
+                    for (Enemy enemy : List.copyOf(state.getActiveEnemies())) {
+                        enemy.takeDamage(99999.0);
+                    }
+                    state.update(0.05);
+                }
+
+                assertEquals(2, state.getCurrentWaveNumber(), "Hạ xong Đợt 1 phải tự động chuyển sang Đợt 2");
+                assertFalse(state.hasPendingEnemyWave(), "Sau khi Đợt 2 xuất hiện không còn đợt chờ");
+                assertFalse(state.isRoomCombatCleared("giang_duong_d3"), "Phòng chưa được mở cổng khi Đợt 2 chưa bị hạ");
+                assertTrue(state.isStoryFrozen(), "Đợt 2 xuất hiện phải hiện BossIntroBanner tạm dừng ngắn");
+
+                CalculusBoss calculusBoss = state.getActiveEnemies().stream()
+                        .filter(CalculusBoss.class::isInstance)
+                        .map(CalculusBoss.class::cast)
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Đợt 2 Giảng Đường D3 phải sinh CalculusBoss"));
+                assertTrue(calculusBoss.getMaxHealth() < CalculusBoss.DEFAULT_MAX_HEALTH,
+                        "CalculusBoss tại Giảng Đường D3 phải được tinh chỉnh hpScale (< 100%)");
+                spawnedBossTypes.add(calculusBoss.getClass());
+
+                // Hạ sạch Đợt 2 -> mở cổng sang Năm Hai (Thư Viện TQB)
+                state.skipPreBattleStory();
+                for (int round = 0; round < 6 && !state.isRoomCombatCleared("giang_duong_d3"); round++) {
+                    for (Enemy enemy : List.copyOf(state.getActiveEnemies())) {
+                        if (!(enemy instanceof CourseBoss)) {
+                            enemy.takeDamage(99999.0);
+                        }
+                    }
+                    state.update(0.05);
+                    for (Enemy enemy : List.copyOf(state.getActiveEnemies())) {
+                        enemy.takeDamage(99999.0);
+                    }
+                    state.update(0.05);
+                }
+                assertTrue(state.isRoomCombatCleared("giang_duong_d3"), "Hạ hết cả 2 đợt Boss Đại Cương phải mở cổng sang Năm Hai");
+                assertTrue(state.canEnterRoom("thu_vien_tqb"), "Cổng sang Thư Viện TQB phải mở sau khi vượt Giảng Đường D3");
+            }
+
+            if ("phong_may_lab".equals(roomId)) {
+                assertTrue(state.getActiveEnemies().stream().anyMatch(DsaBoss.class::isInstance),
+                        "Phòng Máy Tính & Lab phải có DsaBoss (CTDL & Giải Thuật)");
+            }
+            if ("stadium_hust".equals(roomId)) {
+                assertFalse(state.getActiveEnemies().isEmpty(), "Sân Vận Động đêm mưa phải có đợt quái thử thách");
+                assertTrue(state.getActiveEnemies().stream().noneMatch(CourseBoss.class::isInstance),
+                        "Sân Vận Động là màn vượt bão quái, không còn Boss CTDL&GT");
+            }
         }
 
-        assertTrue(spawnedBossTypes.contains(AlgebraBoss.class), "Thiếu Boss Đại Số (cantin_d3)");
-        assertTrue(spawnedBossTypes.contains(CalculusBoss.class), "Thiếu Boss Giải Tích (phong_may_lab)");
-        assertTrue(spawnedBossTypes.contains(DsaBoss.class), "Thiếu Boss CTDL&GT (stadium_hust)");
+        assertTrue(spawnedBossTypes.contains(AlgebraBoss.class), "Thiếu Boss Đại Số (giang_duong_d3 Đợt 1)");
+        assertTrue(spawnedBossTypes.contains(CalculusBoss.class), "Thiếu Boss Giải Tích (giang_duong_d3 Đợt 2)");
+        assertTrue(spawnedBossTypes.contains(DsaBoss.class), "Thiếu Boss CTDL&GT (phong_may_lab)");
         assertTrue(spawnedBossTypes.contains(DoubtBoss.class), "Thiếu Mirror Boss The Doubt (ktx_me_cung)");
         assertTrue(spawnedBossTypes.contains(PerfectionistBoss.class), "Thiếu Boss The Perfectionist (phong_nghien_cuu)");
         assertTrue(spawnedBossTypes.contains(ThesisBoss.class), "Thiếu Trùm Cuối Đồ Án ThesisBoss (giang_duong_b1)");

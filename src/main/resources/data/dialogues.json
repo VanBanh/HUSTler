@@ -3,7 +3,7 @@
     {
       "id": "dialogue_tuan_parabol",
       "speaker": "Tuấn (Bạn Thân K69)",
-      "text": "Ê Khôi! Ngày đầu nhập học nhìn Cổng Parabol mà choáng ngợp quá mày ơi! Năm năm nữa hai đứa mình ra trường thành kỹ sư hết đấy nhé. Mày cầm [Giấy Báo Trúng Tuyển ĐHBK] trên bục cao kia rồi sang khu Giảng Đường & Căn Tin D3 làm quen lớp mình đi!",
+      "text": "Ê Khôi! Ngày đầu nhập học nhìn Cổng Parabol mà choáng ngợp quá mày ơi! Năm năm nữa hai đứa mình ra trường thành kỹ sư hết đấy nhé. Mày cầm [Giấy Báo Trúng Tuyển ĐHBK] trên bục cao kia rồi sang Căn Tin D3 ăn sáng trước khi vào Giảng Đường D3 học tiết đầu tiên đi!",
       "options": [
         { "label": "Chắc chắn rồi Tuấn! Năm năm nữa mình sẽ làm được những điều lớn lao!", "nextNodeId": "parabol_agree", "action": "NONE" },
         { "label": "Haha nghe đồn bước qua Cổng Parabol không được ngoái lại đâu đấy!", "nextNodeId": "parabol_joke", "action": "NONE" }
@@ -12,15 +12,15 @@
     {
       "id": "parabol_agree",
       "speaker": "Minh Khôi",
-      "text": "Mình sẽ nhảy lên lấy [Giấy Báo Trúng Tuyển ĐHBK] ngay rồi cùng cậu sang Giảng Đường & Căn Tin D3!",
+      "text": "Mình sẽ nhảy lên lấy [Giấy Báo Trúng Tuyển ĐHBK] ngay rồi cùng cậu sang Căn Tin D3 và Giảng Đường D3!",
       "options": [
-        { "label": "Bắt đầu Năm Nhất — Mở lối sang Khu D3!", "nextNodeId": "parabol_done", "action": "UNLOCK_CH1A" }
+        { "label": "Bắt đầu Năm Nhất — Mở lối sang Căn Tin D3!", "nextNodeId": "parabol_done", "action": "UNLOCK_CH1A" }
       ]
     },
     {
       "id": "parabol_joke",
       "speaker": "Tuấn (Bạn Thân K69)",
-      "text": "Haha chuẩn truyền thuyết Bách Khoa luôn! Cứ nhìn thẳng phía trước, nhặt [Giấy Báo Trúng Tuyển ĐHBK] rồi sang Giảng Đường D3 với tao nhé!",
+      "text": "Haha chuẩn truyền thuyết Bách Khoa luôn! Cứ nhìn thẳng phía trước, nhặt [Giấy Báo Trúng Tuyển ĐHBK] rồi sang Căn Tin D3 với tao nhé!",
       "options": [
         { "label": "Đi thôi Tuấn!", "nextNodeId": null, "action": "UNLOCK_CH1A" }
       ]
@@ -28,19 +28,19 @@
     {
       "id": "parabol_done",
       "speaker": "Tuấn (Bạn Thân K69)",
-      "text": "Ok, sang Giảng Đường D3 nghe nói tiết đầu là Đại Số Tuyến Tính đấy... nghe tên thôi đã thấy hơi rén rồi haha!",
+      "text": "Ok, ăn lấy sức ở Căn Tin D3 rồi vào Giảng Đường D3 nghe nói tiết đầu là liên hoàn Toán Đại Cương (Đại Số & Giải Tích)... nghe tên thôi đã thấy hơi rén rồi haha!",
       "options": [
-        { "label": "Qua Khu D3 nào!", "nextNodeId": null, "action": "NONE" }
+        { "label": "Qua Căn Tin D3 nào!", "nextNodeId": null, "action": "NONE" }
       ]
     },
 
     {
       "id": "dialogue_co_ban_com",
       "speaker": "Cô Bán Cơm D3",
-      "text": "Ôi giời ơi Minh Khôi, mới học đại cương mà mặt mũi xanh xao thế kia hả con? Ăn tạm bát cơm sườn nóng cho hồi đầy 100 HP đi, rồi hãng vào đối mặt với Kẻ Gác Cổng Đại Số nhé!",
+      "text": "Ôi giời ơi Minh Khôi, mới học đại cương mà mặt mũi xanh xao thế kia hả con? Ăn tạm suất cơm sườn nóng cho hồi đầy 100 HP đi, rồi hãng bước sang Giảng Đường D3 đối mặt với cửa ải Đại Số & Giải Tích nhé!",
       "options": [
         { "label": "Dạ cháu cảm ơn cô! Cơm D3 đúng là cứu tinh của sinh viên Bách Khoa!", "nextNodeId": "cantin_healed", "action": "HEAL_ONLY" },
-        { "label": "Cô ơi đề Đại Số khó quá, cháu ngồi ăn thêm miếng sườn lấy bình tĩnh ạ.", "nextNodeId": "cantin_healed", "action": "HEAL_ONLY" }
+        { "label": "Cô ơi nghe đồn Giảng Đường D3 gắt lắm, cháu ngồi ăn thêm miếng sườn lấy bình tĩnh ạ.", "nextNodeId": "cantin_healed", "action": "HEAL_ONLY" }
       ]
     },
     {
@@ -55,7 +55,7 @@
     {
       "id": "dialogue_nam_d3",
       "speaker": "Nam (Bạn Cùng Phòng)",
-      "text": "Khôi ơi cứu tao! Hồi cấp 3 tao thi Toán 9,5 mà sáng nay nhìn đề của 'Kẻ Gác Cổng Đại Số Tuyến Tính' tưởng chữ ngoài hành tinh luôn! Mày lấy [Sổ Tay Tư Duy Đại Cương] trên tầng cao rồi hai đứa mình vượt qua Năm Nhất sang Năm Hai nhé?",
+      "text": "Khôi ơi cứu tao! Hồi cấp 3 tao thi Toán 9,5 mà sáng nay nhìn 6 tấm bảng trượt bên Giảng Đường D3 kín đặc cả Đại Số Tuyến Tính lẫn Giải Tích 1 mà hoa hết cả mắt! Mày nhớ hồi đầy máu chỗ Cô Bán Cơm rồi sang Giảng Đường D3 vượt qua 2 đợt Boss Đại Cương và lấy [Sổ Tay Tư Duy Đại Cương] nhé!",
       "options": [
         { "label": "Bình tĩnh Nam! Cú sốc đầu tiên ai cũng dính, tụi mình sẽ vượt qua hết.", "nextNodeId": "nam_d3_done", "action": "NONE" },
         { "label": "Còn thở là còn gỡ! Tối nay về KTX tao với mày luyện đề chung.", "nextNodeId": "nam_d3_done", "action": "NONE" }
@@ -64,9 +64,9 @@
     {
       "id": "nam_d3_done",
       "speaker": "Nam (Bạn Cùng Phòng)",
-      "text": "Nghe mày nói đỡ run hẳn! Có [Sổ Tay Tư Duy Đại Cương] trong tay là cửa sang Năm Hai — Thư Viện Tạ Quang Bửu sẽ mở ngay!",
+      "text": "Nghe mày nói đỡ run hẳn! Vượt qua liên hoàn Đại Số -> Giải Tích ở Giảng Đường D3 và cầm [Sổ Tay Tư Duy Đại Cương] trong tay là cửa sang Năm Hai — Thư Viện Tạ Quang Bửu sẽ mở ngay!",
       "options": [
-        { "label": "Vượt qua Chương I — Tiến sang Năm Hai!", "nextNodeId": null, "action": "UNLOCK_CH1B" }
+        { "label": "Tiến vào Giảng Đường D3 — Đối mặt Toán Đại Cương!", "nextNodeId": null, "action": "UNLOCK_CH1B" }
       ]
     },
 
@@ -99,10 +99,10 @@
     {
       "id": "dialogue_nam_lab",
       "speaker": "Nam (Đêm Chạy Deadline)",
-      "text": "Khôi ơi đồng hồ đếm ngược trên tường đỏ rực rồi! Ác Mộng Deadline & Giải Tích đang chạy điên cuồng dưới sàn kia kìa! Mau lấy [Dòng Code Lúc 3 Giờ Sáng] trên kệ cao để chốt bài tập lớn Năm Hai trước khi sập hệ thống!",
+      "text": "Khôi ơi đồng hồ đếm ngược trên tường đỏ rực rồi! Vòng Lặp Vô Hạn — CTDL & Giải Thuật đang làm tràn bộ nhớ cả phòng máy kìa! Mau lấy [Dòng Code Lúc 3 Giờ Sáng] trên kệ cao và phá vòng lặp trước khi sập hệ thống!",
       "options": [
-        { "label": "Ráng lên Nam, fix nốt bug cuối này là qua Năm Hai rồi!", "nextNodeId": "nam_lab_done", "action": "NONE" },
-        { "label": "Mắt tao hoa hết rồi... nhưng không thể để trượt đồ án này được!", "nextNodeId": "nam_lab_done", "action": "NONE" }
+        { "label": "Ráng lên Nam, fix nốt đệ quy này là qua Năm Hai rồi!", "nextNodeId": "nam_lab_done", "action": "NONE" },
+        { "label": "Mắt tao hoa hết rồi... nhưng không thể để trượt đồ án CTDL & GT này được!", "nextNodeId": "nam_lab_done", "action": "NONE" }
       ]
     },
     {

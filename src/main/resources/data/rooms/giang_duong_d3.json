@@ -1,0 +1,50 @@
+{
+  "id": "giang_duong_d3",
+  "name": "Chương I • Giảng Đường D3 — Cửa Ải Toán Đại Cương",
+  "width": 1280,
+  "height": 720,
+  "safeZone": false,
+  "bgm": "bgm_campus_bright",
+  "spawnPoint": { "x": 130, "y": 544 },
+  "platforms": [
+    { "x": 0, "y": 620, "width": 1280, "height": 100 },
+    { "x": 220, "y": 524, "width": 200, "height": 24 },
+    { "x": 520, "y": 438, "width": 240, "height": 24 },
+    { "x": 830, "y": 362, "width": 210, "height": 24 }
+  ],
+  "relic": {
+    "id": "relic_so_tay_tu_duy",
+    "name": "Sổ Tay Tư Duy Đại Cương",
+    "monologue": "Bài học Năm Nhất tại Giảng đường D3: Đại Số và Giải Tích không thể vượt qua bằng học vẹt — chỉ có tư duy vững vàng mới giữ mình đứng thẳng.",
+    "x": 918,
+    "y": 314
+  },
+  "npcs": [],
+  "enemies": [
+    { "type": "DiemF", "x": 520, "y": 320, "wave": 1 },
+    { "type": "BossDaiSo", "x": 860, "y": 545, "wave": 1, "hpScale": 0.78 },
+    { "type": "BossGiaiTich", "x": 900, "y": 545, "wave": 2, "hpScale": 0.72 }
+  ],
+  "portals": [
+    {
+      "id": "portal_gdd3_to_cantin",
+      "x": 45,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "cantin_d3",
+      "targetX": 1080,
+      "targetY": 544
+    },
+    {
+      "id": "portal_gdd3_to_tqb",
+      "x": 1165,
+      "y": 515,
+      "width": 65,
+      "height": 105,
+      "targetRoom": "thu_vien_tqb",
+      "targetX": 130,
+      "targetY": 544
+    }
+  ]
+}

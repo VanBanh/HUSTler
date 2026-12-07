@@ -246,10 +246,13 @@ public class PlayingDemoState implements GameState {
                     ? "Bắt đầu Năm Nhất! Qua cổng phải vào Giảng Đường & Căn Tin D3"
                     : (collectedRelics.contains("relic_giay_bao") ? "✔ Giấy Báo" : "○ Nhặt [Giấy Báo Trúng Tuyển]")
                     + "  |  " + (ch1aParabolCleared ? "✔ Tuấn K69" : "○ Gặp Tuấn K69");
-            case "cantin_d3" -> questStatus = canEnterRoom("thu_vien_tqb")
-                    ? "Vượt Năm Nhất! Qua cổng phải sang Thư Viện TQB (Năm Hai)"
-                    : (collectedRelics.contains("relic_so_tay_tu_duy") ? "✔ Sổ Tay" : "○ Nhặt [Sổ Tay Tư Duy]")
+            case "cantin_d3" -> questStatus = canEnterRoom("giang_duong_d3")
+                    ? "Đã hồi sức ở Căn Tin D3! Qua cổng phải sang Giảng Đường D3"
+                    : (collectedRelics.contains("relic_suat_com_d3") ? "✔ Cơm Sườn D3" : "○ Nhặt [Suất Cơm Sườn D3]")
                     + "  |  " + (ch1bD3Cleared ? "✔ Nam" : "○ Gặp Nam (tầng trên)");
+            case "giang_duong_d3" -> questStatus = canEnterRoom("thu_vien_tqb")
+                    ? "Vượt Toán Đại Cương! Qua cổng phải sang Thư Viện TQB (Năm Hai)"
+                    : (collectedRelics.contains("relic_so_tay_tu_duy") ? "✔ Sổ Tay" : "○ Nhặt [Sổ Tay Tư Duy Đại Cương]");
             case "thu_vien_tqb" -> questStatus = canEnterRoom("phong_may_lab")
                     ? "Sang Phòng Máy Tính & Lab đối mặt Ác Mộng Deadline!"
                     : (collectedRelics.contains("relic_ca_phe_tan") ? "✔ Cà Phê" : "○ Nhặt [Ly Cà Phê Đá Tan]")
@@ -286,7 +289,8 @@ public class PlayingDemoState implements GameState {
     private String getRoomDisplayName(String roomId) {
         return switch (roomId) {
             case "cong_parabol" -> "Cổng Parabol";
-            case "cantin_d3" -> "Giảng Đường & Căn Tin D3";
+            case "cantin_d3" -> "Căn Tin D3";
+            case "giang_duong_d3" -> "Giảng Đường D3";
             case "thu_vien_tqb" -> "Thư Viện Tạ Quang Bửu";
             case "phong_may_lab" -> "Phòng Máy Tính & Lab";
             case "stadium_hust" -> "SVĐ Bách Khoa";
@@ -552,6 +556,7 @@ public class PlayingDemoState implements GameState {
     private boolean canEnterRoom(String targetRoom) {
         return switch (targetRoom) {
             case "cantin_d3" -> ch1aParabolCleared && collectedRelics.contains("relic_giay_bao");
+            case "giang_duong_d3" -> ch1bD3Cleared;
             case "thu_vien_tqb" -> ch1bD3Cleared && collectedRelics.contains("relic_so_tay_tu_duy");
             case "phong_may_lab" -> ch2aTqbCleared && collectedRelics.contains("relic_ca_phe_tan");
             case "stadium_hust" -> ch2bLabCleared && collectedRelics.contains("relic_dong_code_3h");
@@ -755,6 +760,7 @@ public class PlayingDemoState implements GameState {
         switch (roomId) {
             case "cong_parabol" -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
             case "cantin_d3" -> HustWorldRenderer.renderCantinD3Scene(gc, animTime);
+            case "giang_duong_d3" -> HustWorldRenderer.renderGiangDuongD3Scene(gc, animTime);
             case "thu_vien_tqb" -> HustWorldRenderer.renderTaQuangBuuScene(gc, animTime);
             case "phong_may_lab" -> HustWorldRenderer.renderComputerLabScene(gc, animTime);
             case "stadium_hust" -> HustWorldRenderer.renderStadiumScene(gc, animTime);

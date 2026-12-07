@@ -101,6 +101,18 @@ public abstract class Enemy extends Entity implements Combatable {
     }
 
     /**
+     * Điều chỉnh tỉ lệ máu gốc (ví dụ khi đấu Boss 2 đợt liên tiếp tại Giảng Đường D3)
+     * và đồng bộ ngay với độ khó hiện tại trong {@link GameSettings}.
+     */
+    public void scaleBaseMaxHealth(double factor) {
+        if (factor <= 0.0 || Math.abs(factor - 1.0) < 1e-6) {
+            return;
+        }
+        this.baseMaxHealth = Math.max(1.0, Math.round(this.baseMaxHealth * factor));
+        applyDifficultySettings();
+    }
+
+    /**
      * Gây choáng (Stun) lên Quái / Boss trong {@code durationSeconds} giây.
      */
     @Override

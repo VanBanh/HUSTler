@@ -32,6 +32,10 @@ public class HustWorldRenderer {
         drawMapBackground(gc, "cantin_d3", false);
     }
 
+    public static void renderGiangDuongD3Scene(GraphicsContext gc, double animTime) {
+        drawMapBackground(gc, "giang_duong_d3", false);
+    }
+
     public static void renderParabolGateScene(GraphicsContext gc, double centerX, double groundY,
                                               double width, double height, double animTime, boolean nightMode) {
         drawMapBackground(gc, "cong_parabol", nightMode);

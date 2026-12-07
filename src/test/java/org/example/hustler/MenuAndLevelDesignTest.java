@@ -318,10 +318,10 @@ public class MenuAndLevelDesignTest {
             }
         }
 
-        // Xác minh đủ 7 phòng và 6 Boss cốt truyện "HUSTler: Học Kỳ Cuối (The Last Semester)"
-        assertTrue(allEnemyTypes.contains("BossDaiSo"), "Chiến dịch phải có BossDaiSo (Chương I)");
-        assertTrue(allEnemyTypes.contains("BossGiaiTich"), "Chiến dịch phải có BossGiaiTich (Chương II)");
-        assertTrue(allEnemyTypes.contains("BossCTDLGT"), "Chiến dịch phải có BossCTDLGT (Chương III-A)");
+        // Xác minh đủ 11 phòng và 6 Boss cốt truyện "HUSTler: Học Kỳ Cuối (The Last Semester)"
+        assertTrue(allEnemyTypes.contains("BossDaiSo"), "Chiến dịch phải có BossDaiSo (Chương I — Giảng Đường D3 Đợt 1)");
+        assertTrue(allEnemyTypes.contains("BossGiaiTich"), "Chiến dịch phải có BossGiaiTich (Chương I — Giảng Đường D3 Đợt 2)");
+        assertTrue(allEnemyTypes.contains("BossCTDLGT"), "Chiến dịch phải có BossCTDLGT (Chương II — Phòng Máy Tính & Lab)");
         assertTrue(allEnemyTypes.contains("DoubtBoss"), "Chiến dịch phải có DoubtBoss — Bản Ngã Hoài Nghi (Chương III-B)");
         assertTrue(allEnemyTypes.contains("PerfectionistBoss"), "Chiến dịch phải có PerfectionistBoss — Kẻ Cầu Toàn (Chương IV)");
         assertTrue(allEnemyTypes.contains("ThesisBoss"), "Chiến dịch phải có ThesisBoss — Cánh Cửa Tốt Nghiệp (Chương V)");
@@ -329,12 +329,12 @@ public class MenuAndLevelDesignTest {
 
     @Test
     void testTheLastSemesterTenMapsRelicMonologuesAndChapterTransitions() throws Exception {
-        // 1. Xác minh đủ 10 phòng (5 Chương x 2 khu vực), bắt đầu ở cong_parabol, kết ở hanh_lang_tot_nghiep
+        // 1. Xác minh đủ 11 phòng (gồm Giảng Đường D3 Toán Đại Cương), bắt đầu ở cong_parabol, kết ở hanh_lang_tot_nghiep
         try (InputStream is = getClass().getResourceAsStream("/data/world_graph.json")) {
             assertNotNull(is);
             JsonNode graph = mapper.readTree(is);
             assertEquals("cong_parabol", graph.path("startRoom").asText(), "Hành trình phải bắt đầu tại Cổng Parabol ngày nhập học");
-            assertEquals(10, graph.path("rooms").size(), "Cốt truyện The Last Semester phải có đủ 10 phòng (5 chương x 2 khu vực)");
+            assertEquals(11, graph.path("rooms").size(), "Cốt truyện The Last Semester (Phương án 1) phải có đủ 11 phòng");
             for (JsonNode r : graph.path("rooms")) {
                 String id = r.path("id").asText();
                 try (InputStream roomIs = getClass().getResourceAsStream("/data/rooms/" + id + ".json")) {
@@ -344,6 +344,34 @@ public class MenuAndLevelDesignTest {
                             "Relic của phòng " + id + " phải có lời độc thoại nội tâm (monologue)");
                 }
             }
+        }
+
+        // Kiểm tra Căn Tin D3 là trạm nghỉ an toàn & Giảng Đường D3 có ảnh map + 2 đợt Boss Đại Cương
+        try (InputStream cantinIs = getClass().getResourceAsStream("/data/rooms/cantin_d3.json")) {
+            assertNotNull(cantinIs);
+            JsonNode cantinRoom = mapper.readTree(cantinIs);
+            assertTrue(cantinRoom.path("safeZone").asBoolean(), "Căn Tin D3 phải là khu nghỉ chân an toàn (safeZone: true)");
+            assertEquals(0, cantinRoom.path("enemies").size(), "Căn Tin D3 không có quái để người chơi hồi máu trước khi đấu Boss");
+        }
+        try (InputStream d3MapImg = getClass().getResourceAsStream("/images/maps/giang_duong_d3.png")) {
+            assertNotNull(d3MapImg, "Ảnh pixel map Giảng Đường D3 phải tồn tại tại /images/maps/giang_duong_d3.png");
+        }
+        try (InputStream d3RoomIs = getClass().getResourceAsStream("/data/rooms/giang_duong_d3.json")) {
+            assertNotNull(d3RoomIs);
+            JsonNode d3Room = mapper.readTree(d3RoomIs);
+            assertFalse(d3Room.path("safeZone").asBoolean(true));
+            boolean hasWave1Algebra = false;
+            boolean hasWave2Calculus = false;
+            for (JsonNode enemy : d3Room.path("enemies")) {
+                if ("BossDaiSo".equals(enemy.path("type").asText()) && enemy.path("wave").asInt(1) == 1) {
+                    hasWave1Algebra = true;
+                }
+                if ("BossGiaiTich".equals(enemy.path("type").asText()) && enemy.path("wave").asInt(1) == 2) {
+                    hasWave2Calculus = true;
+                }
+            }
+            assertTrue(hasWave1Algebra, "Giảng Đường D3 phải có BossDaiSo ở Đợt 1");
+            assertTrue(hasWave2Calculus, "Giảng Đường D3 phải có BossGiaiTich ở Đợt 2");
         }
 
         // Kiểm tra Hành Lang Lễ Tốt Nghiệp là khu an toàn có đủ Nam, Linh, Tuấn, Thầy Hướng Dẫn

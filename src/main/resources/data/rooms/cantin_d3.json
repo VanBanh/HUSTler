@@ -1,9 +1,9 @@
 {
   "id": "cantin_d3",
-  "name": "Chương I • Giảng Đường & Căn Tin D3 (Kẻ Gác Cổng)",
+  "name": "Chương I • Căn Tin D3 — Điểm Hẹn Tiếp Sức",
   "width": 1280,
   "height": 720,
-  "safeZone": false,
+  "safeZone": true,
   "bgm": "bgm_campus_bright",
   "spawnPoint": { "x": 130, "y": 544 },
   "platforms": [
@@ -13,9 +13,9 @@
     { "x": 790, "y": 376, "width": 200, "height": 24 }
   ],
   "relic": {
-    "id": "relic_so_tay_tu_duy",
-    "name": "Sổ Tay Tư Duy Đại Cương",
-    "monologue": "Bài học Năm Nhất: Điểm 10 cấp 3 không còn đủ — phải học cách phân tích và đứng vững sau cú sốc đầu tiên.",
+    "id": "relic_suat_com_d3",
+    "name": "Suất Cơm Sườn D3",
+    "monologue": "Mùi cơm sườn nóng hổi và tiếng cười nói giữa trưa ở Căn tin D3 — nguồn năng lượng không thể thiếu trước mỗi ca thi đại cương.",
     "x": 872,
     "y": 328
   },
@@ -37,11 +37,7 @@
       "dialogueId": "dialogue_nam_d3"
     }
   ],
-  "enemies": [
-    { "type": "DiemF", "x": 440, "y": 340 },
-    { "type": "DiemF", "x": 720, "y": 325 },
-    { "type": "BossDaiSo", "x": 860, "y": 545 }
-  ],
+  "enemies": [],
   "portals": [
     {
       "id": "portal_d3_to_parabol",
@@ -54,12 +50,12 @@
       "targetY": 544
     },
     {
-      "id": "portal_d3_to_tqb",
+      "id": "portal_cantin_to_gdd3",
       "x": 1165,
       "y": 515,
       "width": 65,
       "height": 105,
-      "targetRoom": "thu_vien_tqb",
+      "targetRoom": "giang_duong_d3",
       "targetX": 130,
       "targetY": 544
     }

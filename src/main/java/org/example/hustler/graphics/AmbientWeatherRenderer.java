@@ -43,7 +43,7 @@ public final class AmbientWeatherRenderer {
             }
 
             switch (roomId) {
-                case "cantin_d3" -> renderWarmMorningMotes(gc, animTime);
+                case "cantin_d3", "giang_duong_d3" -> renderWarmMorningMotes(gc, animTime);
                 case "cong_parabol" -> renderAutumnLeavesAndSun(gc, animTime);
                 case "thu_vien_tqb", "phong_may_lab" -> renderMidnightLibraryGlow(gc, animTime);
                 case "stadium_hust" -> renderNightRainStorm(gc, animTime);
