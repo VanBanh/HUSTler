@@ -523,6 +523,13 @@ public class Player extends Entity implements Combatable {
 
     // --- Cài đặt Interface Combatable & Tích Lũy Năng Lượng ---
 
+    /**
+     * Quá tải 1 tham số giúp các Boss / Hazard của TV3 gây sát thương trực tiếp (không knockback).
+     */
+    public double takeDamage(double incomingDamage) {
+        return takeDamage(incomingDamage, 0.0, 0.0);
+    }
+
     @Override
     public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
         if (!isAlive() || isInvincible()) {
@@ -579,6 +586,18 @@ public class Player extends Entity implements Combatable {
     @Override
     public boolean isAlive() {
         return hp > 0;
+    }
+
+    public boolean isDead() {
+        return !isAlive();
+    }
+
+    public double getCenterX() {
+        return x + width * 0.5;
+    }
+
+    public double getCenterY() {
+        return y + height * 0.5;
     }
 
     public void heal(double amount) {

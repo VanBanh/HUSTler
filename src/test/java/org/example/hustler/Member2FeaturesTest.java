@@ -471,4 +471,40 @@ class Member2FeaturesTest {
             assertEquals(50.0, player.getHp(), 0.001, "Tháo trang bị giữ nguyên HP khi HP <= MaxHP");
         }
     }
+
+    @Test
+    @DisplayName("Kiểm tra các hàm cầu nối TV3 trên Player (getCenterX/Y, isDead, takeDamage 1 tham số)")
+    void testPlayerTv3BridgeHelpers() {
+        assertEquals(player.getX() + player.getWidth() * 0.5, player.getCenterX(), 0.001);
+        assertEquals(player.getY() + player.getHeight() * 0.5, player.getCenterY(), 0.001);
+        assertFalse(player.isDead());
+
+        double hpBefore = player.getHp();
+        double dealt = player.takeDamage(25.0);
+        assertTrue(dealt > 0.0);
+        assertEquals(hpBefore - dealt, player.getHp(), 0.001);
+
+        player.setHp(0.0);
+        assertTrue(player.isDead(), "Khi HP = 0 thì isDead() phải trả về true");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra Lon Bò Húc tăng tốc hợp lệ và tôn trọng trần MAX_BOOSTED_SPEED")
+    void testLonBoHucSpeedBoostRespectsCap() {
+        double startSpd = player.getSpd();
+        LonBoHuc firstCan = new LonBoHuc(0, 0);
+        firstCan.applyEffect(player);
+        assertEquals(Math.min(LonBoHuc.MAX_BOOSTED_SPEED, startSpd + 60.0), player.getSpd(), 0.001);
+
+        for (int i = 0; i < 10; i++) {
+            new LonBoHuc(0, 0).applyEffect(player);
+        }
+        assertEquals(LonBoHuc.MAX_BOOSTED_SPEED, player.getSpd(), 0.001,
+                "Uống nhiều Lon Bò Húc không được vượt trần tốc độ MAX_BOOSTED_SPEED");
+
+        // Nếu tốc độ hiện tại vốn đã vượt trần (do trang bị/lên cấp), uống Bò Húc không được làm giảm tốc
+        player.setSpd(LonBoHuc.MAX_BOOSTED_SPEED + 40.0);
+        new LonBoHuc(0, 0).applyEffect(player);
+        assertEquals(LonBoHuc.MAX_BOOSTED_SPEED + 40.0, player.getSpd(), 0.001);
+    }
 }
