@@ -49,7 +49,7 @@ public final class AmbientWeatherRenderer {
                 case "stadium_hust" -> renderNightRainStorm(gc, animTime);
                 case "ktx_me_cung" -> renderKtxDoubtAtmosphere(gc, animTime);
                 case "khuon_vien_c1", "phong_nghien_cuu" -> renderWarmAfternoonAwakening(gc, animTime);
-                case "toa_nha_b1" -> renderFinalSemesterGoldenHall(gc, animTime);
+                case "giang_duong_b1", "toa_nha_b1" -> renderFinalSemesterGoldenHall(gc, animTime);
                 case "hanh_lang_tot_nghiep" -> renderGoldenDawnPromise(gc, animTime);
                 default -> renderWarmMorningMotes(gc, animTime);
             }

@@ -83,9 +83,9 @@ public class IntroStoryState implements GameState {
         slides.add(new StorySlide(
                 "THE LAST SEMESTER",
                 "HỌC KỲ CUỐI CÙNG",
-                "CỔNG PARABOL → TÒA NHÀ B1",
+                "CỔNG PARABOL → GIẢNG ĐƯỜNG B1",
                 "BẮT ĐẦU HÀNH TRÌNH 5 NĂM",
-                "Và ở cuối con đường là Cánh Cửa Tốt Nghiệp tại Tòa nhà B1. Khôi siết chặt tay, bước qua Cổng Parabol ngày khai giảng: hành trình trở thành kỹ sư Bách Khoa chính thức bắt đầu!",
+                "Và ở cuối con đường là Cánh Cửa Tốt Nghiệp tại Giảng đường B1. Khôi siết chặt tay, bước qua Cổng Parabol ngày khai giảng: hành trình trở thành kỹ sư Bách Khoa chính thức bắt đầu!",
                 Color.web("#FACC15")
         ));
     }

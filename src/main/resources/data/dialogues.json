@@ -182,13 +182,13 @@
       "text": "Minh Khôi, em trưởng thành hơn rất nhiều so với ngày đầu năm nhất. Nhưng trước mặt em là 'Kẻ Cầu Toàn' — cỗ máy luôn tự sửa chữa không ngừng. Hãy nhớ: kỹ sư giỏi không phải người chưa từng mắc lỗi, mà là người biết điểm dừng và dám hoàn thiện sản phẩm đến cùng.",
       "options": [
         { "label": "Em hiểu rồi thầy ạ: hoàn thành tốt quý hơn hoàn hảo trên giấy!", "nextNodeId": "thay_c1_done", "action": "NONE" },
-        { "label": "Em và nhóm đã sẵn sàng cho Đồ Án Tốt Nghiệp ở Tòa nhà B1 rồi ạ!", "nextNodeId": "thay_c1_done", "action": "NONE" }
+        { "label": "Em và nhóm đã sẵn sàng cho Đồ Án Tốt Nghiệp ở Giảng đường B1 rồi ạ!", "nextNodeId": "thay_c1_done", "action": "NONE" }
       ]
     },
     {
       "id": "thay_c1_done",
       "speaker": "Thầy Hướng Dẫn",
-      "text": "Tốt lắm! Lấy [Nguyên Mẫu Dự Án Năm Tư] trên bục triển lãm đi, rồi bước vào Học Kỳ Cuối tại Tòa nhà B1 — nơi bảo vệ đồ án tốt nghiệp đang chờ em.",
+      "text": "Tốt lắm! Lấy [Nguyên Mẫu Dự Án Năm Tư] trên bục triển lãm đi, rồi bước vào Học Kỳ Cuối tại Giảng đường B1 — nơi bảo vệ đồ án tốt nghiệp đang chờ em.",
       "options": [
         { "label": "Khép lại Năm Tư — Bước vào Chương V: Học Kỳ Cuối!", "nextNodeId": null, "action": "UNLOCK_CH4B" }
       ]

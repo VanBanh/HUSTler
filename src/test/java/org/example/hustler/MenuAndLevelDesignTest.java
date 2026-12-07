@@ -294,7 +294,7 @@ public class MenuAndLevelDesignTest {
             }
         }
 
-        // Kiểm tra toàn bộ phòng khai báo trong world_graph.json (bao gồm cả toa_nha_b1.json)
+        // Kiểm tra toàn bộ phòng khai báo trong world_graph.json (bao gồm cả giang_duong_b1.json)
         Set<String> allEnemyTypes = new HashSet<>();
         try (InputStream graphIs = getClass().getResourceAsStream("/data/world_graph.json")) {
             assertNotNull(graphIs);
@@ -426,7 +426,7 @@ public class MenuAndLevelDesignTest {
         assertSame(menuFallback, gsm.getCurrentState());
 
         // 4. GameOverState: ESC nhảy đến slide cuối -> chọn Chơi lại -> gọi retryState
-        GameOverState gameOver = new GameOverState(gsm, "TÒA NHÀ B1", () -> retryState, () -> menuFallback);
+        GameOverState gameOver = new GameOverState(gsm, "GIẢNG ĐƯỜNG B1", () -> retryState, () -> menuFallback);
         gsm.setState(gameOver);
         gameOver.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
         assertEquals(gameOver.getSlideCount() - 1, gameOver.getCurrentIndex());

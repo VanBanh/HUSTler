@@ -73,9 +73,9 @@ public class GameOverState implements GameState {
         slides.add(new DefeatSlide(
                 "04:45",
                 "ÁP LỰC BAO TRÙM",
-                "TÒA NHÀ B1 • ĐHBK HÀ NỘI",
+                "GIẢNG ĐƯỜNG B1 • ĐHBK HÀ NỘI",
                 "LỜI HỨA 5 NĂM TẠM DỪNG",
-                "Những dòng lỗi đỏ và nỗi hoài nghi tạm thời lấn át ý chí của Khôi. Cánh cửa Tòa nhà B1 phía xa dường như lùi lại sau màn sương."
+                "Những dòng lỗi đỏ và nỗi hoài nghi tạm thời lấn át ý chí của Khôi. Cánh cửa Giảng đường B1 phía xa dường như lùi lại sau màn sương."
         ));
         slides.add(new DefeatSlide(
                 "ĐỨNG DẬY",

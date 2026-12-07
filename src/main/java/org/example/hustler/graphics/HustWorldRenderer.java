@@ -45,8 +45,12 @@ public class HustWorldRenderer {
         drawMapBackground(gc, "stadium_hust", false);
     }
 
+    public static void renderGiangDuongB1Scene(GraphicsContext gc, double animTime) {
+        drawMapBackground(gc, "giang_duong_b1", false);
+    }
+
     public static void renderToaNhaB1Scene(GraphicsContext gc, double animTime) {
-        drawMapBackground(gc, "toa_nha_b1", false);
+        renderGiangDuongB1Scene(gc, animTime);
     }
 
     /** Màn 3B: Phòng KTX u ám — Mê cung code (tự dùng ảnh map nếu có, hoặc vẽ nền khí chất KTX Bách Khoa). */

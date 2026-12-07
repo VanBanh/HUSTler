@@ -145,17 +145,17 @@ public class ChapterTransitionState implements GameState {
                 new TransitionSlide(
                         "NĂM CUỐI • HỌC KỲ CUỐI",
                         "CHƯƠNG V — THE LAST SEMESTER",
-                        "TÒA NHÀ B1 • HỘI TRƯỜNG BẢO VỆ",
+                        "GIẢNG ĐƯỜNG B1 • HỘI TRƯỜNG BẢO VỆ",
                         "TRẬN CHIẾN CUỐI CÙNG",
-                        "Ngày tốt nghiệp đang đến rất gần, chỉ còn một thử thách cuối cùng: Đồ án Tốt nghiệp tại Tòa nhà B1. Lần này, Khôi không còn chiến đấu để chứng minh mình giỏi hơn ai nữa.",
+                        "Ngày tốt nghiệp đang đến rất gần, chỉ còn một thử thách cuối cùng: Đồ án Tốt nghiệp tại Giảng đường B1. Lần này, Khôi không còn chiến đấu để chứng minh mình giỏi hơn ai nữa.",
                         SceneMood.YEAR5_FINAL_DEFENSE
                 ),
                 new TransitionSlide(
                         "TRƯỚC CỬA HỘI TRƯỜNG B1",
                         "LỜI HỨA 5 NĂM",
-                        "TÒA NHÀ B1 • GIẢNG ĐƯỜNG",
+                        "GIẢNG ĐƯỜNG B1 • HỘI TRƯỜNG",
                         "CHO CẬU NHÓC 18 TUỔI NGÀY ĐÓ",
-                        "Cậu chỉ muốn hoàn thành trọn vẹn lời hứa với chính bản thân mình 5 năm trước trước Cổng Parabol. Khôi đẩy cửa bước vào Tòa nhà B1.",
+                        "Cậu chỉ muốn hoàn thành trọn vẹn lời hứa với chính bản thân mình 5 năm trước trước Cổng Parabol. Khôi đẩy cửa bước vào Giảng đường B1.",
                         SceneMood.YEAR5_FINAL_DEFENSE
                 )
         ), nextStateFactory);

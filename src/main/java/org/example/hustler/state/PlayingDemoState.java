@@ -214,7 +214,7 @@ public class PlayingDemoState implements GameState {
                         "Thầy Hướng Dẫn đang chờ bên cạnh khu mô hình công nghệ. Hãy lấy [Nguyên Mẫu Dự Án Năm Tư] và trò chuyện cùng thầy để bước vào Học Kỳ Cuối!"
                 );
             }
-            case "toa_nha_b1" -> {
+            case "giang_duong_b1" -> {
                 bossIntroBanner.showBossIntro(
                         "CHƯƠNG V • HỌC KỲ CUỐI (THE LAST SEMESTER)",
                         "THE GRADUATION — CÁNH CỬA TỐT NGHIỆP",
@@ -222,9 +222,9 @@ public class PlayingDemoState implements GameState {
                         Color.web("#FACC15")
                 );
                 storyBanner.showChapter(
-                        "CHƯƠNG V  •  TÒA NHÀ B1 — HỘI TRƯỜNG BẢO VỆ",
+                        "CHƯƠNG V  •  GIẢNG ĐƯỜNG B1 — HỘI TRƯỜNG BẢO VỆ",
                         "TRẬN CHIẾN CUỐI CÙNG",
-                        "Hội trường B1 ngập ánh nắng vàng. Hãy lấy [Báo Cáo Đồ Án Tốt Nghiệp] ở tầng trên và gặp Thầy Hướng Dẫn để mở lối sang Hành Lang Lễ Tốt Nghiệp!"
+                        "Giảng đường B1 ngập ánh nắng vàng. Hãy lấy [Báo Cáo Đồ Án Tốt Nghiệp] ở tầng trên và gặp Thầy Hướng Dẫn để mở lối sang Hành Lang Lễ Tốt Nghiệp!"
                 );
             }
             case "hanh_lang_tot_nghiep" -> {
@@ -270,11 +270,11 @@ public class PlayingDemoState implements GameState {
                     ? "Cùng cả nhóm tiến vào Phòng Nghiên Cứu & Triển Lãm!"
                     : (collectedRelics.contains("relic_ban_ve_c1") ? "✔ Bản Vẽ" : "○ Nhặt [Bản Vẽ Dự Án Chung]")
                     + "  |  " + (ch4aC1Cleared ? "✔ Tuấn & Linh" : "○ Gặp Tuấn & Linh");
-            case "phong_nghien_cuu" -> questStatus = canEnterRoom("toa_nha_b1")
-                    ? "Qua Năm Tư! Bước vào Học Kỳ Cuối tại Tòa Nhà B1"
+            case "phong_nghien_cuu" -> questStatus = canEnterRoom("giang_duong_b1")
+                    ? "Qua Năm Tư! Bước vào Học Kỳ Cuối tại Giảng Đường B1"
                     : (collectedRelics.contains("relic_nguyen_mau_c1") ? "✔ Nguyên Mẫu" : "○ Nhặt [Nguyên Mẫu Năm Tư]")
                     + "  |  " + (ch4bResearchCleared ? "✔ Thầy Hướng Dẫn" : "○ Gặp Thầy Hướng Dẫn");
-            case "toa_nha_b1" -> questStatus = canEnterRoom("hanh_lang_tot_nghiep")
+            case "giang_duong_b1" -> questStatus = canEnterRoom("hanh_lang_tot_nghiep")
                     ? "Cánh Cửa Tốt Nghiệp đã mở! Qua cổng phải vào Hành Lang Lễ Tốt Nghiệp"
                     : (collectedRelics.contains("relic_bao_cao_do_an") ? "✔ Báo Cáo Đồ Án" : "○ Lấy [Báo Cáo Đồ Án]")
                     + "  |  " + (ch5aB1Cleared ? "✔ Hội Đồng B1" : "○ Gặp Thầy Hướng Dẫn B1");
@@ -293,7 +293,7 @@ public class PlayingDemoState implements GameState {
             case "ktx_me_cung" -> "Phòng KTX U Ám";
             case "khuon_vien_c1" -> "Khuôn Viên C1";
             case "phong_nghien_cuu" -> "Phòng Nghiên Cứu & Lab";
-            case "toa_nha_b1" -> "Tòa Nhà B1";
+            case "giang_duong_b1" -> "Giảng Đường B1";
             case "hanh_lang_tot_nghiep" -> "Hành Lang Lễ Tốt Nghiệp";
             default -> roomId.replace('_', ' ');
         };
@@ -481,7 +481,7 @@ public class PlayingDemoState implements GameState {
                             playerHp = 100;
                             updateRoomQuestSummary(roomId);
                             statusMessage = collectedRelics.contains("relic_nguyen_mau_c1")
-                                    ? "Hồi đầy 100 HP! Cánh cửa Học Kỳ Cuối (Tòa Nhà B1) đã mở!"
+                                    ? "Hồi đầy 100 HP! Cánh cửa Học Kỳ Cuối (Giảng Đường B1) đã mở!"
                                     : "Hồi đầy 100 HP! Hãy nhặt [Nguyên Mẫu Dự Án Năm Tư] trên bục cao.";
                         }
                         case "UNLOCK_CH5A" -> {
@@ -533,7 +533,7 @@ public class PlayingDemoState implements GameState {
                     loadRoom(targetRoom, targetX, targetY);
                     return this;
                 });
-                case "toa_nha_b1" -> ChapterTransitionState.createYear5FinalTransition(gsm, () -> {
+                case "giang_duong_b1" -> ChapterTransitionState.createYear5FinalTransition(gsm, () -> {
                     loadRoom(targetRoom, targetX, targetY);
                     return this;
                 });
@@ -558,7 +558,7 @@ public class PlayingDemoState implements GameState {
             case "ktx_me_cung" -> ch3aStadiumCleared && collectedRelics.contains("relic_tin_nhan_chua_gui");
             case "khuon_vien_c1" -> ch3bKtxCleared && collectedRelics.contains("relic_guong_ky_uc");
             case "phong_nghien_cuu" -> ch4aC1Cleared && collectedRelics.contains("relic_ban_ve_c1");
-            case "toa_nha_b1" -> ch4bResearchCleared && collectedRelics.contains("relic_nguyen_mau_c1");
+            case "giang_duong_b1" -> ch4bResearchCleared && collectedRelics.contains("relic_nguyen_mau_c1");
             case "hanh_lang_tot_nghiep" -> ch5aB1Cleared && collectedRelics.contains("relic_bao_cao_do_an");
             default -> true;
         };
@@ -761,7 +761,7 @@ public class PlayingDemoState implements GameState {
             case "ktx_me_cung" -> HustWorldRenderer.renderKtxMazeScene(gc, animTime);
             case "khuon_vien_c1" -> HustWorldRenderer.renderKhuonVienC1Scene(gc, animTime);
             case "phong_nghien_cuu" -> HustWorldRenderer.renderResearchHallScene(gc, animTime);
-            case "toa_nha_b1" -> HustWorldRenderer.renderToaNhaB1Scene(gc, animTime);
+            case "giang_duong_b1" -> HustWorldRenderer.renderGiangDuongB1Scene(gc, animTime);
             case "hanh_lang_tot_nghiep" -> HustWorldRenderer.renderGraduationCorridorScene(gc, animTime);
             default -> HustWorldRenderer.renderParabolGateScene(gc, 640, 620, 265, 425, animTime, false);
         }
