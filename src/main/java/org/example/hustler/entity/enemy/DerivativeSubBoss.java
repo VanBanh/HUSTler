@@ -95,6 +95,10 @@ public class DerivativeSubBoss extends MidtermSubBoss {
         return speedResetCount;
     }
 
+    public boolean isShowingResetFeedback() {
+        return resetFeedbackTimer > 0.0;
+    }
+
     @Override
     public void render(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {

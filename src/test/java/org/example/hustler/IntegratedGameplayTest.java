@@ -181,10 +181,15 @@ class IntegratedGameplayTest {
         assertEquals(EnemySpriteSet.EnemyKind.PERFECTIONIST_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new PerfectionistBoss(0, 0)));
         assertEquals(EnemySpriteSet.EnemyKind.THESIS_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new ThesisBoss(0, 0)));
         assertEquals(EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new MidtermSubBoss(0, 0)));
-        assertNull(IntegratedSpriteRenderer.resolveEnemyKind(new DerivativeSubBoss(0, 0)),
-                "DerivativeSubBoss không được nhận nhầm sprite của MidtermSubBoss");
-        assertNull(IntegratedSpriteRenderer.resolveEnemyKind(new RecursiveSubBoss(0, 0)),
-                "RecursiveSubBoss không được nhận nhầm sprite của MidtermSubBoss");
+        assertEquals(EnemySpriteSet.EnemyKind.DERIVATIVE_SUB_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new DerivativeSubBoss(0, 0)));
+        RecursiveSubBoss rootRecursive = new RecursiveSubBoss(0, 0);
+        RecursiveSubBoss childRecursive = new RecursiveSubBoss("CTDL & GT", "IT3011", 0, 0,
+                MidtermSubBoss.DEFAULT_MAX_HEALTH, MidtermSubBoss.DEFAULT_DAMAGE, 155.0, 1, 0);
+        assertEquals(EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(rootRecursive));
+        assertEquals(EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(childRecursive));
+        assertTrue(IntegratedSpriteRenderer.resolveEnemyDrawHeight(childRecursive, EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS)
+                < IntegratedSpriteRenderer.resolveEnemyDrawHeight(rootRecursive, EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS),
+                "Bản sao RecursiveSubBoss đời sau phải vẽ nhỏ hơn bản thể gốc");
 
         // Xác minh MiniFailedCourseEnemy dùng sprite Môn Nợ bản thu nhỏ (~61% chiều cao bản gốc)
         FailedCourseEnemy fullFailed = new FailedCourseEnemy(0, 0);

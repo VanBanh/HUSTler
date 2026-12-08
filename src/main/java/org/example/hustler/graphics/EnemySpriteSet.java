@@ -46,6 +46,18 @@ public final class EnemySpriteSet {
                 "enemies/subboss_midterm_attack.png", 160, 128, 4, 12.0,
                 false
         ),
+        DERIVATIVE_SUB_BOSS(
+                "Boss Phụ Đạo Hàm (Giải Tích 1)",
+                "enemies/subboss_derivative_walk.png", 128, 128, 4, 9.0,
+                "enemies/subboss_derivative_attack.png", 160, 128, 4, 13.0,
+                false
+        ),
+        RECURSIVE_SUB_BOSS(
+                "Boss Phụ Đệ Quy (CTDL & Lab)",
+                "enemies/subboss_recursive_walk.png", 128, 128, 4, 8.5,
+                "enemies/subboss_recursive_attack.png", 160, 128, 4, 12.5,
+                false
+        ),
         F_GRADE(
                 "Điểm F (Bay)",
                 "enemies/enemy_f_grade_fly.png", 128, 128, 4, 9.0,

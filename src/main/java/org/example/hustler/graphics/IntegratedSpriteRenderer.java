@@ -23,6 +23,7 @@ import org.example.hustler.entity.enemy.AlgebraBoss;
 import org.example.hustler.entity.enemy.BugTargetEnemy;
 import org.example.hustler.entity.enemy.CalculusBoss;
 import org.example.hustler.entity.enemy.CourseBoss;
+import org.example.hustler.entity.enemy.DerivativeSubBoss;
 import org.example.hustler.entity.enemy.DoubtBoss;
 import org.example.hustler.entity.enemy.DsaBoss;
 import org.example.hustler.entity.enemy.Enemy;
@@ -32,6 +33,7 @@ import org.example.hustler.entity.enemy.MidtermSubBoss;
 import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PerfectionistBoss;
 import org.example.hustler.entity.enemy.PlatformEnemy;
+import org.example.hustler.entity.enemy.RecursiveSubBoss;
 import org.example.hustler.entity.enemy.ThesisBoss;
 
 import java.util.ArrayList;
@@ -587,6 +589,17 @@ public class IntegratedSpriteRenderer {
             gc.fillOval(enemy.getX() - 6, enemy.getY() + enemy.getHeight() - 7, enemy.getWidth() + 12, 12);
         }
 
+        // Hiệu ứng vệt gia tốc xanh lam sau lưng Boss Phụ Đạo Hàm khi tăng tốc cao
+        if (enemy instanceof DerivativeSubBoss deriv && deriv.getAccelerationMultiplier() > 1.15 && !enemy.isStunned()) {
+            gc.save();
+            gc.setGlobalAlpha(0.28);
+            double trailDir = -enemy.getFacingDirection();
+            activeAnim.renderOrFallback(gc, drawX + trailDir * 22.0, drawY, drawW, targetH, flipX, null);
+            gc.setGlobalAlpha(0.14);
+            activeAnim.renderOrFallback(gc, drawX + trailDir * 42.0, drawY, drawW, targetH, flipX, null);
+            gc.restore();
+        }
+
         activeAnim.renderOrFallback(gc, drawX, drawY, drawW, targetH, flipX, () -> enemy.render(gc));
 
         if (enemy.isStunned()) {
@@ -600,11 +613,14 @@ public class IntegratedSpriteRenderer {
         if (isBoss) {
             ((CourseBoss) enemy).renderPostSpriteOverlays(gc);
         } else {
-            Color barColor = (enemy instanceof MidtermSubBoss) ? Color.web("#FFAB00")
+            Color barColor = (enemy instanceof DerivativeSubBoss) ? Color.web("#00E5FF")
+                    : (enemy instanceof RecursiveSubBoss) ? Color.web("#EA80FC")
+                    : (enemy instanceof MidtermSubBoss) ? Color.web("#FFAB00")
                     : (enemy instanceof FGradeEnemy) ? Color.web("#EF4444")
                     : (enemy instanceof FailedCourseEnemy) ? Color.web("#F59E0B")
                     : Color.web("#38BDF8");
             enemy.renderHealthBarOverlay(gc, barColor);
+            renderSubBossStatusTag(gc, enemy, drawY);
         }
     }
 
@@ -783,13 +799,45 @@ public class IntegratedSpriteRenderer {
         return anim.renderOrFallback(gc, drawX, drawY, TEACHER_DRAW_HEIGHT, TEACHER_DRAW_HEIGHT, faceLeft, null);
     }
 
+    private static void renderSubBossStatusTag(GraphicsContext gc, Enemy enemy, double drawY) {
+        String tag = null;
+        Color tagColor = null;
+        if (enemy instanceof DerivativeSubBoss deriv) {
+            if (deriv.isShowingResetFeedback()) {
+                tag = "f'(x)=0 [RESET TỐC ĐỘ!]";
+                tagColor = Color.web("#69F0AE");
+            } else if (deriv.getAccelerationMultiplier() > 1.05) {
+                tag = String.format("f'(x) GIA TỐC x%.2f", deriv.getAccelerationMultiplier());
+                tagColor = Color.web("#00E5FF");
+            }
+        } else if (enemy instanceof RecursiveSubBoss rec) {
+            tag = (rec.getGeneration() == 0) ? "T(n) [TÁCH x2]" : ("CLONE #" + rec.getGeneration());
+            tagColor = Color.web("#EA80FC");
+        }
+        if (tag == null) {
+            return;
+        }
+        gc.save();
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setFont(Font.font("Consolas", FontWeight.EXTRA_BOLD, 11));
+        double ty = Math.min(enemy.getY() - 22.0, drawY - 8.0);
+        gc.setFill(Color.rgb(15, 23, 42, 0.78));
+        double bw = tag.length() * 6.8 + 12.0;
+        gc.fillRoundRect(enemy.getCenterX() - bw * 0.5, ty - 12.0, bw, 16.0, 5, 5);
+        gc.setFill(tagColor);
+        gc.fillText(tag, enemy.getCenterX(), ty);
+        gc.restore();
+    }
+
     public static EnemySpriteSet.EnemyKind resolveEnemyKind(Enemy enemy) {
         if (enemy instanceof AlgebraBoss) return EnemySpriteSet.EnemyKind.ALGEBRA_BOSS;
         if (enemy instanceof CalculusBoss) return EnemySpriteSet.EnemyKind.CALCULUS_BOSS;
         if (enemy instanceof DsaBoss) return EnemySpriteSet.EnemyKind.DSA_BOSS;
         if (enemy instanceof PerfectionistBoss) return EnemySpriteSet.EnemyKind.PERFECTIONIST_BOSS;
         if (enemy instanceof ThesisBoss) return EnemySpriteSet.EnemyKind.THESIS_BOSS;
-        if (enemy.getClass() == MidtermSubBoss.class) return EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS;
+        if (enemy instanceof DerivativeSubBoss) return EnemySpriteSet.EnemyKind.DERIVATIVE_SUB_BOSS;
+        if (enemy instanceof RecursiveSubBoss) return EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS;
+        if (enemy instanceof MidtermSubBoss) return EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS;
         if (enemy instanceof FGradeEnemy) return EnemySpriteSet.EnemyKind.F_GRADE;
         if (enemy instanceof FailedCourseEnemy) return EnemySpriteSet.EnemyKind.FAILED_COURSE;
         if (enemy instanceof BugTargetEnemy) return EnemySpriteSet.EnemyKind.BUG_TARGET;
@@ -803,7 +851,8 @@ public class IntegratedSpriteRenderer {
     public static double resolveEnemyDrawHeight(Enemy enemy, EnemySpriteSet.EnemyKind kind) {
         return switch (kind) {
             case ALGEBRA_BOSS, CALCULUS_BOSS, DSA_BOSS, PERFECTIONIST_BOSS, THESIS_BOSS -> Math.max(134.0, enemy.getHeight() * 1.24);
-            case MIDTERM_SUB_BOSS -> Math.max(110.0, enemy.getHeight() * 1.36);
+            case MIDTERM_SUB_BOSS, DERIVATIVE_SUB_BOSS -> Math.max(110.0, enemy.getHeight() * 1.36);
+            case RECURSIVE_SUB_BOSS -> Math.max(82.0, enemy.getHeight() * 1.36);
             case F_GRADE -> Math.max(76.0, enemy.getHeight() * 1.55);
             case FAILED_COURSE -> (enemy instanceof MiniFailedCourseEnemy)
                     ? Math.max(54.0, enemy.getHeight() * 1.48)
