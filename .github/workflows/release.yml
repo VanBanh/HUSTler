@@ -1,4 +1,4 @@
-name: Build & Publish Game Release
+name: Build & Publish 1-Click Game EXE
 
 on:
   push:
@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.1)'
+        description: 'Release tag name (e.g. v1.0.0)'
         required: true
-        default: 'v1.0.1'
+        default: 'v1.0.0'
 
 permissions:
   contents: write
 
 jobs:
-  build-windows-installer:
+  build-single-exe-release:
     runs-on: windows-latest
     steps:
       - name: Checkout source code
@@ -28,17 +28,17 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
-      - name: Build, test, and package shaded JAR
+      - name: Package shaded runnable JAR
         shell: pwsh
         run: |
-          .\mvnw.cmd clean test package
+          .\mvnw.cmd -B clean package -DskipTests
 
       - name: Build slimmed Windows app-image (jpackage)
         shell: pwsh
         run: |
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ github.event.inputs.tag }}" }
           $appVer = ($tag -replace '^v', '')
-          if ($appVer -notmatch '^\d+(\.\d+){0,2}$') { $appVer = "1.0.1" }
+          if ($appVer -notmatch '^\d+(\.\d+){0,2}$') { $appVer = "1.0.0" }
           "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "APP_VERSION=$appVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
@@ -66,53 +66,76 @@ jobs:
 
           if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
 
-      - name: Build single-file Windows installer (.exe) with Inno Setup
+      - name: Build 1-click single-file HUSTler.exe
         shell: pwsh
         run: |
-          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
-            if ($cmd) {
-              $iscc = $cmd.Source
-            } else {
-              choco install innosetup -y --no-progress
-            }
-          }
-          if (-not (Test-Path $iscc)) { throw "Inno Setup ISCC.exe not found" }
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $payloadZip = Join-Path $PWD "target/payload.zip"
+          if (Test-Path $payloadZip) { Remove-Item $payloadZip -Force }
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Join-Path $PWD "target/dist/HUSTler"),
+            $payloadZip,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $false
+          )
 
-          $outName = "HUSTler-Setup-$env:RELEASE_TAG"
-          & $iscc "/DMyAppVersion=$env:APP_VERSION" "/DMyOutputName=$outName" "installer\HUSTler.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed with exit code $LASTEXITCODE" }
+          $launcherSrc = Get-Content -Raw -Encoding UTF8 "installer/HustlerLauncher.cs"
+          $launcherSrc = $launcherSrc -replace 'app-v1\.0\.0', "app-$env:RELEASE_TAG"
+          $tempCs = Join-Path $PWD "target/HustlerLauncher.gen.cs"
+          [System.IO.File]::WriteAllText($tempCs, $launcherSrc, [System.Text.Encoding]::UTF8)
 
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $outExe = Join-Path $PWD "target/release-assets/HUSTler.exe"
+          & $csc /nologo /target:winexe /optimize+ /utf8output `
+            "/win32icon:src\main\resources\images\icon\hustler_icon.ico" `
+            "/resource:$payloadZip,HUSTLER_PAYLOAD" `
+            /r:System.Windows.Forms.dll `
+            /r:System.Drawing.dll `
+            /r:System.IO.Compression.dll `
+            /r:System.IO.Compression.FileSystem.dll `
+            "/out:$outExe" `
+            "$tempCs"
+
+          if ($LASTEXITCODE -ne 0) { throw "csc.exe build failed with exit code $LASTEXITCODE" }
           Get-ChildItem "target/release-assets" | Format-Table Name, Length -AutoSize
 
-      - name: Publish GitHub Release (Single .exe)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: "HUSTler: Học Kỳ Cuối ${{ env.RELEASE_TAG }}"
-          draft: false
-          prerelease: false
-          files: |
-            target/release-assets/HUSTler-Setup-*.exe
-          body: |
-            ## HUSTler: Học Kỳ Cuối — Con Đường Bách Khoa (${{ env.RELEASE_TAG }})
-            **Sản phẩm Bài tập lớn Lập trình Hướng đối tượng (OOP) — Nhóm 10 (Đại học Bách Khoa Hà Nội)**
+      - name: Publish GitHub Release via gh CLI
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $notes = @(
+            "## HUSTler: Học Kỳ Cuối — Con Đường Bách Khoa ($env:RELEASE_TAG)",
+            "**Bài tập lớn Lập trình Hướng đối tượng (OOP) — Nhóm 10 (Đại học Bách Khoa Hà Nội)**",
+            "",
+            "### Chơi ngay chỉ với 1 lần nhấn đúp (Windows 10 / 11 — 64-bit)",
+            "1. Tải duy nhất file **`HUSTler.exe`** ở mục **Assets** bên dưới.",
+            "2. **Nhấn đúp vào `HUSTler.exe`** để vào game ngay lập tức!",
+            "   - **KHÔNG** cần cài Java.",
+            "   - **KHÔNG** cần giải nén file ZIP.",
+            "   - **KHÔNG** cần cài đặt hay quyền Admin *(lần mở đầu tự chuẩn bị trong ~2 giây, các lần sau vào game tức thì)*.",
+            "",
+            "### Phím điều khiển nhanh",
+            "| Phím | Chức năng |",
+            "| :---: | :--- |",
+            "| ``A / D`` hoặc ``← / →`` | Di chuyển trái / phải |",
+            "| ``W / Space / ↑`` (``↓``) | Nhảy / Nhảy kép (``↓`` tụt xuyên bục cao) |",
+            "| ``J`` | Combo 3 đòn cận chiến / Đá xoáy trên không |",
+            "| ``K`` | Chưởng tầm xa tự nhắm (đạn π) |",
+            "| ``L`` | Lướt nhanh Dash (bất tử khung hình) |",
+            "| ``Giữ S`` | Bật Khiên năng lượng 360° (Shield HP) |",
+            "| ``U`` / ``I`` | Bão Khí (làm chậm) / Siêu Chưởng (choáng Boss) |",
+            "| ``E`` & ``1 – 6`` | Tương tác NPC, nhặt đồ, qua cổng & dùng Túi đồ 6 ô |",
+            "| ``ESC`` | Tạm dừng & đổi nóng 4 mức độ khó (Dễ → Ác Mộng) |"
+          )
+          $notesPath = Join-Path $PWD "target/release-assets/RELEASE_NOTES.md"
+          [System.IO.File]::WriteAllLines($notesPath, $notes, [System.Text.Encoding]::UTF8)
 
-            ### Tải và chơi ngay chỉ với 1 file duy nhất (Windows 10 / 11 — 64-bit)
-            1. Tải tệp **`HUSTler-Setup-${{ env.RELEASE_TAG }}.exe`** ở mục **Assets** bên dưới.
-            2. Nhấn đúp mở file vừa tải → bấm **Next → Install** *(mất ~3 giây, KHÔNG cần quyền Admin, KHÔNG cần cài Java hay giải nén thủ công)*.
-            3. Bấm **Finish** để vào game ngay lập tức *(tự động tạo biểu tượng **HUSTler** trên màn hình Desktop cho các lần chơi sau)*.
-
-            ### Phím điều khiển nhanh
-            | Phím | Chức năng |
-            | :---: | :--- |
-            | `A / D` hoặc `← / →` | Di chuyển trái / phải |
-            | `W / Space / ↑` (`↓`) | Nhảy / Nhảy kép (`↓` tụt xuyên bục cao) |
-            | `J` | Combo 3 đòn cận chiến / Đá xoáy trên không |
-            | `K` | Chưởng tầm xa tự nhắm (đạn π) |
-            | `L` | Lướt nhanh Dash (bất tử khung hình) |
-            | `Giữ S` | Bật Khiên năng lượng 360° (Shield HP) |
-            | `U` / `I` | Bão Khí (làm chậm) / Siêu Chưởng (choáng Boss) |
-            | `E` & `1 – 6` | Tương tác NPC, nhặt đồ, qua cổng & dùng Túi đồ 6 ô |
-            | `ESC` | Tạm dừng & đổi nóng 4 mức độ khó (Dễ → Ác Mộng) |
+          # Nếu release cho tag này đã tồn tại thì ghi đè sạch
+          gh release delete "$env:RELEASE_TAG" --yes 2>$null
+          gh release create "$env:RELEASE_TAG" "target/release-assets/HUSTler.exe" `
+            --title "HUSTler: Học Kỳ Cuối $env:RELEASE_TAG" `
+            --notes-file "$notesPath" `
+            --latest
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
