@@ -17,6 +17,9 @@ public class TheSinhVien extends EquipmentItem {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSpriteIcon(gc, "items/item_the_sinh_vien.png")) {
+            return;
+        }
         double currentY = getY() + getFloatOffset();
         // Nền thẻ sinh viên màu đỏ truyền thống Bách Khoa
         gc.setFill(Color.web("#B71C1C"));

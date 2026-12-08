@@ -28,6 +28,9 @@ import org.example.hustler.entity.enemy.DsaBoss;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.FGradeEnemy;
 import org.example.hustler.entity.enemy.FailedCourseEnemy;
+import org.example.hustler.entity.enemy.MidtermSubBoss;
+import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
+import org.example.hustler.entity.enemy.PerfectionistBoss;
 import org.example.hustler.entity.enemy.PlatformEnemy;
 import org.example.hustler.entity.enemy.ThesisBoss;
 
@@ -94,6 +97,24 @@ public class IntegratedSpriteRenderer {
     private final SpriteAnimation teacherNpcAnim = new SpriteAnimation(
             "characters/npc_teacher_idle.png", 128, 128, 4, 4.0, true
     );
+    private final SpriteAnimation tuanNpcAnim = new SpriteAnimation(
+            "characters/npc_tuan_idle.png", 128, 128, 4, 4.0, true
+    );
+    private final SpriteAnimation namNpcAnim = new SpriteAnimation(
+            "characters/npc_nam_idle.png", 128, 128, 4, 4.0, true
+    );
+    private final SpriteAnimation namLetterAnim = new SpriteAnimation(
+            "characters/npc_nam_letter.png", 128, 128, 4, 3.5, true
+    );
+    private final SpriteAnimation linhNpcAnim = new SpriteAnimation(
+            "characters/npc_linh_idle.png", 128, 128, 4, 4.0, true
+    );
+    private final SpriteAnimation peTeacherNpcAnim = new SpriteAnimation(
+            "characters/npc_teacher_pe_idle.png", 128, 128, 4, 4.0, true
+    );
+    private final SpriteAnimation coBanComNpcAnim = new SpriteAnimation(
+            "characters/npc_co_ban_com_idle.png", 128, 128, 4, 4.0, true
+    );
 
     // Các hoạt họa VFX dùng chung cho vòng lặp liên tục
     private final SpriteAnimation shieldVfx = VfxSpriteSet.createAnimation(VfxSpriteSet.Effect.ENERGY_SHIELD);
@@ -141,8 +162,14 @@ public class IntegratedSpriteRenderer {
             throwAnimTimer = Math.max(0.0, throwAnimTimer - deltaTime);
         }
 
-        // Cập nhật VFX dùng chung và NPC Thầy Hướng Dẫn
+        // Cập nhật VFX dùng chung và các NPC có sprite
         teacherNpcAnim.update(deltaTime);
+        tuanNpcAnim.update(deltaTime);
+        namNpcAnim.update(deltaTime);
+        namLetterAnim.update(deltaTime);
+        linhNpcAnim.update(deltaTime);
+        peTeacherNpcAnim.update(deltaTime);
+        coBanComNpcAnim.update(deltaTime);
         shieldVfx.update(deltaTime);
         stunHaloVfx.update(deltaTime);
         bossEnrageVfx.update(deltaTime);
@@ -372,32 +399,59 @@ public class IntegratedSpriteRenderer {
             );
         }
 
-        // 4. Hiệu ứng Khiên năng lượng 360° [S] bằng TV4 VFX
+        // 4. Hiệu ứng Khiên năng lượng 360° [S] bằng TV4 VFX kèm thanh độ bền khiên trực quan
         if (player.isBlocking()) {
             double cx = player.getCenterX();
             double cy = player.getCenterY() - 4.0;
             double size = 148.0;
+            double shieldRatio = player.getShieldRatio();
+            boolean lowShield = shieldRatio <= 0.35;
+            Color ringColor = lowShield ? Color.web("#F97316") : Color.web("#38BDF8");
+
             gc.save();
-            gc.setGlobalAlpha(0.88);
+            gc.setGlobalAlpha(lowShield ? (0.62 + 0.28 * Math.sin(animClock * 18.0)) : 0.88);
             shieldVfx.renderOrFallback(gc, cx - size * 0.5, cy - size * 0.5, size, size, false, () -> {
-                gc.setFill(Color.color(0.0, 0.85, 1.0, 0.22));
+                gc.setFill(lowShield ? Color.color(0.98, 0.45, 0.09, 0.22) : Color.color(0.0, 0.85, 1.0, 0.22));
                 gc.fillOval(cx - 64, cy - 64, 128, 128);
-                gc.setStroke(Color.color(0.0, 0.9, 1.0, 0.85));
+                gc.setStroke(ringColor);
                 gc.setLineWidth(3.2);
                 gc.strokeOval(cx - 64, cy - 64, 128, 128);
             });
+            if (lowShield) {
+                gc.setStroke(Color.color(0.98, 0.45, 0.09, 0.85));
+                gc.setLineWidth(2.6);
+                gc.setLineDashes(8.0, 5.0);
+                gc.strokeOval(cx - 66, cy - 66, 132, 132);
+                gc.setLineDashes(null);
+            }
             if (player.getBlockSparkTimer() > 0) {
                 gc.setStroke(Color.WHITE);
-                gc.setLineWidth(2.4);
+                gc.setLineWidth(2.6);
                 gc.strokeOval(cx - 70, cy - 70, 140, 140);
             }
             gc.restore();
 
+            // Thanh độ bền khiên mini ngay trên đầu nhân vật
+            double miniW = 60.0;
+            double miniH = 6.0;
+            double miniX = cx - miniW * 0.5;
+            double miniY = player.getY() - 32.0;
+            gc.save();
+            gc.setFill(Color.rgb(15, 23, 42, 0.88));
+            gc.fillRoundRect(miniX - 1, miniY - 1, miniW + 2, miniH + 2, 4, 4);
+            gc.setFill(ringColor);
+            gc.fillRoundRect(miniX, miniY, miniW * shieldRatio, miniH, 3, 3);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFont(MINI_TAG_FONT);
+            gc.setFill(ringColor);
+            gc.fillText(String.format("KHIÊN %.0f/%.0f", player.getShieldHp(), player.getMaxShieldHp()), cx, miniY - 5.0);
+            gc.restore();
+        } else if (player.isShieldBroken() && !player.isStunned()) {
             gc.save();
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setFont(MINI_TAG_FONT);
-            gc.setFill(Color.web("#38BDF8"));
-            gc.fillText("[KHIÊN 360°]", cx, player.getY() - 34);
+            gc.setFill(Color.web("#F97316"));
+            gc.fillText(String.format("💥 VỠ KHIÊN (%.1fs)", player.getShieldBreakTimer()), player.getCenterX(), player.getY() - 36);
             gc.restore();
         }
 
@@ -536,15 +590,18 @@ public class IntegratedSpriteRenderer {
         activeAnim.renderOrFallback(gc, drawX, drawY, drawW, targetH, flipX, () -> enemy.render(gc));
 
         if (enemy.isStunned()) {
-            double haloW = isBoss ? 112.0 : 80.0;
-            double haloH = isBoss ? 56.0 : 40.0;
+            boolean isMini = enemy instanceof MiniFailedCourseEnemy;
+            boolean isSubBoss = enemy instanceof MidtermSubBoss;
+            double haloW = isBoss ? 112.0 : (isSubBoss ? 94.0 : (isMini ? 58.0 : 80.0));
+            double haloH = isBoss ? 56.0 : (isSubBoss ? 47.0 : (isMini ? 29.0 : 40.0));
             stunHaloVfx.renderOrFallback(gc, enemy.getCenterX() - haloW * 0.5, drawY - 14, haloW, haloH, false, null);
         }
 
         if (isBoss) {
             ((CourseBoss) enemy).renderPostSpriteOverlays(gc);
         } else {
-            Color barColor = (enemy instanceof FGradeEnemy) ? Color.web("#EF4444")
+            Color barColor = (enemy instanceof MidtermSubBoss) ? Color.web("#FFAB00")
+                    : (enemy instanceof FGradeEnemy) ? Color.web("#EF4444")
                     : (enemy instanceof FailedCourseEnemy) ? Color.web("#F59E0B")
                     : Color.web("#38BDF8");
             enemy.renderHealthBarOverlay(gc, barColor);
@@ -679,24 +736,60 @@ public class IntegratedSpriteRenderer {
     }
 
     /**
+     * Vẽ NPC bằng sprite hoạt họa 4 frame (128×128) nếu đã có tài nguyên tương ứng.
+     */
+    public boolean renderNpcSprite(GraphicsContext gc, String npcId, double nx, double ny, boolean faceLeft) {
+        if (gc == null || npcId == null) {
+            return false;
+        }
+        if ("npc_nam_ktx".equals(npcId)) {
+            return renderNpcAnim(gc, namLetterAnim, nx, ny, false);
+        }
+        if ("npc_tuan_linh_c1".equals(npcId)) {
+            boolean drewTuan = renderNpcAnim(gc, tuanNpcAnim, nx - 24.0, ny, faceLeft);
+            boolean drewLinh = renderNpcAnim(gc, linhNpcAnim, nx + 24.0, ny, faceLeft);
+            return drewTuan || drewLinh;
+        }
+        SpriteAnimation anim = switch (npcId) {
+            case "npc_co_van_b1", "npc_thay_huong_dan", "npc_thay_grad" -> teacherNpcAnim;
+            case "npc_tuan_parabol", "npc_tuan_grad", "npc_sv_tinh_nguyen" -> tuanNpcAnim;
+            case "npc_nam_d3", "npc_nam_lab", "npc_nam_grad" -> namNpcAnim;
+            case "npc_linh_tqb", "npc_linh_grad", "npc_thu_thu" -> linhNpcAnim;
+            case "npc_giang_vien_the_chat" -> peTeacherNpcAnim;
+            case "npc_co_ban_com" -> coBanComNpcAnim;
+            default -> null;
+        };
+        if (anim == null) {
+            return false;
+        }
+        return renderNpcAnim(gc, anim, nx, ny, faceLeft);
+    }
+
+    /**
      * Vẽ NPC Thầy Hướng Dẫn bằng sprite hoạt họa 4 frame TV4 {@code npc_teacher_idle.png}.
      */
     public boolean renderTeacherNpc(GraphicsContext gc, double nx, double ny, boolean faceLeft) {
-        if (gc == null) {
+        return renderNpcAnim(gc, teacherNpcAnim, nx, ny, faceLeft);
+    }
+
+    private boolean renderNpcAnim(GraphicsContext gc, SpriteAnimation anim, double nx, double ny, boolean faceLeft) {
+        if (gc == null || anim == null) {
             return false;
         }
         double drawX = nx + 25.0 - TEACHER_DRAW_HEIGHT * 0.5;
         double drawY = ny + 80.0 - TEACHER_DRAW_HEIGHT + 4.0;
         gc.setFill(Color.rgb(15, 23, 42, 0.30));
         gc.fillOval(nx + 5, ny + 76, 40, 8);
-        return teacherNpcAnim.renderOrFallback(gc, drawX, drawY, TEACHER_DRAW_HEIGHT, TEACHER_DRAW_HEIGHT, faceLeft, null);
+        return anim.renderOrFallback(gc, drawX, drawY, TEACHER_DRAW_HEIGHT, TEACHER_DRAW_HEIGHT, faceLeft, null);
     }
 
     public static EnemySpriteSet.EnemyKind resolveEnemyKind(Enemy enemy) {
         if (enemy instanceof AlgebraBoss) return EnemySpriteSet.EnemyKind.ALGEBRA_BOSS;
         if (enemy instanceof CalculusBoss) return EnemySpriteSet.EnemyKind.CALCULUS_BOSS;
         if (enemy instanceof DsaBoss) return EnemySpriteSet.EnemyKind.DSA_BOSS;
+        if (enemy instanceof PerfectionistBoss) return EnemySpriteSet.EnemyKind.PERFECTIONIST_BOSS;
         if (enemy instanceof ThesisBoss) return EnemySpriteSet.EnemyKind.THESIS_BOSS;
+        if (enemy.getClass() == MidtermSubBoss.class) return EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS;
         if (enemy instanceof FGradeEnemy) return EnemySpriteSet.EnemyKind.F_GRADE;
         if (enemy instanceof FailedCourseEnemy) return EnemySpriteSet.EnemyKind.FAILED_COURSE;
         if (enemy instanceof BugTargetEnemy) return EnemySpriteSet.EnemyKind.BUG_TARGET;
@@ -707,11 +800,14 @@ public class IntegratedSpriteRenderer {
         return enemy.isAttackAnimating() || (enemy instanceof PlatformEnemy pe && pe.isMeleeSmashing());
     }
 
-    private static double resolveEnemyDrawHeight(Enemy enemy, EnemySpriteSet.EnemyKind kind) {
+    public static double resolveEnemyDrawHeight(Enemy enemy, EnemySpriteSet.EnemyKind kind) {
         return switch (kind) {
-            case ALGEBRA_BOSS, CALCULUS_BOSS, DSA_BOSS, THESIS_BOSS -> Math.max(134.0, enemy.getHeight() * 1.24);
+            case ALGEBRA_BOSS, CALCULUS_BOSS, DSA_BOSS, PERFECTIONIST_BOSS, THESIS_BOSS -> Math.max(134.0, enemy.getHeight() * 1.24);
+            case MIDTERM_SUB_BOSS -> Math.max(110.0, enemy.getHeight() * 1.36);
             case F_GRADE -> Math.max(76.0, enemy.getHeight() * 1.55);
-            case FAILED_COURSE -> Math.max(88.0, enemy.getHeight() * 1.48);
+            case FAILED_COURSE -> (enemy instanceof MiniFailedCourseEnemy)
+                    ? Math.max(54.0, enemy.getHeight() * 1.48)
+                    : Math.max(88.0, enemy.getHeight() * 1.48);
             case BUG_TARGET -> Math.max(54.0, enemy.getHeight() * 1.45);
         };
     }

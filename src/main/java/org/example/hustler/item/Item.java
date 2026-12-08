@@ -1,8 +1,11 @@
 package org.example.hustler.item;
 
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
 import org.example.hustler.combat.Hitbox;
 import org.example.hustler.entity.Player;
+import org.example.hustler.graphics.AssetManager;
 
 /**
  * Lớp trừu tượng gốc đại diện cho mọi vật phẩm trong game.
@@ -69,6 +72,31 @@ public abstract class Item {
     public abstract void render(GraphicsContext gc);
 
     /**
+     * Vẽ icon pixel-art của vật phẩm từ {@link AssetManager} (nếu tồn tại).
+     * Khi rơi trên sàn tự thêm bóng sáng nhẹ & phóng thoáng +4px mỗi cạnh; khi ở trong HUD slot vẽ khít 32×32.
+     */
+    protected boolean renderSpriteIcon(GraphicsContext gc, String resourcePath) {
+        if (gc == null || resourcePath == null || resourcePath.isBlank()) {
+            return false;
+        }
+        Image icon = AssetManager.getInstance().loadImageOrNull(resourcePath);
+        if (icon == null) {
+            return false;
+        }
+        double currentY = y + (dropped ? floatOffset : 0.0);
+        double pad = dropped ? 4.0 : 0.0;
+        gc.save();
+        gc.setImageSmoothing(false);
+        if (dropped) {
+            gc.setFill(Color.rgb(250, 204, 21, 0.24));
+            gc.fillOval(x - 5.0, currentY + height - 3.0, width + 10.0, 9.0);
+        }
+        gc.drawImage(icon, x - pad, currentY - pad, width + pad * 2.0, height + pad * 2.0);
+        gc.restore();
+        return true;
+    }
+
+    /**
      * Lấy vùng va chạm của vật phẩm khi đang nằm trên sàn để Player nhặt.
      */
     public Hitbox getHitbox() {
@@ -119,6 +147,9 @@ public abstract class Item {
 
     public void setDropped(boolean dropped) {
         this.dropped = dropped;
+        if (!dropped) {
+            this.floatOffset = 0.0;
+        }
     }
 
     public double getFloatOffset() {

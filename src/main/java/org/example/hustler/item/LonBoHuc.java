@@ -30,6 +30,9 @@ public class LonBoHuc extends ConsumableItem {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSpriteIcon(gc, "items/item_lon_bo_huc.png")) {
+            return;
+        }
         double currentY = getY() + getFloatOffset();
         // Vẽ lon màu vàng kim đặc trưng
         gc.setFill(Color.web("#F5B041"));

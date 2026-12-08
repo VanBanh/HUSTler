@@ -10,6 +10,7 @@ import org.example.hustler.entity.enemy.AlgebraBoss;
 import org.example.hustler.entity.enemy.BugTargetEnemy;
 import org.example.hustler.entity.enemy.CalculusBoss;
 import org.example.hustler.entity.enemy.CourseBoss;
+import org.example.hustler.entity.enemy.DerivativeSubBoss;
 import org.example.hustler.entity.enemy.DoubtBoss;
 import org.example.hustler.entity.enemy.DsaBoss;
 import org.example.hustler.entity.enemy.Enemy;
@@ -20,6 +21,7 @@ import org.example.hustler.entity.enemy.MidtermSubBoss;
 import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PerfectionistBoss;
 import org.example.hustler.entity.enemy.PointerNodeEnemy;
+import org.example.hustler.entity.enemy.RecursiveSubBoss;
 import org.example.hustler.entity.enemy.ThesisBoss;
 import org.example.hustler.graphics.EnemySpriteSet;
 import org.example.hustler.graphics.IntegratedSpriteRenderer;
@@ -172,11 +174,25 @@ class IntegratedGameplayTest {
         assertTrue(spawnedBossTypes.contains(ThesisBoss.class), "Thiếu Trùm Cuối Đồ Án ThesisBoss (giang_duong_b1)");
         assertEquals("NĂM 5", state.getGameHud().getStudentYearLabel());
 
-        // Xác minh ánh xạ sprite chuẩn kích thước frame TV4 cho 4 Boss môn học
+        // Xác minh ánh xạ sprite chuẩn kích thước frame TV4 cho 5 Boss có bộ sprite riêng
         assertEquals(EnemySpriteSet.EnemyKind.ALGEBRA_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new AlgebraBoss(0, 0)));
         assertEquals(EnemySpriteSet.EnemyKind.CALCULUS_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new CalculusBoss(0, 0)));
         assertEquals(EnemySpriteSet.EnemyKind.DSA_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new DsaBoss(0, 0)));
+        assertEquals(EnemySpriteSet.EnemyKind.PERFECTIONIST_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new PerfectionistBoss(0, 0)));
         assertEquals(EnemySpriteSet.EnemyKind.THESIS_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new ThesisBoss(0, 0)));
+        assertEquals(EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS, IntegratedSpriteRenderer.resolveEnemyKind(new MidtermSubBoss(0, 0)));
+        assertNull(IntegratedSpriteRenderer.resolveEnemyKind(new DerivativeSubBoss(0, 0)),
+                "DerivativeSubBoss không được nhận nhầm sprite của MidtermSubBoss");
+        assertNull(IntegratedSpriteRenderer.resolveEnemyKind(new RecursiveSubBoss(0, 0)),
+                "RecursiveSubBoss không được nhận nhầm sprite của MidtermSubBoss");
+
+        // Xác minh MiniFailedCourseEnemy dùng sprite Môn Nợ bản thu nhỏ (~61% chiều cao bản gốc)
+        FailedCourseEnemy fullFailed = new FailedCourseEnemy(0, 0);
+        MiniFailedCourseEnemy miniFailed = new MiniFailedCourseEnemy(0, 0);
+        assertEquals(EnemySpriteSet.EnemyKind.FAILED_COURSE, IntegratedSpriteRenderer.resolveEnemyKind(miniFailed));
+        double fullH = IntegratedSpriteRenderer.resolveEnemyDrawHeight(fullFailed, EnemySpriteSet.EnemyKind.FAILED_COURSE);
+        double miniH = IntegratedSpriteRenderer.resolveEnemyDrawHeight(miniFailed, EnemySpriteSet.EnemyKind.FAILED_COURSE);
+        assertTrue(miniH < fullH * 0.70, "MiniFailedCourseEnemy phải được vẽ nhỏ hơn rõ rệt so với FailedCourseEnemy gốc");
     }
 
     @Test
@@ -578,5 +594,49 @@ class IntegratedGameplayTest {
                 "Không được phép mặc cộng dồn thêm 1 Thẻ Sinh Viên HUST thứ 2");
         assertFalse(card2.isEquipped());
         assertEquals(baseDef + card1.getBonusDef(), equipPlayer.getDef(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Khiên [S] trong màn chơi tích hợp đỡ được nhiều đòn liên tiếp, chặn choáng và tự hồi khi nhả [S]")
+    void testIntegratedShieldBlocksMultipleHitsStunAndRegenerates() {
+        GameStateManager gsm = new GameStateManager();
+        IntegratedPlayingState state = new IntegratedPlayingState(gsm);
+        state.loadRoom("cong_parabol");
+        state.skipPreBattleStory();
+
+        Player player = state.getPlayer();
+        player.setX(400.0);
+        player.setY(IntegratedPlayingState.GROUND_Y - player.getHeight());
+        player.setOnGround(true, IntegratedPlayingState.GROUND_Y);
+        double maxShield = player.getMaxShieldHp();
+        assertEquals(100.0, maxShield, 0.001);
+
+        // Giữ phím [S] bật khiên trên mặt đất
+        state.handleKeyPressed(keyPressed(KeyCode.S));
+        assertTrue(player.isBlocking());
+
+        // Đòn 1 (30 dmg + knockback dọc -170): vẫn giữ khiên liên tục sau các frame physics update!
+        assertEquals(0.0, player.takeDamage(30.0, -220.0, -170.0), 0.001);
+        for (int i = 0; i < 15; i++) {
+            state.update(0.02); // 0.30s trôi qua trong khi vẫn giữ [S]
+        }
+        assertTrue(player.isOnGround(), "Sau khi đỡ đòn nhân vật vẫn phải đứng chắc trên sàn");
+        assertTrue(player.isBlocking(), "Giữ [S] sau đòn 1 khiên phải vẫn đang bật (không được tự tắt sau 1 đòn!)");
+        assertEquals(70.0, player.getShieldHp(), 0.001);
+
+        // Đòn 2 (30 dmg) + đòn choáng trực tiếp: vẫn đỡ trọn vẹn & không bị choáng!
+        assertEquals(0.0, player.takeDamage(30.0, 220.0, -170.0), 0.001);
+        player.applyStun(1.0);
+        assertFalse(player.isStunned(), "Khiên còn độ bền phải chặn đứng hiệu ứng choáng");
+        assertTrue(player.isBlocking());
+        assertEquals(30.0, player.getShieldHp(), 0.001);
+
+        // Nhả [S] -> không có delay/cooldown, tự hồi ngay lập tức!
+        state.handleKeyReleased(keyReleased(KeyCode.S));
+        assertFalse(player.isBlocking());
+        for (int i = 0; i < 50; i++) {
+            state.update(0.02); // 1.0s
+        }
+        assertTrue(player.getShieldHp() >= 60.0, "Sau khi nhả [S], độ bền khiên phải tự hồi ngay không cần chờ delay");
     }
 }

@@ -185,8 +185,8 @@ public final class PlayerFallbackRenderer {
             }
 
             gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
-            gc.setFill(Color.web("#F1C40F"));
-            gc.fillText("[ĐỠ ĐÒN]", x - 2, y - 26);
+            gc.setFill(player.getShieldRatio() <= 0.35 ? Color.web("#F97316") : Color.web("#38BDF8"));
+            gc.fillText(String.format("[KHIÊN %.0f/%.0f]", player.getShieldHp(), player.getMaxShieldHp()), x - 16, y - 26);
         }
 
         // Hiển thị trạng thái khống chế (Stun / Slow)

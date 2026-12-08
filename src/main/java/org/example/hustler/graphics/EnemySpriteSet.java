@@ -34,6 +34,18 @@ public final class EnemySpriteSet {
                 "enemies/boss_thesis_attack.png", 192, 160, 4, 10.0,
                 false
         ),
+        PERFECTIONIST_BOSS(
+                "Kẻ Cầu Toàn (The Perfectionist)",
+                "enemies/boss_perfectionist_walk.png", 160, 160, 4, 7.0,
+                "enemies/boss_perfectionist_attack.png", 192, 160, 4, 10.0,
+                false
+        ),
+        MIDTERM_SUB_BOSS(
+                "Quái Giữa Kỳ (Sub-Boss)",
+                "enemies/subboss_midterm_walk.png", 128, 128, 4, 8.0,
+                "enemies/subboss_midterm_attack.png", 160, 128, 4, 12.0,
+                false
+        ),
         F_GRADE(
                 "Điểm F (Bay)",
                 "enemies/enemy_f_grade_fly.png", 128, 128, 4, 9.0,

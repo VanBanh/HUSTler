@@ -381,12 +381,18 @@ public class Room implements Updatable, Renderable {
 
             if (p.isFromEnemy()) {
                 if (player != null && !player.isDead() && p.intersects(player)) {
-                    player.takeDamage(p.getDamage());
-                    if (p.getStunDuration() > 0) {
-                        player.applyStun(p.getStunDuration());
-                    }
-                    if (p.getSlowDuration() > 0) {
-                        player.applySlow(p.getSlowDuration(), p.getSlowFactor());
+                    boolean wasBlocking = player.isBlocking();
+                    double shieldBefore = player.getShieldHp();
+                    double taken = player.takeDamage(p.getDamage());
+                    boolean absorbedCleanly = wasBlocking && player.isBlocking() && (shieldBefore - player.getShieldHp() > 0.0);
+                    boolean hitBrokeShield = wasBlocking && player.isShieldJustBroke();
+                    if (!absorbedCleanly && (taken > 0.0 || hitBrokeShield)) {
+                        if (p.getStunDuration() > 0) {
+                            player.applyStun(p.getStunDuration());
+                        }
+                        if (p.getSlowDuration() > 0) {
+                            player.applySlow(p.getSlowDuration(), p.getSlowFactor());
+                        }
                     }
                     p.setActive(false);
                     projIterator.remove();

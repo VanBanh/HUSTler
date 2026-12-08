@@ -111,9 +111,25 @@ public class Player extends Entity implements Combatable {
     // Mục tiêu tự động ngắm (Auto-Aim Target) cho đòn ném xa phím K
     private Combatable nearestTarget = null;
 
-    // --- Cơ chế Đỡ đòn (Guard / Block bằng phím S) ---
+    // --- Cơ chế Đỡ đòn (Guard / Block bằng phím S — Lớp Khiên có Độ Bền cao, không cooldown) ---
+    public static final double SHIELD_MAX_HP_RATIO = 1.00;         // Khiên chịu tối đa 100% Max HP (~4-5 đòn Boss / 6-8 đòn quái thường)
+    public static final double SHIELD_REGEN_DELAY = 0.0;           // Không độ trễ hồi phục khiên sau khi hạ khiên
+    public static final double SHIELD_REGEN_RATE_RATIO = 0.35;     // Hồi nhanh 35% MaxShield/s khi không bật khiên (~2.85s hồi đầy từ 0)
+    public static final double SHIELD_BREAK_COOLDOWN = 0.0;        // Bỏ hoàn toàn cooldown khóa phím [S] khi vỡ khiên
+    public static final double SHIELD_BREAK_STUN_DURATION = 0.50;  // Khựng ngắn 0.5s khi vỡ khiên (Guard Break)
+    public static final double SHIELD_STUN_BLOCK_COST = 10.0;      // Chặn hiệu ứng choáng thuần (VD: vòng while(true)) tốn 10 độ bền khiên
+    public static final double BLOCK_INVINCIBILITY_DURATION = 0.22;// i-frame ngắn giữa các hit liên tiếp khi giữ khiên
+
     private boolean blocking;
     private double blockSparkTimer;
+    private double maxShieldHp;
+    private double shieldHp;
+    private double shieldRegenDelayTimer;
+    private double shieldBreakTimer;
+    private boolean shieldBroken;
+    private double lastShieldAbsorbed;
+    private boolean shieldJustBroke;
+    private boolean stunJustBlocked;
 
     // --- Hiệu ứng khống chế (Crowd Control: Làm chậm / Choáng / Khóa chân / Đẩy lùi từ Boss & Hazard) ---
     private double slowTimer = 0.0;
@@ -169,6 +185,14 @@ public class Player extends Entity implements Combatable {
         this.currentAttack = null;
         this.lastExecutedSkill = "";
         this.skillBannerTimer = 0.0;
+        this.maxShieldHp = computeMaxShieldHp(this.maxHp);
+        this.shieldHp = this.maxShieldHp;
+        this.shieldRegenDelayTimer = 0.0;
+        this.shieldBreakTimer = 0.0;
+        this.shieldBroken = false;
+        this.lastShieldAbsorbed = 0.0;
+        this.shieldJustBroke = false;
+        this.stunJustBlocked = false;
         this.inventory = new Inventory();
     }
 
@@ -187,6 +211,7 @@ public class Player extends Entity implements Combatable {
         if (skillBannerTimer > 0) skillBannerTimer -= deltaTime;
         if (dashBurstTimer > 0) dashBurstTimer -= deltaTime;
         if (blockSparkTimer > 0) blockSparkTimer -= deltaTime;
+        updateShieldTimers(deltaTime);
         if (slowTimer > 0) {
             slowTimer = Math.max(0.0, slowTimer - deltaTime);
             if (slowTimer <= 0.0) {
@@ -567,30 +592,62 @@ public class Player extends Entity implements Combatable {
 
     @Override
     public double takeDamage(double incomingDamage, double knockbackX, double knockbackY) {
-        if (!isAlive() || isInvincible()) {
+        if (!isAlive() || isInvincible() || incomingDamage <= 0.0) {
             return 0.0;
         }
 
-        // ĐỠ ĐÒN [S]: Giảm mạnh 75% sát thương gốc và 80% knockback
-        if (isBlocking()) {
-            double blockedIncoming = incomingDamage * 0.25; // Chỉ nhận 25% sát thương gốc
-            double effectiveDef = def * 1.5;                 // Tăng cường 50% phòng thủ khi thủ thế
-            double damageTaken = Math.max(1.0, blockedIncoming - effectiveDef);
-            setHp(hp - damageTaken);
+        // ĐỠ ĐÒN [S]: Lớp Khiên năng lượng hấp thụ sát thương theo độ bền (Shield HP) cho đến khi vỡ khiên
+        if (isBlocking() && !shieldBroken && shieldHp > 0.0) {
+            this.shieldRegenDelayTimer = SHIELD_REGEN_DELAY;
+            this.blockSparkTimer = 0.25;
 
-            this.invincibilityTimer = 0.15;
-            this.vx = knockbackX * 0.20; // Giảm 80% lực đẩy lùi
-            this.vy = knockbackY * 0.20;
-            this.onGround = false;
-            this.coyoteTimer = 0.0;
-            this.blockSparkTimer = 0.25; // Kích hoạt hiệu ứng tia lửa phòng thủ
+            if (incomingDamage < shieldHp) {
+                // Khiên hấp thụ trọn vẹn sát thương: KHÔNG mất HP, KHÔNG rời mặt đất, giữ nguyên trạng thái đỡ đòn!
+                this.shieldHp -= incomingDamage;
+                this.lastShieldAbsorbed = incomingDamage;
+                this.invincibilityTimer = BLOCK_INVINCIBILITY_DURATION;
 
-            // Thưởng lớn năng lượng phản đòn khi đỡ đòn thành công
-            addEnergy(damageTaken * 1.5 + 8.0);
-            return damageTaken;
+                // Giảm 80% lực đẩy ngang nhưng giữ chắc chân trên sàn (tuyệt đối không gán onGround = false)
+                if (Math.abs(knockbackX) > 1e-3) {
+                    this.vx = knockbackX * 0.20;
+                    this.knockbackVx = knockbackX * 0.20;
+                    this.knockbackTimer = Math.max(this.knockbackTimer, 0.12);
+                }
+
+                // Thưởng năng lượng phản đòn khi đỡ đòn thành công
+                addEnergy(Math.min(18.0, incomingDamage * 0.45 + 6.0));
+                return 0.0;
+            } else {
+                // VỠ KHIÊN (Guard Break): sát thương vượt quá độ bền khiên còn lại!
+                double absorbed = this.shieldHp;
+                double overflow = Math.max(0.0, incomingDamage - absorbed);
+                this.lastShieldAbsorbed = absorbed;
+                triggerShieldBreak();
+
+                // Phần sát thương tràn (nếu dư): giảm 50% và qua 50% giáp (tối thiểu 35% phần giảm)
+                double hpDamageTaken = 0.0;
+                if (overflow > 0.0) {
+                    double reducedOverflow = overflow * 0.50;
+                    double minOverflow = Math.max(1.0, reducedOverflow * 0.35);
+                    hpDamageTaken = Math.max(minOverflow, reducedOverflow - def * 0.5);
+                    setHp(hp - hpDamageTaken);
+                }
+
+                this.invincibilityTimer = INVINCIBILITY_DURATION;
+                this.vx = knockbackX * 0.55;
+                this.vy = knockbackY * 0.45;
+                if (knockbackY < -1.0) {
+                    this.onGround = false;
+                    this.coyoteTimer = 0.0;
+                }
+
+                addEnergy(absorbed * 0.25 + hpDamageTaken * 0.5 + 5.0);
+                return hpDamageTaken;
+            }
         }
 
         // Không bật khiên: trừ giáp nhưng giữ sàn tối thiểu 35% sát thương gốc (giáp giảm tối đa 65%, không bị ép về -1 ở cuối game)
+        this.lastShieldAbsorbed = 0.0;
         double minUnblockedDamage = Math.max(1.0, incomingDamage * 0.35);
         double damageTaken = Math.max(minUnblockedDamage, incomingDamage - def);
         setHp(hp - damageTaken);
@@ -598,8 +655,10 @@ public class Player extends Entity implements Combatable {
         this.invincibilityTimer = INVINCIBILITY_DURATION;
         this.vx = knockbackX;
         this.vy = knockbackY;
-        this.onGround = false;
-        this.coyoteTimer = 0.0;
+        if (knockbackY < -1.0) {
+            this.onGround = false;
+            this.coyoteTimer = 0.0;
+        }
 
         addEnergy(damageTaken * 0.5 + 5.0);
         return damageTaken;
@@ -662,8 +721,68 @@ public class Player extends Entity implements Combatable {
         this.def += 1.5;
         this.spd += 10.0;
         this.hp = this.maxHp;
+        this.maxShieldHp = computeMaxShieldHp(this.maxHp);
+        this.shieldHp = this.maxShieldHp;
+        this.shieldBroken = false;
+        this.shieldBreakTimer = 0.0;
         this.lastExecutedSkill = "LEVEL UP! CẤP " + this.lvl;
         this.skillBannerTimer = 1.2;
+    }
+
+    private static double computeMaxShieldHp(double maxHpValue) {
+        return Math.max(20.0, Math.round(maxHpValue * SHIELD_MAX_HP_RATIO));
+    }
+
+    private void syncMaxShieldHp(boolean refillBonus) {
+        double newMax = computeMaxShieldHp(this.maxHp);
+        double delta = newMax - this.maxShieldHp;
+        this.maxShieldHp = newMax;
+        if (refillBonus && delta > 0 && !shieldBroken) {
+            this.shieldHp = Math.min(this.maxShieldHp, this.shieldHp + delta);
+        } else {
+            this.shieldHp = Math.min(this.shieldHp, this.maxShieldHp);
+        }
+    }
+
+    private void updateShieldTimers(double deltaTime) {
+        if (deltaTime <= 0.0) {
+            return;
+        }
+        if (shieldBroken) {
+            this.blocking = false;
+            this.shieldBreakTimer = Math.max(0.0, this.shieldBreakTimer - deltaTime);
+            if (this.shieldBreakTimer <= 0.0) {
+                this.shieldBroken = false;
+                this.shieldHp = Math.max(1.0, Math.round(this.maxShieldHp * 0.50));
+                this.shieldRegenDelayTimer = 0.0;
+            }
+            return;
+        }
+        if (blocking) {
+            this.shieldRegenDelayTimer = SHIELD_REGEN_DELAY;
+            if (this.shieldHp <= 0.0) {
+                triggerShieldBreak();
+            }
+            return;
+        }
+        if (shieldRegenDelayTimer > 0.0) {
+            this.shieldRegenDelayTimer = Math.max(0.0, this.shieldRegenDelayTimer - deltaTime);
+        } else if (shieldHp < maxShieldHp) {
+            this.shieldHp = Math.min(this.maxShieldHp, this.shieldHp + this.maxShieldHp * SHIELD_REGEN_RATE_RATIO * deltaTime);
+        }
+    }
+
+    private void triggerShieldBreak() {
+        this.shieldHp = 0.0;
+        this.shieldBroken = SHIELD_BREAK_COOLDOWN > 0.0;
+        this.shieldBreakTimer = SHIELD_BREAK_COOLDOWN;
+        this.shieldRegenDelayTimer = 0.0;
+        this.blocking = false;
+        this.shieldJustBroke = true;
+        this.stunTimer = Math.max(this.stunTimer, SHIELD_BREAK_STUN_DURATION);
+        this.vx = 0.0;
+        this.lastExecutedSkill = "💥 VỠ KHIÊN!";
+        this.skillBannerTimer = 1.0;
     }
 
     // --- Hiển thị đồ họa (ủy quyền cho tầng graphics/ theo SRP) ---
@@ -673,17 +792,30 @@ public class Player extends Entity implements Combatable {
         PlayerFallbackRenderer.render(gc, this);
     }
 
-    public boolean isBlocking() { return blocking; }
+    public boolean isBlocking() { return blocking && !shieldBroken && shieldHp > 0.0; }
     public void setBlocking(boolean blocking) {
-        if (blocking && (!isAlive() || dashTimer > 0 || !onGround || isStunned() || isActionLocked())) {
-            return; // Tuyệt đối không thể thủ S khi ở trên không, bị choáng hoặc đang tung chiêu U, I, đánh thường!
+        if (blocking) {
+            if (!isAlive() || dashTimer > 0 || !onGround || isStunned() || isActionLocked()
+                    || shieldBroken || shieldHp <= 0.0) {
+                return; // Không thể bật khiên khi ở trên không, bị choáng, đang tung chiêu hoặc khiên đang vỡ!
+            }
+            this.blocking = true;
+            this.shieldRegenDelayTimer = SHIELD_REGEN_DELAY;
+        } else {
+            if (this.blocking) {
+                this.shieldRegenDelayTimer = Math.max(this.shieldRegenDelayTimer, SHIELD_REGEN_DELAY);
+            }
+            this.blocking = false;
         }
-        this.blocking = blocking;
     }
 
     @Override
     public void applySlow(double duration, double slowFactor) {
         if (!isAlive() || duration <= 0) {
+            return;
+        }
+        // Khi đang bật khiên (khiên chưa vỡ): miễn nhiễm làm chậm!
+        if (isBlocking()) {
             return;
         }
         double clampedFactor = Math.max(0.1, Math.min(1.0, slowFactor));
@@ -697,9 +829,55 @@ public class Player extends Entity implements Combatable {
         if (!isAlive() || duration <= 0) {
             return;
         }
+        // Khi đang bật khiên (khiên chưa vỡ): ĐỠ ĐƯỢC CHOÁNG! Tiêu hao một phần độ bền khiên.
+        if (isBlocking()) {
+            this.shieldRegenDelayTimer = SHIELD_REGEN_DELAY;
+            this.blockSparkTimer = 0.25;
+            if (this.shieldHp > SHIELD_STUN_BLOCK_COST) {
+                this.shieldHp -= SHIELD_STUN_BLOCK_COST;
+                this.stunJustBlocked = true;
+                return;
+            } else {
+                // Không đủ độ bền chịu xung lực choáng -> Vỡ khiên & bị choáng!
+                triggerShieldBreak();
+                this.stunTimer = Math.max(this.stunTimer, duration);
+                return;
+            }
+        }
         this.stunTimer = Math.max(this.stunTimer, duration);
         this.blocking = false;
         this.vx = 0.0;
+    }
+
+    public double getShieldHp() { return shieldHp; }
+    public double getMaxShieldHp() { return maxShieldHp; }
+    public double getShieldRatio() { return maxShieldHp > 0.0 ? Math.max(0.0, Math.min(1.0, shieldHp / maxShieldHp)) : 0.0; }
+    public boolean isShieldBroken() { return shieldBroken; }
+    public boolean isShieldJustBroke() { return shieldJustBroke; }
+    public double getShieldBreakTimer() { return shieldBreakTimer; }
+    public double getLastShieldAbsorbed() { return lastShieldAbsorbed; }
+
+    public boolean consumeShieldJustBroke() {
+        boolean broke = this.shieldJustBroke;
+        this.shieldJustBroke = false;
+        return broke;
+    }
+
+    public boolean consumeStunJustBlocked() {
+        boolean blocked = this.stunJustBlocked;
+        this.stunJustBlocked = false;
+        return blocked;
+    }
+
+    public void resetShieldFull() {
+        this.maxShieldHp = computeMaxShieldHp(this.maxHp);
+        this.shieldHp = this.maxShieldHp;
+        this.shieldBroken = false;
+        this.shieldBreakTimer = 0.0;
+        this.shieldRegenDelayTimer = 0.0;
+        this.shieldJustBroke = false;
+        this.stunJustBlocked = false;
+        this.lastShieldAbsorbed = 0.0;
     }
 
     @Override
@@ -749,6 +927,7 @@ public class Player extends Entity implements Combatable {
         if (maxHp <= 0) throw new IllegalArgumentException("Max HP phải lớn hơn 0");
         this.maxHp = maxHp;
         if (this.hp > this.maxHp) this.hp = this.maxHp;
+        syncMaxShieldHp(false);
     }
 
     public double getEnergy() { return energy; }
@@ -804,6 +983,8 @@ public class Player extends Entity implements Combatable {
         if (invincibilityTimer > 0) invincibilityTimer = Math.max(0.0, invincibilityTimer - deltaTime);
         if (attackAnimTimer > 0) attackAnimTimer = Math.max(0.0, attackAnimTimer - deltaTime);
         if (platformDropTimer > 0) platformDropTimer = Math.max(0.0, platformDropTimer - deltaTime);
+        if (blockSparkTimer > 0) blockSparkTimer = Math.max(0.0, blockSparkTimer - deltaTime);
+        updateShieldTimers(deltaTime);
         if (stunTimer > 0) {
             stunTimer = Math.max(0.0, stunTimer - deltaTime);
             blocking = false;
@@ -893,6 +1074,12 @@ public class Player extends Entity implements Combatable {
         if (isDead() || durationSeconds <= 0) {
             return;
         }
+        // Khi đang bật khiên: giữ trụ trên mặt đất, giảm 75% đẩy ngang & không bị hất tung khỏi sàn!
+        if (isBlocking()) {
+            this.knockbackVx = impulseVx * 0.25;
+            this.knockbackTimer = Math.max(this.knockbackTimer, durationSeconds * 0.45);
+            return;
+        }
         this.knockbackVx = impulseVx;
         this.knockbackTimer = Math.max(this.knockbackTimer, durationSeconds);
         if (impulseVy < 0 && gravityEnabled) {
@@ -910,7 +1097,7 @@ public class Player extends Entity implements Combatable {
     }
 
     public void applyRoot(double durationSeconds) {
-        if (durationSeconds > 0 && !isDead()) {
+        if (durationSeconds > 0 && !isDead() && !isBlocking()) {
             this.rootTimer = Math.max(this.rootTimer, durationSeconds);
         }
     }
@@ -947,6 +1134,7 @@ public class Player extends Entity implements Combatable {
         this.knockbackVx = 0.0;
         this.knockbackTimer = 0.0;
         this.invincibilityTimer = 0.0;
+        resetShieldFull();
     }
 
     public double getHealth() { return hp; }
@@ -967,6 +1155,7 @@ public class Player extends Entity implements Combatable {
             this.creditsEarned += credits;
             this.maxHp += credits * 8.0;
             this.hp = Math.min(this.maxHp, this.hp + credits * 20.0);
+            syncMaxShieldHp(true);
         }
     }
 }

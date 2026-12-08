@@ -538,6 +538,10 @@ public class IntegratedPlayingState implements GameState {
 
         // Nhấn [S] trên mặt đất: Bật Khiên năng lượng 360° (chỉ bật ở lần nhấn mới — bỏ qua key-repeat của OS để không vừa giữ S vừa ném K)
         if (code == KeyCode.S && newlyPressed) {
+            if (player.isShieldBroken()) {
+                showNotification(String.format("💥 Khiên đang vỡ! Chờ %.1fs để hồi phục...", player.getShieldBreakTimer()), 1.1);
+                return;
+            }
             if (player.isOnGround() && !player.isDashing() && !player.isStunned() && !player.isActionLocked()) {
                 player.setBlocking(true);
                 if (player.isBlocking() && !shieldSfxPlaying) {
@@ -960,10 +964,10 @@ public class IntegratedPlayingState implements GameState {
         if (pressedKeys.contains(KeyCode.A) || pressedKeys.contains(KeyCode.LEFT)) moveDir -= 1.0;
         if (pressedKeys.contains(KeyCode.D) || pressedKeys.contains(KeyCode.RIGHT)) moveDir += 1.0;
 
-        // Tự động tắt Khiên 360° nếu đã nhả [S], rời mặt đất, hoặc đang Dash/Choáng/Khóa hành động.
+        // Tự động tắt Khiên 360° nếu đã nhả [S], rời mặt đất, khiên bị vỡ, hoặc đang Dash/Choáng/Khóa hành động.
         // Không tự bật lại khiên theo trạng thái giữ [S] (chuẩn TV2: sau khi bấm K/J/U/I/L/W hủy khiên phải nhả và nhấn lại [S]).
         if (!pressedKeys.contains(KeyCode.S) || !player.isOnGround()
-                || player.isDashing() || player.isStunned() || player.isActionLocked()) {
+                || player.isDashing() || player.isStunned() || player.isActionLocked() || player.isShieldBroken()) {
             if (player.isBlocking()) {
                 player.setBlocking(false);
             }
@@ -1044,6 +1048,50 @@ public class IntegratedPlayingState implements GameState {
         }
     }
 
+    private void handlePlayerDamageFeedback(double hpBefore, double shieldBefore, String stunBlockedLabel) {
+        double hpLost = Math.max(0.0, hpBefore - player.getHp());
+        double shieldLost = Math.max(0.0, shieldBefore - player.getShieldHp());
+        boolean broke = player.consumeShieldJustBroke();
+        boolean stunBlocked = player.consumeStunJustBlocked();
+
+        if (broke) {
+            stopShieldSfx();
+            SoundManager.getInstance().playSfx("sfx_shieldbreak");
+            spriteRenderer.spawnBurst(VfxSpriteSet.Effect.SHOCKWAVE,
+                    player.getCenterX(), player.getCenterY(), 170.0, 170.0, false);
+            damagePopups.add(new DamagePopup(
+                    player.getCenterX() - 36, player.getY() - 26, "💥 VỠ KHIÊN!", Color.web("#F97316")));
+            if (hpLost >= 0.9) {
+                damagePopups.add(new DamagePopup(
+                        player.getCenterX() - 14, player.getY() - 6, "-" + Math.round(hpLost), Color.web("#EF4444")));
+            }
+            return;
+        }
+
+        if (stunBlocked) {
+            SoundManager.getInstance().playSfx("sfx_energy_shield");
+            damagePopups.add(new DamagePopup(
+                    player.getCenterX() - 40, player.getY() - 16,
+                    stunBlockedLabel != null ? stunBlockedLabel : "🛡 CHẶN CHOÁNG!",
+                    Color.web("#38BDF8")));
+            return;
+        }
+
+        if (shieldLost >= 0.9) {
+            SoundManager.getInstance().playSfx("sfx_energy_shield");
+            String text = (stunBlockedLabel != null)
+                    ? stunBlockedLabel
+                    : ("🛡 -" + Math.round(shieldLost));
+            damagePopups.add(new DamagePopup(
+                    player.getCenterX() - 28, player.getY() - 14, text, Color.web("#38BDF8")));
+        }
+
+        if (hpLost >= 0.9) {
+            damagePopups.add(new DamagePopup(
+                    player.getCenterX() - 14, player.getY() - 10, "-" + Math.round(hpLost), Color.web("#EF4444")));
+        }
+    }
+
     private void updateEnemiesAndHazards(double deltaTime) {
         // 1. Cập nhật vùng làm chậm / tua ngược
         Iterator<InfiniteLoopZone> zoneIter = loopZones.iterator();
@@ -1054,7 +1102,10 @@ public class IntegratedPlayingState implements GameState {
                 zoneIter.remove();
                 continue;
             }
+            double hpBefore = player.getHp();
+            double shieldBefore = player.getShieldHp();
             zone.applyEffectIfInside(player, deltaTime);
+            handlePlayerDamageFeedback(hpBefore, shieldBefore, "🛡 CHẶN CHOÁNG!");
         }
 
         // 2. Cập nhật các Hazard Boss (LaserSweep, IntegralRain, Shockwave, AsymptoteZone)
@@ -1062,12 +1113,9 @@ public class IntegratedPlayingState implements GameState {
         while (hazardIter.hasNext()) {
             CombatHazard hazard = hazardIter.next();
             double hpBefore = player.getHp();
+            double shieldBefore = player.getShieldHp();
             hazard.update(deltaTime, elevatedPlatforms, GROUND_Y, ROOM_WIDTH, player);
-            double hpLost = hpBefore - player.getHp();
-            if (hpLost >= 0.9) {
-                damagePopups.add(new DamagePopup(
-                        player.getCenterX() - 14, player.getY() - 10, "-" + Math.round(hpLost), Color.web("#EF4444")));
-            }
+            handlePlayerDamageFeedback(hpBefore, shieldBefore, null);
             if (!hazard.isActive()) {
                 hazardIter.remove();
             }
@@ -1087,7 +1135,11 @@ public class IntegratedPlayingState implements GameState {
                 continue;
             }
 
+            double hpBeforeAi = player.getHp();
+            double shieldBeforeAi = player.getShieldHp();
             enemy.update(deltaTime, player);
+            handlePlayerDamageFeedback(hpBeforeAi, shieldBeforeAi, null);
+
             if (enemy instanceof PlatformEnemy pe) {
                 pe.updateVerticalPhysics(deltaTime, elevatedPlatforms, GROUND_Y);
             } else if (!(enemy instanceof FGradeEnemy) && !(enemy instanceof BugTargetEnemy)
@@ -1106,20 +1158,11 @@ public class IntegratedPlayingState implements GameState {
 
             // Va chạm cận chiến giữa Quái/Boss đang sống với Player
             if (enemy.getDamage() > 0.0 && enemy.intersects(player) && !player.isInvincible()) {
+                double hpBefore = player.getHp();
+                double shieldBefore = player.getShieldHp();
                 double kbX = player.getCenterX() < enemy.getCenterX() ? -220.0 : 220.0;
-                double taken = player.takeDamage(enemy.getDamage(), kbX, -170.0);
-                if (taken > 0.0) {
-                    boolean blocked = player.isBlocking();
-                    damagePopups.add(new DamagePopup(
-                            player.getCenterX() - 18,
-                            player.getY() - 12,
-                            (blocked ? "ĐỠ -" : "-") + Math.round(taken),
-                            blocked ? Color.web("#38BDF8") : Color.web("#EF4444")
-                    ));
-                    if (blocked) {
-                        SoundManager.getInstance().playSfx("sfx_energy_shield");
-                    }
-                }
+                player.takeDamage(enemy.getDamage(), kbX, -170.0);
+                handlePlayerDamageFeedback(hpBefore, shieldBefore, null);
             }
         }
 
@@ -1150,25 +1193,27 @@ public class IntegratedPlayingState implements GameState {
                 continue;
             }
             if (p.isFromEnemy() && p.intersects(player)) {
+                boolean wasBlocking = player.isBlocking();
+                double hpBefore = player.getHp();
+                double shieldBefore = player.getShieldHp();
                 double kbX = p.getVx() >= 0 ? 150.0 : -150.0;
                 double taken = player.takeDamage(p.getDamage(), kbX, -90.0);
-                if (taken > 0.0) {
-                    boolean blocked = player.isBlocking();
-                    damagePopups.add(new DamagePopup(
-                            player.getCenterX() - 16,
-                            player.getY() - 10,
-                            (blocked ? "ĐỠ -" : "-") + Math.round(taken),
-                            blocked ? Color.web("#38BDF8") : Color.web("#F87171")
-                    ));
-                    if (!blocked) {
-                        if (p.getStunDuration() > 0) {
-                            player.applyStun(p.getStunDuration());
-                        }
-                        if (p.getSlowDuration() > 0) {
-                            player.applySlow(p.getSlowDuration(), p.getSlowFactor());
-                        }
+                boolean absorbedCleanlyByShield = wasBlocking && player.isBlocking() && (shieldBefore - player.getShieldHp() > 0.0);
+                boolean hitBrokeShield = wasBlocking && player.isShieldJustBroke();
+
+                // Chỉ áp dụng Choáng / Làm chậm nếu KHÔNG được khiên hấp thụ trọn vẹn (đánh không khiên hoặc đòn vừa làm vỡ khiên!)
+                if (!absorbedCleanlyByShield && (taken > 0.0 || hitBrokeShield)) {
+                    if (p.getStunDuration() > 0) {
+                        player.applyStun(p.getStunDuration());
+                    }
+                    if (p.getSlowDuration() > 0) {
+                        player.applySlow(p.getSlowDuration(), p.getSlowFactor());
                     }
                 }
+                String blockLabel = (absorbedCleanlyByShield && p.getStunDuration() > 0)
+                        ? "🛡 CHẶN CHOÁNG (-" + Math.round(shieldBefore - player.getShieldHp()) + ")"
+                        : null;
+                handlePlayerDamageFeedback(hpBefore, shieldBefore, blockLabel);
                 p.setActive(false);
                 projIter.remove();
             }

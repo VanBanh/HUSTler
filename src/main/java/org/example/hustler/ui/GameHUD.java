@@ -88,14 +88,14 @@ public class GameHUD {
         double panelX = 18.0;
         double panelY = 14.0;
         double panelW = 372.0;
-        double panelH = 144.0;
+        double panelH = 164.0;
 
         gc.save();
         try {
             gc.setTextAlign(TextAlignment.LEFT);
             gc.setFill(Color.color(0.06, 0.08, 0.14, 0.88));
             gc.fillRoundRect(panelX, panelY, panelW, panelH, 10, 10);
-            gc.setStroke(Color.web("#4E95FF"));
+            gc.setStroke(player.isShieldBroken() ? Color.web("#F97316") : Color.web("#4E95FF"));
             gc.setLineWidth(1.5);
             gc.strokeRoundRect(panelX, panelY, panelW, panelH, 10, 10);
 
@@ -108,43 +108,63 @@ public class GameHUD {
             // 1. THANH MÁU (HP)
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.5));
             gc.setFill(Color.web("#E0E0EC"));
-            gc.fillText(String.format("HP: %.0f / %.0f", player.getHp(), player.getMaxHp()), panelX + 14, panelY + 46);
+            gc.fillText(String.format("HP: %.0f / %.0f", player.getHp(), player.getMaxHp()), panelX + 14, panelY + 44);
 
             double barX = panelX + 114;
             double barW = panelW - 128;
             gc.setFill(Color.web("#2C2C3E"));
-            gc.fillRoundRect(barX, panelY + 35, barW, 13, 6, 6);
+            gc.fillRoundRect(barX, panelY + 34, barW, 12, 6, 6);
             double hpRatio = player.getMaxHp() > 0 ? Math.max(0.0, Math.min(1.0, player.getHp() / player.getMaxHp())) : 0.0;
             gc.setFill(Color.web("#E74C3C"));
-            gc.fillRoundRect(barX, panelY + 35, barW * hpRatio, 13, 6, 6);
+            gc.fillRoundRect(barX, panelY + 34, barW * hpRatio, 12, 6, 6);
 
             // 2. THANH NĂNG LƯỢNG (Dành cho Siêu Chiêu Cuối [I])
             gc.setFill(Color.web("#38BDF8"));
-            gc.fillText(String.format("MP: %.0f%%", player.getEnergy()), panelX + 14, panelY + 69);
+            gc.fillText(String.format("MP: %.0f%%", player.getEnergy()), panelX + 14, panelY + 64);
 
             gc.setFill(Color.web("#2C2C3E"));
-            gc.fillRoundRect(barX, panelY + 58, barW, 13, 6, 6);
+            gc.fillRoundRect(barX, panelY + 54, barW, 12, 6, 6);
             double energyRatio = player.getMaxEnergy() > 0
                     ? Math.max(0.0, Math.min(1.0, player.getEnergy() / player.getMaxEnergy())) : 0.0;
             gc.setFill(player.getEnergy() >= 100.0 ? Color.web("#FACC15") : Color.web("#00D2D3"));
-            gc.fillRoundRect(barX, panelY + 58, barW * energyRatio, 13, 6, 6);
+            gc.fillRoundRect(barX, panelY + 54, barW * energyRatio, 12, 6, 6);
 
-            // 3. CHỈ SỐ CƠ BẢN
+            // 3. THANH ĐỘ BỀN KHIÊN [S] (Hấp thụ sát thương & chống choáng cho đến khi vỡ)
+            gc.setFill(Color.web("#2C2C3E"));
+            gc.fillRoundRect(barX, panelY + 74, barW, 12, 6, 6);
+            if (player.isShieldBroken() && Player.SHIELD_BREAK_COOLDOWN > 0.0) {
+                gc.setFill(Color.web("#F97316"));
+                gc.fillText(String.format("VỠ: %.1fs", player.getShieldBreakTimer()), panelX + 14, panelY + 84);
+                double recoverRatio = Math.max(0.0, Math.min(1.0,
+                        1.0 - (player.getShieldBreakTimer() / Player.SHIELD_BREAK_COOLDOWN)));
+                gc.setFill(Color.web("#EF4444"));
+                gc.fillRoundRect(barX, panelY + 74, barW * recoverRatio, 12, 6, 6);
+            } else {
+                double shieldRatio = player.getShieldRatio();
+                Color shieldColor = shieldRatio <= 0.35 ? Color.web("#F59E0B") : Color.web("#38BDF8");
+                gc.setFill(shieldColor);
+                gc.fillText(String.format("KHIÊN: %.0f/%.0f", player.getShieldHp(), player.getMaxShieldHp()), panelX + 14, panelY + 84);
+                gc.fillRoundRect(barX, panelY + 74, barW * shieldRatio, 12, 6, 6);
+            }
+
+            // 4. CHỈ SỐ CƠ BẢN
             gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 11.5));
             gc.setFill(Color.web("#CBD5E1"));
             gc.fillText(String.format("ATK: %.0f  |  DEF: %.0f  |  SPD: %.0f px/s",
-                    player.getAtk(), player.getDef(), player.getSpd()), panelX + 14, panelY + 92, panelW - 28);
+                    player.getAtk(), player.getDef(), player.getSpd()), panelX + 14, panelY + 108, panelW - 28);
 
-            // 4. TRẠNG THÁI KỸ NĂNG & ĐỠ ĐÒN
+            // 5. TRẠNG THÁI KỸ NĂNG & ĐỠ ĐÒN
             String dashStatus = player.getDashCooldownTimer() <= 0 ? "Sẵn sàng" : String.format("%.1fs", player.getDashCooldownTimer());
-            String blockStatus = player.isBlocking() ? "ĐANG BẬT" : "[S]";
+            String blockStatus = player.isShieldBroken()
+                    ? String.format("VỠ (%.1fs)", player.getShieldBreakTimer())
+                    : (player.isBlocking() ? "ĐANG BẬT" : "Sẵn sàng [S]");
             String superUlti = player.getEnergy() >= 100.0 ? "Chưởng [I]: SẴN SÀNG!" : String.format("Chưởng [I]: %.0f/100", player.getEnergy());
 
-            gc.setFill(Color.web("#E2E8F0"));
-            gc.fillText("Dash [L]: " + dashStatus + "  |  Khiên: " + blockStatus, panelX + 14, panelY + 112, panelW - 28);
+            gc.setFill(player.isShieldBroken() ? Color.web("#FDBA74") : Color.web("#E2E8F0"));
+            gc.fillText("Dash [L]: " + dashStatus + "  |  Khiên: " + blockStatus, panelX + 14, panelY + 128, panelW - 28);
 
             gc.setFill(player.getEnergy() >= 100.0 ? Color.web("#FACC15") : Color.web("#94A3B8"));
-            gc.fillText(superUlti + "  |  Bão [U]: Chậm 50%", panelX + 14, panelY + 132, panelW - 28);
+            gc.fillText(superUlti + "  |  Bão [U]: Chậm 50%", panelX + 14, panelY + 148, panelW - 28);
         } finally {
             gc.restore();
         }

@@ -342,22 +342,53 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra Cơ chế Đỡ đòn [S]: Giảm 75% sát thương và 80% knockback")
+    @DisplayName("Kiểm tra Cơ chế Khiên Độ Bền [S]: Hấp thụ 100% Max HP, giữ chắc chân trên sàn, vỡ khiên không cooldown & hồi ngay")
     void testBlockMechanicDamageReductionAndKnockback() {
         player.setEnergy(0.0); // Reset energy về 0 để kiểm tra sạc năng lượng khi đỡ đòn
         player.setBlocking(true);
         assertTrue(player.isBlocking());
+        assertEquals(100.0, player.getMaxShieldHp(), 0.001, "Khiên mặc định bằng 100% Max HP (100/100)");
+        assertEquals(100.0, player.getShieldHp(), 0.001);
 
         double initialHp = player.getHp();
         double initialEnergy = player.getEnergy();
 
-        player.takeDamage(40.0, -200.0, -100.0);
-
-        double expectedHp = initialHp - 2.5;
-        assertEquals(expectedHp, player.getHp(), 0.001, "Sát thương nhận vào phải được giảm 75% khi đỡ đòn");
+        // Đòn 1 (40 dmg < 100 khiên): hấp thụ trọn vẹn, 0 mất HP, vẫn bám sàn & giữ nguyên trạng thái đỡ đòn!
+        double hpLost1 = player.takeDamage(40.0, -200.0, -100.0);
+        assertEquals(0.0, hpLost1, 0.001, "Khiên còn độ bền phải hấp thụ 100% sát thương thay cho HP");
+        assertEquals(initialHp, player.getHp(), 0.001);
+        assertEquals(60.0, player.getShieldHp(), 0.001, "Độ bền khiên phải giảm đúng lượng sát thương hấp thụ");
+        assertTrue(player.isOnGround(), "Đỡ đòn thành công tuyệt đối không được hất nhân vật rời mặt đất");
+        assertTrue(player.isBlocking(), "Đỡ đòn thứ 1 không được tự tắt khiên");
         assertEquals(-40.0, player.getVx(), 0.001, "Lực đẩy lùi ngang phải giảm 80%");
-        assertEquals(-20.0, player.getVy(), 0.001, "Lực đẩy lùi dọc phải giảm 80%");
+        assertEquals(0.0, player.getVy(), 0.001, "Đỡ đòn không bị nhấc dọc lên không");
         assertTrue(player.getEnergy() > initialEnergy, "Đỡ đòn thành công sạc thêm năng lượng");
+
+        // Qua i-frame ngắn (0.25s) và đỡ tiếp Đòn 2 (35 dmg < 60 khiên): vẫn tiếp tục đỡ được!
+        player.update(0.25);
+        double hpLost2 = player.takeDamage(35.0, -200.0, -100.0);
+        assertEquals(0.0, hpLost2, 0.001);
+        assertEquals(25.0, player.getShieldHp(), 0.001);
+        assertTrue(player.isBlocking(), "Vẫn phải đỡ được đòn thứ 2 liên tiếp khi khiên chưa vỡ");
+
+        // Đòn 3 (45 dmg >= 25 khiên còn lại): VỠ KHIÊN (không có cooldown khóa nút [S])!
+        player.update(0.25);
+        double hpLost3 = player.takeDamage(45.0, -200.0, -100.0);
+        assertTrue(player.isShieldJustBroke(), "Sát thương vượt độ bền khiên phải kích hoạt sự kiện Vỡ Khiên");
+        assertFalse(player.isShieldBroken(), "Không còn khóa cooldown vỡ khiên (shieldBreakCooldown = 0)");
+        assertEquals(0.0, player.getShieldBreakTimer(), 0.001);
+        assertFalse(player.isBlocking(), "Vỡ khiên phải tắt trạng thái đỡ đòn hiện tại");
+        assertTrue(player.isStunned(), "Vỡ khiên gây khựng ngắn (Guard Break)");
+        assertEquals(0.0, player.getShieldHp(), 0.001);
+        assertTrue(hpLost3 > 0.0, "Sát thương tràn sau khi vỡ khiên phải gây một phần sát thương lên HP");
+
+        // Ngay sau khựng vỡ khiên 0.55s: khiên ĐÃ tự hồi ngay (không delay, không cooldown 3s) và bật lại được ngay!
+        player.setOnGround(true, 560.0);
+        player.update(0.55);
+        assertFalse(player.isStunned(), "Hết khựng ngắn 0.5s");
+        assertTrue(player.getShieldHp() > 15.0, "Khiên phải tự hồi ngay lập tức sau khi vỡ mà không chờ cooldown");
+        player.setBlocking(true);
+        assertTrue(player.isBlocking(), "Phải bật lại được khiên ngay mà không bị khóa cooldown");
     }
 
     @Test
@@ -433,17 +464,29 @@ class Member2FeaturesTest {
     }
 
     @Test
-    @DisplayName("Kiểm tra hiệu ứng Khống chế (Slow / Stun) trên Player")
+    @DisplayName("Kiểm tra hiệu ứng Khống chế (Slow / Stun) và khả năng CHẶN CHOÁNG / LÀM CHẬM khi bật Khiên [S]")
     void testPlayerSlowAndStunCrowdControl() {
+        // 1. Khi bật Khiên [S]: chặn hoàn toàn Slow và Stun (trừ nhẹ độ bền khiên khi chặn Stun)
+        player.setBlocking(true);
+        double shieldBefore = player.getShieldHp();
+        player.applySlow(1.0, 0.5);
+        assertFalse(player.isSlowed(), "Đang bật khiên phải chặn được hiệu ứng Làm Chậm");
+
+        player.applyStun(0.5);
+        assertFalse(player.isStunned(), "Đang bật khiên còn độ bền phải ĐỠ ĐƯỢC CHOÁNG");
+        assertTrue(player.isBlocking(), "Chặn choáng khi còn đủ độ bền không được làm tắt khiên");
+        assertEquals(shieldBefore - Player.SHIELD_STUN_BLOCK_COST, player.getShieldHp(), 0.001);
+
+        // 2. Khi hạ Khiên: trúng Slow & Stun bình thường
+        player.setBlocking(false);
         player.applySlow(1.0, 0.5);
         assertTrue(player.isSlowed());
         player.moveHorizontal(1.0);
         assertEquals(player.getSpd() * 0.5, player.getVx(), 0.001, "Tốc độ di chuyển phải giảm 50% khi bị Slow");
 
-        player.setBlocking(true);
         player.applyStun(0.5);
         assertTrue(player.isStunned());
-        assertFalse(player.isBlocking(), "Choáng phải hủy trạng thái đỡ đòn");
+        assertFalse(player.isBlocking(), "Khi bị choáng không thể bật khiên");
         assertEquals(0.0, player.getVx(), 0.001, "Choáng phải khóa vận tốc ngang về 0");
         assertFalse(player.triggerDash(), "Không thể Dash khi đang bị Choáng");
         assertNull(player.executeComboAttack(false, false, "J"), "Không thể tấn công khi đang bị Choáng");

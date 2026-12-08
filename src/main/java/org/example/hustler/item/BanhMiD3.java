@@ -25,6 +25,9 @@ public class BanhMiD3 extends ConsumableItem {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSpriteIcon(gc, "items/item_banh_mi_d3.png")) {
+            return;
+        }
         double currentY = getY() + getFloatOffset();
         // Vẽ thân bánh mì (màu vàng nâu ấm)
         gc.setFill(Color.web("#E69A43"));

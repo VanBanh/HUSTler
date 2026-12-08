@@ -357,13 +357,12 @@ public final class IntegratedWorldDecorationRenderer {
             double nx = npc.path("x").asDouble();
             double ny = npc.path("y").asDouble();
 
-            boolean isTeacher = "npc_co_van_b1".equals(id) || "npc_thay_huong_dan".equals(id) || "npc_thay_grad".equals(id);
             boolean faceLeft = playerCenterX < (nx + 25.0);
 
-            boolean drawnTeacherSprite = isTeacher && spriteRenderer != null
-                    && spriteRenderer.renderTeacherNpc(gc, nx, ny, faceLeft);
+            boolean drawnNpcSprite = spriteRenderer != null
+                    && spriteRenderer.renderNpcSprite(gc, id, nx, ny, faceLeft);
 
-            if (!drawnTeacherSprite) {
+            if (!drawnNpcSprite) {
                 renderStylizedNpc(gc, id, nx, ny, animTime);
             }
 

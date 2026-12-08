@@ -156,11 +156,51 @@ class AudioAndAssetsTest {
         String[] extraImages = {
                 "characters/player_portrait.png",
                 "characters/npc_teacher_idle.png",
+                "characters/npc_tuan_idle.png",
+                "characters/npc_nam_idle.png",
+                "characters/npc_nam_letter.png",
+                "characters/npc_linh_idle.png",
+                "characters/npc_teacher_pe_idle.png",
+                "characters/npc_co_ban_com_idle.png",
                 "items/book_algebra.png",
-                "items/book_calculus.png"
+                "items/book_calculus.png",
+                "items/item_banh_mi_d3.png",
+                "items/item_lon_bo_huc.png",
+                "items/item_but_chi_2b.png",
+                "items/item_the_sinh_vien.png"
         };
         for (String rel : extraImages) {
             assertTrue(assets.hasResource(rel), "Thiếu ảnh: " + rel);
+        }
+        for (String npcStrip : new String[]{
+                "/images/characters/npc_tuan_idle.png",
+                "/images/characters/npc_nam_idle.png",
+                "/images/characters/npc_nam_letter.png",
+                "/images/characters/npc_linh_idle.png",
+                "/images/characters/npc_teacher_pe_idle.png",
+                "/images/characters/npc_co_ban_com_idle.png"
+        }) {
+            try (InputStream is = getClass().getResourceAsStream(npcStrip)) {
+                assertNotNull(is, "Thiếu sprite strip: " + npcStrip);
+                BufferedImage npcImg = ImageIO.read(is);
+                assertNotNull(npcImg);
+                assertEquals(512, npcImg.getWidth(), npcStrip + " phải rộng 512px (4 frame 128px)");
+                assertEquals(128, npcImg.getHeight(), npcStrip + " phải cao 128px");
+            }
+        }
+        for (String itemIcon : new String[]{
+                "/images/items/item_banh_mi_d3.png",
+                "/images/items/item_lon_bo_huc.png",
+                "/images/items/item_but_chi_2b.png",
+                "/images/items/item_the_sinh_vien.png"
+        }) {
+            try (InputStream is = getClass().getResourceAsStream(itemIcon)) {
+                assertNotNull(is, "Thiếu icon vật phẩm: " + itemIcon);
+                BufferedImage iconImg = ImageIO.read(is);
+                assertNotNull(iconImg);
+                assertEquals(64, iconImg.getWidth(), itemIcon + " phải rộng 64px");
+                assertEquals(64, iconImg.getHeight(), itemIcon + " phải cao 64px");
+            }
         }
 
         // Kiểm tra toàn bộ 5 hiệu ứng VFX kỹ năng (Pi, Shield, Force-field, Beam, Stun)

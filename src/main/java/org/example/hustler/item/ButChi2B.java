@@ -17,6 +17,9 @@ public class ButChi2B extends EquipmentItem {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSpriteIcon(gc, "items/item_but_chi_2b.png")) {
+            return;
+        }
         double currentY = getY() + getFloatOffset();
         // Thân bút chì màu xanh lục đậm (vàng/xanh)
         gc.setFill(Color.web("#2E7D32"));

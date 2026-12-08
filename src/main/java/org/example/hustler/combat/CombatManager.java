@@ -45,14 +45,19 @@ public final class CombatManager {
 
         if (attack.getBounds().intersects(target.getHitbox())) {
             double rawDamage = attack.getDamage();
+            boolean blockedByPlayerShield = (target instanceof org.example.hustler.entity.Player p && p.isBlocking());
             double actualDamage = target.takeDamage(rawDamage, attack.getKnockbackX(), attack.getKnockbackY());
+            boolean stillBlocked = blockedByPlayerShield
+                    && (target instanceof org.example.hustler.entity.Player p && p.isBlocking());
 
-            // Áp dụng hiệu ứng khống chế (Slow / Stun)
-            if (attack.getType().isSlowEffect()) {
-                target.applySlow(3.0, 0.5); // Giảm 50% tốc độ trong 3 giây
-            }
-            if (attack.getType().isStunEffect()) {
-                target.applyStun(2.0);      // Làm choáng bất động trong 2 giây
+            // Áp dụng hiệu ứng khống chế (Slow / Stun) nếu mục tiêu không chặn trọn bằng khiên
+            if (!stillBlocked) {
+                if (attack.getType().isSlowEffect()) {
+                    target.applySlow(3.0, 0.5); // Giảm 50% tốc độ trong 3 giây
+                }
+                if (attack.getType().isStunEffect()) {
+                    target.applyStun(2.0);      // Làm choáng bất động trong 2 giây
+                }
             }
 
             attack.registerHit(target);
