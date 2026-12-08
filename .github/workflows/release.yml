@@ -1,0 +1,129 @@
+name: Build & Publish Game Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Build, test, and package shaded runnable JAR
+        shell: pwsh
+        run: |
+          .\mvnw.cmd clean test package
+
+      - name: Package standalone Windows Portable App (jpackage)
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ github.event.inputs.tag }}" }
+          $appVer = ($tag -replace '^v', '')
+          if ($appVer -notmatch '^\d+(\.\d+){0,2}$') { $appVer = "1.0.0" }
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          New-Item -ItemType Directory -Force -Path "target/jpackage-input" | Out-Null
+          New-Item -ItemType Directory -Force -Path "target/release-assets" | Out-Null
+
+          $shadedJar = Get-ChildItem "target/*-shaded.jar" | Select-Object -First 1
+          if (-not $shadedJar) { throw "Shaded JAR not found in target/" }
+
+          Copy-Item $shadedJar.FullName "target/jpackage-input/HUSTler.jar"
+          Copy-Item $shadedJar.FullName "target/release-assets/HUSTler-$tag-Windows.jar"
+
+          jpackage `
+            --type app-image `
+            --name "HUSTler" `
+            --app-version "$appVer" `
+            --vendor "Nhom 10 - HUST" `
+            --description "HUSTler: Hoc Ky Cuoi - Con Duong Bach Khoa" `
+            --icon "src/main/resources/images/icon/hustler_icon.ico" `
+            --input "target/jpackage-input" `
+            --main-jar "HUSTler.jar" `
+            --main-class "org.example.hustler.Main" `
+            --add-modules "java.base,java.desktop,java.logging,java.xml,java.scripting,java.naming,java.management,jdk.unsupported,jdk.crypto.ec" `
+            --java-options "-Xmx512m" `
+            --dest "target/dist"
+
+          if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
+
+          $guideLines = @(
+            '================================================================',
+            '  HUSTler: HOC KY CUOI — CON DUONG BACH KHOA (Nhom 10 - HUST)',
+            '================================================================',
+            '',
+            'CACH CHOI:',
+            '- Giai nen toan bo thu muc nay ra may tinh.',
+            '- Nhan dup vao file "HUSTler.exe" de vao game ngay (KHONG can cai Java!).',
+            '',
+            'PHIM DIEU KHIEN:',
+            '- [A / D] hoac [Mui ten Trai / Phai] : Di chuyen',
+            '- [W / Space / Mui ten Len]          : Nhay / Nhay kep (Double Jump)',
+            '- [Mui ten Xuong]                    : Tut xuyen buc cao',
+            '- [J]                                : Combo 3 don can chien / Da xoay tren khong',
+            '- [K]                                : Chuong tam xa tu nham (Pi Projectile)',
+            '- [L]                                : Luot nhanh Dash (bat tu i-frames)',
+            '- [Giu S]                            : Bat Khien nang luong 360 do (Shield HP)',
+            '- [U]                                : Bao Khi (lam cham dien rong)',
+            '- [I]                                : Sieu Chuong (tieu hao 100% MP, gay choang Boss)',
+            '- [E]                                : Noi chuyen NPC / Nhat Relic & Vat pham / Qua cong',
+            '- [1 - 6]                            : Su dung / Trang bi vat pham trong Tui do 6 o',
+            '- [ESC]                              : Tam dung / Doi do kho (De -> Ac Mong)',
+            '',
+            'Chuc ban chinh phuc thanh cong 5 nam Bach Khoa!'
+          )
+          Set-Content -Path "target/dist/HUSTler/HUONG_DAN_CHOI.txt" -Value $guideLines -Encoding UTF8
+
+          $ProgressPreference = 'SilentlyContinue'
+          $zipPath = "target/release-assets/HUSTler-$tag-Windows-Portable.zip"
+          Compress-Archive -Path "target/dist/HUSTler" -DestinationPath $zipPath -Force
+          Get-ChildItem "target/release-assets" | Format-Table Name, Length -AutoSize
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "HUSTler: Học Kỳ Cuối ${{ env.RELEASE_TAG }}"
+          draft: false
+          prerelease: false
+          files: |
+            target/release-assets/HUSTler-*.zip
+            target/release-assets/HUSTler-*.jar
+          body: |
+            ## HUSTler: Học Kỳ Cuối — Con Đường Bách Khoa (${{ env.RELEASE_TAG }})
+            **Sản phẩm Bài tập lớn Lập trình Hướng đối tượng (OOP) — Nhóm 10 (Đại học Bách Khoa Hà Nội)**
+
+            ### Cách tải và chơi ngay (Windows 10 / 11 — 64-bit)
+            1. **Bản chơi ngay (Khuyên dùng — KHÔNG cần cài Java):**
+               - Tải tệp **`HUSTler-${{ env.RELEASE_TAG }}-Windows-Portable.zip`** ở mục **Assets** bên dưới.
+               - Giải nén toàn bộ thư mục và nhấn đúp **`HUSTler.exe`** để chơi ngay!
+            2. **Bản JAR nhẹ (Nếu máy đã cài sẵn Java 21+):**
+               - Tải **`HUSTler-${{ env.RELEASE_TAG }}-Windows.jar`** và chạy lệnh:
+                 ```bash
+                 java -jar HUSTler-${{ env.RELEASE_TAG }}-Windows.jar
+                 ```
+
+            ### Nội dung nổi bật trong bản phát hành
+            - **Chiến dịch 5 Chương — 11 Bản đồ Bách Khoa:** Cổng Parabol, Căn Tin D3, Giảng Đường D3 (Boss 2 đợt), Thư Viện TQB, Phòng Máy Lab, SVĐ Bách Khoa, Phòng KTX B9, Khuôn Viên C1, Phòng Nghiên Cứu LAB 104, Giảng Đường B1 và Hành Lang Tốt Nghiệp.
+            - **6 Boss chính, 3 Tiểu Boss giữa kì & 5 Lính Gác hộ vệ** với cơ chế phân hóa riêng biệt và **4 mức độ khó động** (Dễ / Thường / Khó / Ác Mộng — đổi nóng trong menu `ESC`).
+            - **Hệ thống chiến đấu tốc độ cao:** Combo 3 đòn `[J]`, Đá xoáy trên không, Chưởng π tự nhắm `[K]`, Lướt Dash `[L]`, **Khiên năng lượng 360° `[S]`** có thanh độ bền riêng, Bão Khí `[U]`, Siêu Chưởng `[I]` và **4 vật phẩm đặc trưng Bách Khoa** (Bánh Mì D3, Lon Bò Húc, Bút Chì 2B, Thẻ Sinh Viên HUST).
+            - **Đồ họa Pixel-Art đồng bộ & Âm thanh đầy đủ:** 13 trạng thái nhân vật chính, 6 NPC cốt truyện, 16 bộ sprite Boss/Sub-Boss/Lính Gác, 14 hiệu ứng VFX, nhạc nền BGM và 13 SFX.
