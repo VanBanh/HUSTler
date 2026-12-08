@@ -618,7 +618,13 @@ public class AudioAssetsShowcaseApp extends Application {
         EnemyKind curEnemy = enemyKinds[enemyKindIndex];
         boolean isBoss = curEnemy == EnemyKind.DSA_BOSS || curEnemy == EnemyKind.CALCULUS_BOSS
                 || curEnemy == EnemyKind.ALGEBRA_BOSS || curEnemy == EnemyKind.THESIS_BOSS;
-        double enemyH = isBoss ? 210 : (curEnemy == EnemyKind.BUG_TARGET ? 84 : 140);
+        boolean isSubBoss = curEnemy == EnemyKind.MIDTERM_SUB_BOSS
+                || curEnemy == EnemyKind.DERIVATIVE_SUB_BOSS
+                || curEnemy == EnemyKind.RECURSIVE_SUB_BOSS;
+        double enemyH = isBoss ? 210
+                : (isSubBoss ? 164
+                : (curEnemy == EnemyKind.BUG_TARGET ? 84
+                : (curEnemy == EnemyKind.F_GRADE || curEnemy == EnemyKind.FAILED_COURSE ? 140 : 118)));
         SpriteAnimation activeEnemyAnim = enemyAttacking ? enemyAttackAnim : enemyMoveAnim;
         double enemyW = enemyH * ((double) activeEnemyAnim.getFrameWidth() / activeEnemyAnim.getFrameHeight());
         double enemyCenterX = 1040;
