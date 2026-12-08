@@ -125,16 +125,21 @@ public class HealerGuardEnemy extends PlatformEnemy {
         return telegraphTimer > 0;
     }
 
+    public boolean isHealingVisualActive() {
+        return pulseVisualTimer > 0;
+    }
+
     public int getHealPulseCount() {
         return healPulseCount;
     }
 
-    @Override
-    public void render(GraphicsContext gc) {
+    /**
+     * Vẽ sóng/tia hồi máu kết nối tới Boss hoặc vòng cảnh báo sắp hồi máu (dùng chung cho chế độ sprite TV4).
+     */
+    public void renderPreSpriteOverlay(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {
             return;
         }
-
         double cx = getCenterX();
         double cy = getCenterY();
 
@@ -154,6 +159,18 @@ public class HealerGuardEnemy extends PlatformEnemy {
             gc.setFont(WARN_FONT);
             gc.fillText("✚ SẮP HỒI MÁU!", cx - 40, y - 22);
         }
+    }
+
+    @Override
+    public void render(GraphicsContext gc) {
+        if (!active || isDead() || gc == null) {
+            return;
+        }
+
+        double cx = getCenterX();
+        double cy = getCenterY();
+
+        renderPreSpriteOverlay(gc);
 
         renderHealthBar(gc, TRIM_COLOR);
 

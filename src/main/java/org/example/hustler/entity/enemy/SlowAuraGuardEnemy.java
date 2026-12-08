@@ -49,16 +49,15 @@ public class SlowAuraGuardEnemy extends GuardMinionEnemy {
         }
     }
 
-    @Override
-    public void render(GraphicsContext gc) {
+    /**
+     * Vẽ vòng hào quang làm chậm quanh thân (dùng chung cho chế độ sprite TV4).
+     */
+    public void renderPreSpriteOverlay(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {
             return;
         }
-
         double cx = getCenterX();
         double cy = getCenterY();
-
-        // Hào quang làm chậm quanh thân
         gc.setFill(AURA_FILL);
         gc.fillOval(cx - SLOW_AURA_RADIUS, cy - SLOW_AURA_RADIUS * 0.55,
                 SLOW_AURA_RADIUS * 2.0, SLOW_AURA_RADIUS * 1.1);
@@ -66,6 +65,18 @@ public class SlowAuraGuardEnemy extends GuardMinionEnemy {
         gc.setLineWidth(1.6);
         gc.strokeOval(cx - SLOW_AURA_RADIUS, cy - SLOW_AURA_RADIUS * 0.55,
                 SLOW_AURA_RADIUS * 2.0, SLOW_AURA_RADIUS * 1.1);
+    }
+
+    @Override
+    public void render(GraphicsContext gc) {
+        if (!active || isDead() || gc == null) {
+            return;
+        }
+
+        double cx = getCenterX();
+
+        // Hào quang làm chậm quanh thân
+        renderPreSpriteOverlay(gc);
 
         renderHealthBar(gc, TRIM_COLOR);
 

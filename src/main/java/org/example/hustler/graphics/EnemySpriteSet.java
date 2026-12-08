@@ -75,6 +75,36 @@ public final class EnemySpriteSet {
                 "enemies/enemy_bug_target.png", 64, 64, 4, 10.0,
                 "enemies/enemy_bug_target.png", 64, 64, 4, 14.0,
                 true
+        ),
+        GUARD_MINION(
+                "Lính Gác (Guard Minion)",
+                "enemies/enemy_guard_minion_walk.png", 128, 128, 4, 8.0,
+                "enemies/enemy_guard_minion_attack.png", 128, 128, 4, 11.0,
+                false
+        ),
+        CALCULUS_DIVE_GUARD(
+                "Lính Bay Giải Tích",
+                "enemies/enemy_calculus_guard_fly.png", 128, 128, 4, 10.0,
+                "enemies/enemy_calculus_guard_dive.png", 128, 128, 4, 13.0,
+                true
+        ),
+        BOMBER_GUARD(
+                "Lính Cảm Tử (Bomber Guard)",
+                "enemies/enemy_bomber_guard_walk.png", 128, 128, 4, 11.0,
+                "enemies/enemy_bomber_guard_attack.png", 128, 128, 4, 7.0,
+                false
+        ),
+        HEALER_GUARD(
+                "Lính Hồi Máu (Healer Guard)",
+                "enemies/enemy_healer_guard_walk.png", 128, 128, 4, 8.0,
+                "enemies/enemy_healer_guard_cast.png", 128, 128, 4, 9.0,
+                false
+        ),
+        SLOW_AURA_GUARD(
+                "Lính Làm Chậm (Slow Aura Guard)",
+                "enemies/enemy_slow_guard_walk.png", 128, 128, 4, 8.0,
+                "enemies/enemy_slow_guard_cast.png", 128, 128, 4, 9.0,
+                false
         );
 
         private final String displayName;

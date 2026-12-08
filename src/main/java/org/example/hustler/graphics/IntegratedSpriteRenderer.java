@@ -20,8 +20,10 @@ import org.example.hustler.combat.RewindLoopZone;
 import org.example.hustler.combat.ShockwaveHazard;
 import org.example.hustler.entity.Player;
 import org.example.hustler.entity.enemy.AlgebraBoss;
+import org.example.hustler.entity.enemy.BomberGuardEnemy;
 import org.example.hustler.entity.enemy.BugTargetEnemy;
 import org.example.hustler.entity.enemy.CalculusBoss;
+import org.example.hustler.entity.enemy.CalculusDiveGuardEnemy;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.DerivativeSubBoss;
 import org.example.hustler.entity.enemy.DoubtBoss;
@@ -29,11 +31,14 @@ import org.example.hustler.entity.enemy.DsaBoss;
 import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.FGradeEnemy;
 import org.example.hustler.entity.enemy.FailedCourseEnemy;
+import org.example.hustler.entity.enemy.GuardMinionEnemy;
+import org.example.hustler.entity.enemy.HealerGuardEnemy;
 import org.example.hustler.entity.enemy.MidtermSubBoss;
 import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PerfectionistBoss;
 import org.example.hustler.entity.enemy.PlatformEnemy;
 import org.example.hustler.entity.enemy.RecursiveSubBoss;
+import org.example.hustler.entity.enemy.SlowAuraGuardEnemy;
 import org.example.hustler.entity.enemy.ThesisBoss;
 
 import java.util.ArrayList;
@@ -569,6 +574,14 @@ public class IntegratedSpriteRenderer {
             if (boss.getCurrentPhase() >= 3) {
                 renderBossEnrageAura(gc, boss);
             }
+        } else if (enemy instanceof SlowAuraGuardEnemy slowGuard) {
+            slowGuard.renderPreSpriteOverlay(gc);
+        } else if (enemy instanceof BomberGuardEnemy bomberGuard) {
+            bomberGuard.renderPreSpriteOverlay(gc);
+        } else if (enemy instanceof HealerGuardEnemy healerGuard) {
+            healerGuard.renderPreSpriteOverlay(gc);
+        } else if (enemy instanceof CalculusDiveGuardEnemy diveGuard) {
+            diveGuard.renderPreSpriteOverlay(gc);
         }
 
         EnemyAnimTracker tracker = enemyTrackers.computeIfAbsent(enemy, k -> new EnemyAnimTracker(kind));
@@ -605,8 +618,12 @@ public class IntegratedSpriteRenderer {
         if (enemy.isStunned()) {
             boolean isMini = enemy instanceof MiniFailedCourseEnemy;
             boolean isSubBoss = enemy instanceof MidtermSubBoss;
-            double haloW = isBoss ? 112.0 : (isSubBoss ? 94.0 : (isMini ? 58.0 : 80.0));
-            double haloH = isBoss ? 56.0 : (isSubBoss ? 47.0 : (isMini ? 29.0 : 40.0));
+            boolean isGuard = (enemy instanceof GuardMinionEnemy
+                    || enemy instanceof CalculusDiveGuardEnemy
+                    || enemy instanceof BomberGuardEnemy
+                    || enemy instanceof HealerGuardEnemy);
+            double haloW = isBoss ? 112.0 : (isSubBoss ? 94.0 : (isMini ? 58.0 : (isGuard ? 64.0 : 80.0)));
+            double haloH = isBoss ? 56.0 : (isSubBoss ? 47.0 : (isMini ? 29.0 : (isGuard ? 32.0 : 40.0)));
             stunHaloVfx.renderOrFallback(gc, enemy.getCenterX() - haloW * 0.5, drawY - 14, haloW, haloH, false, null);
         }
 
@@ -616,6 +633,11 @@ public class IntegratedSpriteRenderer {
             Color barColor = (enemy instanceof DerivativeSubBoss) ? Color.web("#00E5FF")
                     : (enemy instanceof RecursiveSubBoss) ? Color.web("#EA80FC")
                     : (enemy instanceof MidtermSubBoss) ? Color.web("#FFAB00")
+                    : (enemy instanceof SlowAuraGuardEnemy) ? Color.web("#00E5FF")
+                    : (enemy instanceof BomberGuardEnemy) ? Color.web("#FF1744")
+                    : (enemy instanceof HealerGuardEnemy) ? Color.web("#69F0AE")
+                    : (enemy instanceof CalculusDiveGuardEnemy) ? Color.web("#80DEEA")
+                    : (enemy instanceof GuardMinionEnemy guard) ? (guard.isEngagingTarget() ? Color.web("#FFD740") : Color.web("#82B1FF"))
                     : (enemy instanceof FGradeEnemy) ? Color.web("#EF4444")
                     : (enemy instanceof FailedCourseEnemy) ? Color.web("#F59E0B")
                     : Color.web("#38BDF8");
@@ -838,6 +860,11 @@ public class IntegratedSpriteRenderer {
         if (enemy instanceof DerivativeSubBoss) return EnemySpriteSet.EnemyKind.DERIVATIVE_SUB_BOSS;
         if (enemy instanceof RecursiveSubBoss) return EnemySpriteSet.EnemyKind.RECURSIVE_SUB_BOSS;
         if (enemy instanceof MidtermSubBoss) return EnemySpriteSet.EnemyKind.MIDTERM_SUB_BOSS;
+        if (enemy instanceof SlowAuraGuardEnemy) return EnemySpriteSet.EnemyKind.SLOW_AURA_GUARD;
+        if (enemy instanceof GuardMinionEnemy) return EnemySpriteSet.EnemyKind.GUARD_MINION;
+        if (enemy instanceof CalculusDiveGuardEnemy) return EnemySpriteSet.EnemyKind.CALCULUS_DIVE_GUARD;
+        if (enemy instanceof BomberGuardEnemy) return EnemySpriteSet.EnemyKind.BOMBER_GUARD;
+        if (enemy instanceof HealerGuardEnemy) return EnemySpriteSet.EnemyKind.HEALER_GUARD;
         if (enemy instanceof FGradeEnemy) return EnemySpriteSet.EnemyKind.F_GRADE;
         if (enemy instanceof FailedCourseEnemy) return EnemySpriteSet.EnemyKind.FAILED_COURSE;
         if (enemy instanceof BugTargetEnemy) return EnemySpriteSet.EnemyKind.BUG_TARGET;
@@ -845,7 +872,21 @@ public class IntegratedSpriteRenderer {
     }
 
     private static boolean isEnemyAttacking(Enemy enemy) {
-        return enemy.isAttackAnimating() || (enemy instanceof PlatformEnemy pe && pe.isMeleeSmashing());
+        if (enemy.isAttackAnimating() || (enemy instanceof PlatformEnemy pe && pe.isMeleeSmashing())) {
+            return true;
+        }
+        if (enemy instanceof CalculusDiveGuardEnemy diveGuard) {
+            CalculusDiveGuardEnemy.FlightState st = diveGuard.getFlightState();
+            return st == CalculusDiveGuardEnemy.FlightState.DIVE_TELEGRAPH
+                    || st == CalculusDiveGuardEnemy.FlightState.DIVING_STRIKE;
+        }
+        if (enemy instanceof BomberGuardEnemy bomberGuard) {
+            return bomberGuard.isFusePrimed();
+        }
+        if (enemy instanceof HealerGuardEnemy healerGuard) {
+            return healerGuard.isTelegraphingHeal() || healerGuard.isHealingVisualActive();
+        }
+        return false;
     }
 
     public static double resolveEnemyDrawHeight(Enemy enemy, EnemySpriteSet.EnemyKind kind) {
@@ -858,6 +899,11 @@ public class IntegratedSpriteRenderer {
                     ? Math.max(54.0, enemy.getHeight() * 1.48)
                     : Math.max(88.0, enemy.getHeight() * 1.48);
             case BUG_TARGET -> Math.max(54.0, enemy.getHeight() * 1.45);
+            case GUARD_MINION -> Math.max(66.0, enemy.getHeight() * 1.56);
+            case SLOW_AURA_GUARD -> Math.max(68.0, enemy.getHeight() * 1.60);
+            case BOMBER_GUARD -> Math.max(64.0, enemy.getHeight() * 1.52);
+            case HEALER_GUARD -> Math.max(68.0, enemy.getHeight() * 1.55);
+            case CALCULUS_DIVE_GUARD -> Math.max(70.0, enemy.getHeight() * 1.65);
         };
     }
 

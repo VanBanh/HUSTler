@@ -134,6 +134,28 @@ public class BomberGuardEnemy extends PlatformEnemy {
         return exploded;
     }
 
+    /**
+     * Vẽ vòng tròn bán kính nổ và bộ đếm cảnh báo trước khi tự hủy (dùng chung cho cả chế độ sprite TV4).
+     */
+    public void renderPreSpriteOverlay(GraphicsContext gc) {
+        if (!active || isDead() || gc == null || !fusePrimed) {
+            return;
+        }
+        double cx = getCenterX();
+        double cy = getCenterY();
+        double progress = 1.0 - Math.clamp(fuseTimer / Math.max(0.05, totalFuseDuration), 0.0, 1.0);
+        gc.setFill(FUSE_AURA_FILL);
+        gc.fillOval(cx - EXPLOSION_RADIUS, cy - EXPLOSION_RADIUS, EXPLOSION_RADIUS * 2.0, EXPLOSION_RADIUS * 2.0);
+        gc.setStroke(FUSE_AURA_STROKE);
+        gc.setLineWidth(2.4);
+        gc.strokeOval(cx - EXPLOSION_RADIUS * progress, cy - EXPLOSION_RADIUS * progress,
+                EXPLOSION_RADIUS * 2.0 * progress, EXPLOSION_RADIUS * 2.0 * progress);
+
+        gc.setFill(FUSE_AURA_STROKE);
+        gc.setFont(WARN_FONT);
+        gc.fillText(String.format("⚠ NỔ %.1fs!", fuseTimer), cx - 34, y - 22);
+    }
+
     @Override
     public void render(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {
@@ -143,19 +165,7 @@ public class BomberGuardEnemy extends PlatformEnemy {
         double cx = getCenterX();
         double cy = getCenterY();
 
-        if (fusePrimed) {
-            double progress = 1.0 - Math.clamp(fuseTimer / Math.max(0.05, totalFuseDuration), 0.0, 1.0);
-            gc.setFill(FUSE_AURA_FILL);
-            gc.fillOval(cx - EXPLOSION_RADIUS, cy - EXPLOSION_RADIUS, EXPLOSION_RADIUS * 2.0, EXPLOSION_RADIUS * 2.0);
-            gc.setStroke(FUSE_AURA_STROKE);
-            gc.setLineWidth(2.4);
-            gc.strokeOval(cx - EXPLOSION_RADIUS * progress, cy - EXPLOSION_RADIUS * progress,
-                    EXPLOSION_RADIUS * 2.0 * progress, EXPLOSION_RADIUS * 2.0 * progress);
-
-            gc.setFill(FUSE_AURA_STROKE);
-            gc.setFont(WARN_FONT);
-            gc.fillText(String.format("⚠ NỔ %.1fs!", fuseTimer), cx - 34, y - 22);
-        }
+        renderPreSpriteOverlay(gc);
 
         renderHealthBar(gc, BODY_FUSE);
 

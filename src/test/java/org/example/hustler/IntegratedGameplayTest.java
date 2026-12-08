@@ -7,8 +7,10 @@ import org.example.hustler.combat.LaserSweepHazard;
 import org.example.hustler.entity.Player;
 import org.example.hustler.item.TheSinhVien;
 import org.example.hustler.entity.enemy.AlgebraBoss;
+import org.example.hustler.entity.enemy.BomberGuardEnemy;
 import org.example.hustler.entity.enemy.BugTargetEnemy;
 import org.example.hustler.entity.enemy.CalculusBoss;
+import org.example.hustler.entity.enemy.CalculusDiveGuardEnemy;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.DerivativeSubBoss;
 import org.example.hustler.entity.enemy.DoubtBoss;
@@ -17,11 +19,13 @@ import org.example.hustler.entity.enemy.Enemy;
 import org.example.hustler.entity.enemy.FGradeEnemy;
 import org.example.hustler.entity.enemy.FailedCourseEnemy;
 import org.example.hustler.entity.enemy.GuardMinionEnemy;
+import org.example.hustler.entity.enemy.HealerGuardEnemy;
 import org.example.hustler.entity.enemy.MidtermSubBoss;
 import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PerfectionistBoss;
 import org.example.hustler.entity.enemy.PointerNodeEnemy;
 import org.example.hustler.entity.enemy.RecursiveSubBoss;
+import org.example.hustler.entity.enemy.SlowAuraGuardEnemy;
 import org.example.hustler.entity.enemy.ThesisBoss;
 import org.example.hustler.graphics.EnemySpriteSet;
 import org.example.hustler.graphics.IntegratedSpriteRenderer;
@@ -198,6 +202,19 @@ class IntegratedGameplayTest {
         double fullH = IntegratedSpriteRenderer.resolveEnemyDrawHeight(fullFailed, EnemySpriteSet.EnemyKind.FAILED_COURSE);
         double miniH = IntegratedSpriteRenderer.resolveEnemyDrawHeight(miniFailed, EnemySpriteSet.EnemyKind.FAILED_COURSE);
         assertTrue(miniH < fullH * 0.70, "MiniFailedCourseEnemy phải được vẽ nhỏ hơn rõ rệt so với FailedCourseEnemy gốc");
+
+        // Xác minh toàn bộ 5 loại Lính Gác (Guard Minions) từ TV4 đã được đấu nối đúng sprite & thứ tự kế thừa
+        assertEquals(EnemySpriteSet.EnemyKind.GUARD_MINION,
+                IntegratedSpriteRenderer.resolveEnemyKind(new GuardMinionEnemy(0, 0)));
+        assertEquals(EnemySpriteSet.EnemyKind.SLOW_AURA_GUARD,
+                IntegratedSpriteRenderer.resolveEnemyKind(new SlowAuraGuardEnemy(0, 0)),
+                "SlowAuraGuardEnemy kế thừa GuardMinionEnemy nhưng phải ánh xạ đúng SLOW_AURA_GUARD");
+        assertEquals(EnemySpriteSet.EnemyKind.CALCULUS_DIVE_GUARD,
+                IntegratedSpriteRenderer.resolveEnemyKind(new CalculusDiveGuardEnemy(0, 0)));
+        assertEquals(EnemySpriteSet.EnemyKind.BOMBER_GUARD,
+                IntegratedSpriteRenderer.resolveEnemyKind(new BomberGuardEnemy(0, 0)));
+        assertEquals(EnemySpriteSet.EnemyKind.HEALER_GUARD,
+                IntegratedSpriteRenderer.resolveEnemyKind(new HealerGuardEnemy(0, 0)));
     }
 
     @Test

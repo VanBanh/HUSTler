@@ -220,7 +220,7 @@ class AudioAndAssetsTest {
             assertEquals(effect.getFrameCount(), anim.getFrameCount());
         }
 
-        // Kiểm tra toàn bộ 10 Sprite Sheet Quái vật & Boss (TV3)
+        // Kiểm tra toàn bộ 16 Sprite Sheet Quái vật, Lính Hộ Vệ, Sub-Boss & Boss (TV3 + TV4)
         for (EnemySpriteSet.EnemyKind kind : EnemySpriteSet.EnemyKind.values()) {
             String movePath = AssetManager.normalizeResourcePath(kind.getMovePath());
             String atkPath = AssetManager.normalizeResourcePath(kind.getAttackPath());

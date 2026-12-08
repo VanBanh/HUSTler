@@ -178,6 +178,27 @@ public class CalculusDiveGuardEnemy extends Enemy {
         return state;
     }
 
+    /**
+     * Vẽ đường cảnh báo bổ nhào (telegraph) để giữ nguyên phản hồi lối chơi khi dùng sprite sheet TV4.
+     */
+    public void renderPreSpriteOverlay(GraphicsContext gc) {
+        if (!active || isDead() || gc == null || state != FlightState.DIVE_TELEGRAPH) {
+            return;
+        }
+        double cx = getCenterX();
+        double cy = getCenterY();
+        gc.setStroke(TELEGRAPH_LINE_COLOR);
+        gc.setLineWidth(2.2);
+        gc.setLineDashes(8.0, 6.0);
+        gc.strokeLine(cx, cy, lockedTargetX, lockedTargetY);
+        gc.setLineDashes(null);
+        gc.strokeOval(lockedTargetX - 18, lockedTargetY - 10, 36, 20);
+
+        gc.setFill(DIVE_COLOR);
+        gc.setFont(WARN_FONT);
+        gc.fillText("⚠ BỔ NHÀO!", cx - 32, y - 22);
+    }
+
     @Override
     public void render(GraphicsContext gc) {
         if (!active || isDead() || gc == null) {
@@ -189,18 +210,7 @@ public class CalculusDiveGuardEnemy extends Enemy {
         double cy = getCenterY();
         double wingOffset = isStunned() ? 0.0 : Math.sin(animTimer * 2.4) * 12.0;
 
-        if (state == FlightState.DIVE_TELEGRAPH) {
-            gc.setStroke(TELEGRAPH_LINE_COLOR);
-            gc.setLineWidth(2.2);
-            gc.setLineDashes(8.0, 6.0);
-            gc.strokeLine(cx, cy, lockedTargetX, lockedTargetY);
-            gc.setLineDashes(null);
-            gc.strokeOval(lockedTargetX - 18, lockedTargetY - 10, 36, 20);
-
-            gc.setFill(DIVE_COLOR);
-            gc.setFont(WARN_FONT);
-            gc.fillText("⚠ BỔ NHÀO!", cx - 32, y - 22);
-        }
+        renderPreSpriteOverlay(gc);
 
         boolean diving = (state == FlightState.DIVING_STRIKE || state == FlightState.DIVE_TELEGRAPH);
         gc.setStroke(diving ? DIVE_COLOR : WING_COLOR);
