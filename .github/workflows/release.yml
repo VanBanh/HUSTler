@@ -28,93 +28,38 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
-      - name: Package shaded runnable JAR
-        shell: pwsh
-        run: |
-          .\mvnw.cmd -B clean package -DskipTests
-
-      - name: Build slimmed Windows app-image (jpackage)
+      - name: Resolve release metadata
         shell: pwsh
         run: |
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ github.event.inputs.tag }}" }
-          $appVer = ($tag -replace '^v', '')
-          if ($appVer -notmatch '^\d+(\.\d+){0,2}$') { $appVer = "1.0.0" }
+          $shortSha = "${{ github.sha }}".Substring(0, 7)
           "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "APP_VERSION=$appVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "BUILD_STAMP=$tag-$shortSha" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-          New-Item -ItemType Directory -Force -Path "target/jpackage-input" | Out-Null
-          New-Item -ItemType Directory -Force -Path "target/release-assets" | Out-Null
-
-          $shadedJar = Get-ChildItem "target/*-shaded.jar" | Select-Object -First 1
-          if (-not $shadedJar) { throw "Shaded JAR not found in target/" }
-          Copy-Item $shadedJar.FullName "target/jpackage-input/HUSTler.jar"
-
-          jpackage `
-            --type app-image `
-            --name "HUSTler" `
-            --app-version "$appVer" `
-            --vendor "Nhom 10 - HUST" `
-            --description "HUSTler: Hoc Ky Cuoi - Con Duong Bach Khoa" `
-            --icon "src/main/resources/images/icon/hustler_icon.ico" `
-            --input "target/jpackage-input" `
-            --main-jar "HUSTler.jar" `
-            --main-class "org.example.hustler.Main" `
-            --add-modules "java.base,java.desktop,java.logging,java.xml,jdk.unsupported" `
-            --jlink-options "--strip-debug --no-man-pages --no-header-files --compress=zip-6" `
-            --java-options "-Xmx512m" `
-            --dest "target/dist"
-
-          if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
-
-      - name: Build 1-click single-file HUSTler.exe
+      - name: Build, test, and package 1-Click EXE + Portable ZIP
         shell: pwsh
         run: |
-          $ProgressPreference = 'SilentlyContinue'
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $payloadZip = Join-Path $PWD "target/payload.zip"
-          if (Test-Path $payloadZip) { Remove-Item $payloadZip -Force }
-          [System.IO.Compression.ZipFile]::CreateFromDirectory(
-            (Join-Path $PWD "target/dist/HUSTler"),
-            $payloadZip,
-            [System.IO.Compression.CompressionLevel]::Optimal,
-            $false
-          )
-
-          $launcherSrc = Get-Content -Raw -Encoding UTF8 "installer/HustlerLauncher.cs"
-          $launcherSrc = $launcherSrc -replace 'app-v1\.0\.0', "app-$env:RELEASE_TAG"
-          $tempCs = Join-Path $PWD "target/HustlerLauncher.gen.cs"
-          [System.IO.File]::WriteAllText($tempCs, $launcherSrc, [System.Text.Encoding]::UTF8)
-
-          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          $outExe = Join-Path $PWD "target/release-assets/HUSTler.exe"
-          & $csc /nologo /target:winexe /optimize+ /utf8output `
-            "/win32icon:src\main\resources\images\icon\hustler_icon.ico" `
-            "/resource:$payloadZip,HUSTLER_PAYLOAD" `
-            /r:System.Windows.Forms.dll `
-            /r:System.Drawing.dll `
-            /r:System.IO.Compression.dll `
-            /r:System.IO.Compression.FileSystem.dll `
-            "/out:$outExe" `
-            "$tempCs"
-
-          if ($LASTEXITCODE -ne 0) { throw "csc.exe build failed with exit code $LASTEXITCODE" }
-          Get-ChildItem "target/release-assets" | Format-Table Name, Length -AutoSize
+          & .\installer\build-release.ps1 -Tag "$env:RELEASE_TAG" -BuildStamp "$env:BUILD_STAMP"
 
       - name: Publish GitHub Release via gh CLI
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $portableName = "HUSTler-$env:RELEASE_TAG-Windows-Portable.zip"
           $notes = @(
             "## HUSTler: Học Kỳ Cuối — Con Đường Bách Khoa ($env:RELEASE_TAG)",
             "**Bài tập lớn Lập trình Hướng đối tượng (OOP) — Nhóm 10 (Đại học Bách Khoa Hà Nội)**",
             "",
-            "### Chơi ngay chỉ với 1 lần nhấn đúp (Windows 10 / 11 — 64-bit)",
+            "### Cách 1 (Khuyên dùng): Chơi ngay chỉ với 1 lần nhấn đúp (Windows 10 / 11 — 64-bit)",
             "1. Tải duy nhất file **`HUSTler.exe`** ở mục **Assets** bên dưới.",
             "2. **Nhấn đúp vào `HUSTler.exe`** để vào game ngay lập tức!",
-            "   - **KHÔNG** cần cài Java.",
-            "   - **KHÔNG** cần giải nén file ZIP.",
-            "   - **KHÔNG** cần cài đặt hay quyền Admin *(lần mở đầu tự chuẩn bị trong ~2 giây, các lần sau vào game tức thì)*.",
+            "   - **KHÔNG** cần cài Java, **KHÔNG** cần giải nén, **KHÔNG** cần quyền Admin.",
+            "   - *(Lần mở đầu tự chuẩn bị trong ~2 giây; các lần sau vào game tức thì. Nếu Windows SmartScreen hiện cảnh báo do file chưa ký số, chọn **More info → Run anyway**.)*",
+            "",
+            "### Cách 2 (Dự phòng nếu trình diệt virus chặn file 1-click)",
+            "1. Tải **`$portableName`** ở mục **Assets** bên dưới.",
+            "2. Giải nén toàn bộ thư mục `HUSTler/` và nhấn đúp **`HUSTler.exe`** bên trong để chơi ngay.",
             "",
             "### Phím điều khiển nhanh",
             "| Phím | Chức năng |",
@@ -132,10 +77,23 @@ jobs:
           $notesPath = Join-Path $PWD "target/release-assets/RELEASE_NOTES.md"
           [System.IO.File]::WriteAllLines($notesPath, $notes, [System.Text.Encoding]::UTF8)
 
-          # Nếu release cho tag này đã tồn tại thì ghi đè sạch
-          gh release delete "$env:RELEASE_TAG" --yes 2>$null
-          gh release create "$env:RELEASE_TAG" "target/release-assets/HUSTler.exe" `
-            --title "HUSTler: Học Kỳ Cuối $env:RELEASE_TAG" `
-            --notes-file "$notesPath" `
-            --latest
+          $exePath = "target/release-assets/HUSTler.exe"
+          $zipPath = "target/release-assets/$portableName"
+
+          if ("${{ github.ref_type }}" -eq "tag") {
+            # Push tag thật: chỉ ghi đè release nếu đã tồn tại, giữ nguyên tag
+            gh release delete "$env:RELEASE_TAG" --yes 2>$null
+            gh release create "$env:RELEASE_TAG" "$exePath" "$zipPath" `
+              --title "HUSTler: Học Kỳ Cuối $env:RELEASE_TAG" `
+              --notes-file "$notesPath" `
+              --latest
+          } else {
+            # Chạy thủ công (workflow_dispatch): dọn luôn tag cũ để trỏ đúng commit mới nhất
+            gh release delete "$env:RELEASE_TAG" --yes --cleanup-tag 2>$null
+            gh release create "$env:RELEASE_TAG" "$exePath" "$zipPath" `
+              --target "${{ github.sha }}" `
+              --title "HUSTler: Học Kỳ Cuối $env:RELEASE_TAG" `
+              --notes-file "$notesPath" `
+              --latest
+          }
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }

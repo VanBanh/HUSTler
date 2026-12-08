@@ -12,11 +12,14 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Nhom 10 - Dai hoc Bach Khoa Ha Noi")]
 [assembly: AssemblyProduct("HUSTler")]
 [assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 static class HustlerLauncher
 {
     private const string RESOURCE_NAME = "HUSTLER_PAYLOAD";
     private const string APP_FOLDER_NAME = "app-v1.0.0";
+    private const string BUILD_STAMP = "v1.0.0-local";
+    private const string MUTEX_NAME = "Local\\HUSTler_Launcher_Extract_Mutex";
 
     [STAThread]
     static void Main()
@@ -24,49 +27,91 @@ static class HustlerLauncher
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
-        string baseDir = Path.Combine(
+        string rootDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HUSTler",
-            APP_FOLDER_NAME
+            "HUSTler"
         );
+        string baseDir = Path.Combine(rootDir, APP_FOLDER_NAME);
         string markerFile = Path.Combine(baseDir, ".ready");
         string gameExe = Path.Combine(baseDir, "HUSTler.exe");
 
         try
         {
-            if (File.Exists(markerFile) && File.Exists(gameExe))
+            bool shouldLaunch = false;
+            using (var mutex = new Mutex(false, MUTEX_NAME))
             {
-                LaunchGame(gameExe, baseDir);
-                return;
-            }
-
-            using (var splash = new SplashForm(baseDir, markerFile, gameExe))
-            {
-                Application.Run(splash);
-                if (splash.ExtractError != null)
+                bool acquired = false;
+                try
                 {
-                    MessageBox.Show(
-                        "Khong the khoi dong HUSTler:\n" + splash.ExtractError.Message,
-                        "HUSTler - Loi khoi dong",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error
-                    );
-                    return;
+                    try
+                    {
+                        acquired = mutex.WaitOne(30000, false);
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        acquired = true;
+                    }
+
+                    if (!acquired)
+                    {
+                        MessageBox.Show(
+                            "HUSTler dang duoc chuan bi o mot cua so khac. Vui long doi trong giay lat roi mo lai.",
+                            "HUSTler",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
+
+                    if (IsReady(markerFile, gameExe))
+                    {
+                        shouldLaunch = true;
+                    }
+                    else
+                    {
+                        using (var splash = new SplashForm(baseDir, markerFile, gameExe))
+                        {
+                            Application.Run(splash);
+                            if (splash.ExtractError != null)
+                            {
+                                MessageBox.Show(
+                                    "Khong the khoi dong HUSTler:\n" + splash.ExtractError.Message +
+                                    "\n\nNeu game dang mo, hay dong cua so cu truoc khi chay ban cap nhat.",
+                                    "HUSTler - Loi khoi dong",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Error
+                                );
+                                return;
+                            }
+                        }
+
+                        if (File.Exists(gameExe))
+                        {
+                            shouldLaunch = true;
+                        }
+                        else
+                        {
+                            MessageBox.Show(
+                                "Khong tim thay file khoi chay tro choi sau khi giai nen.",
+                                "HUSTler - Loi khoi dong",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Error
+                            );
+                        }
+                    }
+                }
+                finally
+                {
+                    if (acquired)
+                    {
+                        try { mutex.ReleaseMutex(); } catch { }
+                    }
                 }
             }
 
-            if (File.Exists(gameExe))
+            if (shouldLaunch)
             {
                 LaunchGame(gameExe, baseDir);
-            }
-            else
-            {
-                MessageBox.Show(
-                    "Khong tim thay file khoi chay tro choi sau khi giai nen.",
-                    "HUSTler - Loi khoi dong",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
             }
         }
         catch (Exception ex)
@@ -77,6 +122,23 @@ static class HustlerLauncher
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error
             );
+        }
+    }
+
+    private static bool IsReady(string markerFile, string gameExe)
+    {
+        if (!File.Exists(markerFile) || !File.Exists(gameExe))
+        {
+            return false;
+        }
+        try
+        {
+            string stamp = File.ReadAllText(markerFile).Trim();
+            return string.Equals(stamp, BUILD_STAMP, StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -171,18 +233,25 @@ static class HustlerLauncher
 
         private void ExtractPayload()
         {
+            string stagingDir = _baseDir + ".staging";
             try
             {
-                if (Directory.Exists(_baseDir))
+                string parentRoot = Path.GetDirectoryName(_baseDir);
+                if (!string.IsNullOrEmpty(parentRoot))
                 {
-                    try { Directory.Delete(_baseDir, true); } catch { }
+                    Directory.CreateDirectory(parentRoot);
                 }
-                Directory.CreateDirectory(_baseDir);
 
-                string fullBase = Path.GetFullPath(_baseDir);
-                if (!fullBase.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                if (Directory.Exists(stagingDir))
                 {
-                    fullBase += Path.DirectorySeparatorChar;
+                    Directory.Delete(stagingDir, true);
+                }
+                Directory.CreateDirectory(stagingDir);
+
+                string fullStaging = Path.GetFullPath(stagingDir);
+                if (!fullStaging.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                {
+                    fullStaging += Path.DirectorySeparatorChar;
                 }
 
                 var asm = Assembly.GetExecutingAssembly();
@@ -200,8 +269,8 @@ static class HustlerLauncher
 
                         foreach (var entry in archive.Entries)
                         {
-                            string destPath = Path.GetFullPath(Path.Combine(_baseDir, entry.FullName));
-                            if (!destPath.StartsWith(fullBase, StringComparison.OrdinalIgnoreCase))
+                            string destPath = Path.GetFullPath(Path.Combine(stagingDir, entry.FullName));
+                            if (!destPath.StartsWith(fullStaging, StringComparison.OrdinalIgnoreCase))
                             {
                                 continue;
                             }
@@ -235,14 +304,28 @@ static class HustlerLauncher
                     }
                 }
 
+                if (Directory.Exists(_baseDir))
+                {
+                    Directory.Delete(_baseDir, true);
+                }
+                Directory.Move(stagingDir, _baseDir);
+
                 if (File.Exists(_gameExe))
                 {
-                    File.WriteAllText(_markerFile, "ok");
+                    File.WriteAllText(_markerFile, BUILD_STAMP);
                 }
             }
             catch (Exception ex)
             {
                 ExtractError = ex;
+                try
+                {
+                    if (Directory.Exists(stagingDir))
+                    {
+                        Directory.Delete(stagingDir, true);
+                    }
+                }
+                catch { }
             }
             finally
             {
