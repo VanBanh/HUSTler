@@ -146,14 +146,6 @@ public final class PlayerFallbackRenderer {
         gc.setLineWidth(0.8);
         gc.strokeRect(barX, barY, barWidth, barHeight);
 
-        // Banner tên chiêu thức
-        String lastExecutedSkill = player.getLastExecutedSkill();
-        if (player.getSkillBannerTimer() > 0 && lastExecutedSkill != null && !lastExecutedSkill.isEmpty()) {
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 13));
-            gc.setFill(Color.web("#FFEAA7"));
-            gc.fillText(lastExecutedSkill, x - 18, y - 24);
-        }
-
         // Hiệu ứng Đỡ đòn (Guard Shield & Block Sparks)
         if (player.isBlocking()) {
             double shieldRadius = 64.0;

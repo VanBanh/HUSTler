@@ -66,7 +66,6 @@ public class IntegratedSpriteRenderer {
     private static final double TEACHER_DRAW_HEIGHT = 92.0;
 
     private static final Font MINI_TAG_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12);
-    private static final Font SKILL_TAG_FONT = Font.font("Segoe UI", FontWeight.BOLD, 13);
 
     private static final class EnemyAnimTracker {
         final EnemySpriteSet.EnemyKind kind;
@@ -475,18 +474,7 @@ public class IntegratedSpriteRenderer {
             gc.restore();
         }
 
-        // 6. Banner tên chiêu thức vừa tung (trên đầu nhân vật)
-        String lastSkill = player.getLastExecutedSkill();
-        if (player.getSkillBannerTimer() > 0 && lastSkill != null && !lastSkill.isEmpty()) {
-            gc.save();
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.setFont(SKILL_TAG_FONT);
-            gc.setFill(Color.web("#FEF08A"));
-            gc.fillText(lastSkill, player.getCenterX(), player.getY() - 22);
-            gc.restore();
-        }
-
-        // 7. Vẽ các đòn đánh & kỹ năng đang kích hoạt của Player bằng TV4 VFX
+        // 6. Vẽ các đòn đánh & kỹ năng đang kích hoạt của Player bằng TV4 VFX
         for (AttackHitbox atk : player.getActiveAttacks()) {
             renderPlayerAttack(gc, atk);
         }
@@ -525,20 +513,7 @@ public class IntegratedSpriteRenderer {
             vfxAnim.renderOrFallback(gc, drawX, drawY, drawW, drawH, flip, () -> atk.render(gc));
             return;
         }
-        // Đòn cận chiến J1/J2/J3 và Đá Xoáy trên không: vệt chém tinh gọn (nhân vật đã có sprite đấm/đá/xoáy!)
-        if (atk.getType() == AttackType.AERIAL_SPIN_J) {
-            gc.save();
-            gc.setStroke(Color.rgb(56, 189, 248, 0.72));
-            gc.setLineWidth(3.5);
-            gc.strokeOval(bx + 6, by + 6, bw - 12, bh - 12);
-            gc.restore();
-        } else if (atk.getType().isComboFinisher()) {
-            gc.save();
-            gc.setStroke(Color.rgb(250, 204, 21, 0.85));
-            gc.setLineWidth(4.0);
-            gc.strokeOval(bx + 4, by + 4, bw - 8, bh - 8);
-            gc.restore();
-        }
+        // Các đòn cận chiến J1/J2/J3 và Đá Xoáy trên không hiển thị trực tiếp bằng sprite hoạt họa của nhân vật
     }
 
     /**
