@@ -47,7 +47,7 @@ try {
         if ($OfflineMaven) {
             $mvnArgs += "-o"
         }
-        $mvnArgs += @("-DargLine=-Djavafx.cachedir=$jfxCache", "package")
+        $mvnArgs += @("-DargLine=-Djavafx.cachedir=$jfxCache -Dprism.order=sw", "package")
         Write-Host "Running: .\mvnw.cmd $($mvnArgs -join ' ')"
         & .\mvnw.cmd @mvnArgs
         if ($LASTEXITCODE -ne 0) {
