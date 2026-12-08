@@ -18,7 +18,7 @@ public class DsaBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Cấu Trúc Dữ Liệu & Giải Thuật";
     public static final double DEFAULT_MAX_HEALTH = 920.0;
-    public static final double DEFAULT_DAMAGE = 14.0;
+    public static final double DEFAULT_DAMAGE = 26.0;
     public static final double DEFAULT_SPEED = 160.0;
 
     public DsaBoss(double x, double y) {

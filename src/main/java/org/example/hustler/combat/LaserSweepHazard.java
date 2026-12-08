@@ -100,9 +100,9 @@ public class LaserSweepHazard extends CombatHazard {
 
         if (player != null && player.isAlive() && getHitbox().intersects(player.getHitbox())) {
             if (damageTickCooldown <= 0) {
-                player.takeDamage(damagePerSecond * 0.25, 0.0, 0.0);
+                player.takeDamage(damagePerSecond * 0.85, 0.0, 0.0);
                 player.applySlow(0.35, 0.70);
-                damageTickCooldown = 0.22;
+                damageTickCooldown = 0.55;
             }
         }
     }

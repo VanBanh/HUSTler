@@ -22,7 +22,7 @@ public class MatrixLaserSupportBehavior implements SupportZoneBehavior {
         InfiniteLoopZone matrixSlowZone = new InfiniteLoopZone(
                 zoneX, zoneY,
                 CourseBoss.SUPPORT_SLOW_ZONE_RADIUS, 3.0, 0.42,
-                boss.getDamage() * 0.12
+                0.0
         ).withLabel(boss.getTrapZoneLabel());
         boss.spawnLoopZone(matrixSlowZone);
 

@@ -21,7 +21,7 @@ public class GuardMinionEnemy extends PlatformEnemy {
     public static final double DEFAULT_WIDTH = 34.0;
     public static final double DEFAULT_HEIGHT = 42.0;
     public static final double DEFAULT_MAX_HEALTH = 45.0;
-    public static final double DEFAULT_DAMAGE = 9.0;
+    public static final double DEFAULT_DAMAGE = 12.0;
     public static final double DEFAULT_SPEED = 78.0;
     /**
      * Trọng lực và vận tốc nhảy êm (~208px độ cao cực đại): đủ lên bục thấp gần đó (180-190px), không lên thẳng bục cao nhất (320-360px).

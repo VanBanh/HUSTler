@@ -19,7 +19,7 @@ public class MidtermSubBoss extends PlatformEnemy {
     public static final double DEFAULT_WIDTH = 64.0;
     public static final double DEFAULT_HEIGHT = 82.0;
     public static final double DEFAULT_MAX_HEALTH = 360.0;
-    public static final double DEFAULT_DAMAGE = 16.0;
+    public static final double DEFAULT_DAMAGE = 18.0;
     public static final double DEFAULT_SPEED = 160.0;
 
     public static final double GRAVITY = 1250.0;

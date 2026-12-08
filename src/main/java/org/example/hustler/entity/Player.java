@@ -590,7 +590,9 @@ public class Player extends Entity implements Combatable {
             return damageTaken;
         }
 
-        double damageTaken = Math.max(1.0, incomingDamage - def);
+        // Không bật khiên: trừ giáp nhưng giữ sàn tối thiểu 35% sát thương gốc (giáp giảm tối đa 65%, không bị ép về -1 ở cuối game)
+        double minUnblockedDamage = Math.max(1.0, incomingDamage * 0.35);
+        double damageTaken = Math.max(minUnblockedDamage, incomingDamage - def);
         setHp(hp - damageTaken);
 
         this.invincibilityTimer = INVINCIBILITY_DURATION;
@@ -657,7 +659,7 @@ public class Player extends Entity implements Combatable {
         this.maxExp *= 1.4;
         this.maxHp += 20.0;
         this.atk += 6.0;
-        this.def += 3.0;
+        this.def += 1.5;
         this.spd += 10.0;
         this.hp = this.maxHp;
         this.lastExecutedSkill = "LEVEL UP! CẤP " + this.lvl;

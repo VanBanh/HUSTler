@@ -29,7 +29,7 @@ public class AsymptotePullSupportBehavior implements SupportZoneBehavior {
                 zoneX, zoneY,
                 ASYMPTOTE_RADIUS, 3.4,
                 ASYMPTOTE_PULL_SPEED,
-                boss.getDamage() * 0.14
+                0.0
         ).withLabel("lim x->x0 [TIỆM CẬN]");
         boss.spawnLoopZone(pullZone);
 

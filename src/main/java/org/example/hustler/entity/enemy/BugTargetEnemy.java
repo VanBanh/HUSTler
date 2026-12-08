@@ -34,7 +34,7 @@ public class BugTargetEnemy extends Enemy {
 
     public BugTargetEnemy(double x, double y, Enemy shieldedBoss) {
         super("Bug Deadline", x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
-                DEFAULT_MAX_HEALTH, 8.0, 0.0, null);
+                DEFAULT_MAX_HEALTH, 10.0, 0.0, null);
         this.shieldedBoss = shieldedBoss;
         this.baseAnchorY = y;
         this.sprite = loadImageFirstAvailable(getClass(), "/images/enemies/enemy_bug_target.png");

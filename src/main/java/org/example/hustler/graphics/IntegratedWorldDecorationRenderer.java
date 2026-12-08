@@ -337,6 +337,13 @@ public final class IntegratedWorldDecorationRenderer {
     public static void renderNpcs(GraphicsContext gc, JsonNode currentRoom,
                                   double playerCenterX, double playerCenterY,
                                   IntegratedSpriteRenderer spriteRenderer, double animTime) {
+        renderNpcs(gc, currentRoom, playerCenterX, playerCenterY, spriteRenderer, animTime, Set.of());
+    }
+
+    public static void renderNpcs(GraphicsContext gc, JsonNode currentRoom,
+                                  double playerCenterX, double playerCenterY,
+                                  IntegratedSpriteRenderer spriteRenderer, double animTime,
+                                  Set<String> talkedNpcs) {
         if (gc == null || currentRoom == null) {
             return;
         }
@@ -344,6 +351,9 @@ public final class IntegratedWorldDecorationRenderer {
         gc.setTextAlign(TextAlignment.CENTER);
         for (JsonNode npc : currentRoom.path("npcs")) {
             String id = npc.path("id").asText();
+            String dialogueId = npc.path("dialogueId").asText("");
+            String npcKey = id.isBlank() ? dialogueId : id;
+            boolean alreadyTalked = talkedNpcs != null && talkedNpcs.contains(npcKey);
             double nx = npc.path("x").asDouble();
             double ny = npc.path("y").asDouble();
 
@@ -358,18 +368,31 @@ public final class IntegratedWorldDecorationRenderer {
             }
 
             boolean near = Math.abs(playerCenterX - (nx + 25.0)) < 115 && Math.abs(playerCenterY - (ny + 40.0)) < 115;
-            String npcName = npc.path("name").asText() + (near ? " [E]" : "");
+            String baseName = npc.path("name").asText();
+            String npcName;
+            Color borderColor;
+            Color textColor;
+            if (alreadyTalked) {
+                boolean isHealStation = "npc_co_ban_com".equals(id);
+                npcName = "✔ " + baseName + (near && isHealStation ? " [E Hồi HP]" : "");
+                borderColor = near && isHealStation ? Color.web("#4ADE80") : Color.web("#334155");
+                textColor = near && isHealStation ? Color.web("#4ADE80") : Color.web("#94A3B8");
+            } else {
+                npcName = baseName + (near ? " [E]" : "");
+                borderColor = near ? Color.web("#FBBF24") : Color.web("#475569");
+                textColor = near ? Color.web("#FBBF24") : Color.WHITE;
+            }
             double tagW = Math.max(152, npcName.length() * 7.2 + 24);
             double tagX = Math.max(12, Math.min(1280 - tagW - 12, nx + 25 - tagW * 0.5));
             double tagY = ny - 34;
 
             gc.setFill(Color.rgb(15, 23, 42, 0.90));
             gc.fillRoundRect(tagX, tagY, tagW, 24, 8, 8);
-            gc.setStroke(near ? Color.web("#FBBF24") : Color.web("#475569"));
+            gc.setStroke(borderColor);
             gc.setLineWidth(1.3);
             gc.strokeRoundRect(tagX, tagY, tagW, 24, 8, 8);
 
-            gc.setFill(near ? Color.web("#FBBF24") : Color.WHITE);
+            gc.setFill(textColor);
             gc.setFont(TAG_FONT);
             gc.fillText(npcName, tagX + tagW * 0.5, tagY + 16, tagW - 12);
         }

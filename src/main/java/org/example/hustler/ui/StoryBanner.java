@@ -23,7 +23,7 @@ public class StoryBanner {
     private double revealedChars = 0.0;
     private double autoCloseTimer = 0.0;
 
-    private static final double TYPE_SPEED = 48.0; // Ký tự mỗi giây
+    private static final double TYPE_SPEED = 63.0; // Ký tự mỗi giây
 
     public void setWaitForUserAdvance(boolean waitForUserAdvance) {
         this.waitForUserAdvance = waitForUserAdvance;
@@ -33,10 +33,14 @@ public class StoryBanner {
         return waitForUserAdvance;
     }
 
+    public boolean isTextFullyRevealed() {
+        return !active || fullText == null || revealedChars >= fullText.length();
+    }
+
     public void showChapter(String chapterTag, String title, String content) {
-        this.chapterTag = chapterTag;
-        this.title = title;
-        this.fullText = content;
+        this.chapterTag = (chapterTag != null) ? chapterTag : "";
+        this.title = (title != null) ? title : "";
+        this.fullText = (content != null) ? content : "";
         this.active = true;
         this.fadingOut = false;
         this.alpha = 0.0;
@@ -55,11 +59,9 @@ public class StoryBanner {
     }
 
     public void handleAdvanceInput(KeyCode code) {
-        if (!active) return;
+        if (!active || !isTextFullyRevealed()) return;
         if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
-            if (revealedChars < fullText.length()) {
-                revealedChars = fullText.length();
-            } else if (waitForUserAdvance) {
+            if (waitForUserAdvance) {
                 dismissImmediately();
             } else {
                 fadingOut = true;
@@ -68,10 +70,8 @@ public class StoryBanner {
     }
 
     public void handleMouseClick() {
-        if (!active) return;
-        if (revealedChars < fullText.length()) {
-            revealedChars = fullText.length();
-        } else if (waitForUserAdvance) {
+        if (!active || !isTextFullyRevealed()) return;
+        if (waitForUserAdvance) {
             dismissImmediately();
         } else {
             fadingOut = true;
@@ -79,7 +79,7 @@ public class StoryBanner {
     }
 
     public void update(double deltaTime) {
-        if (!active) return;
+        if (!active || deltaTime <= 0.0) return;
 
         if (!fadingOut) {
             alpha = Math.min(1.0, alpha + deltaTime * 2.2);
@@ -160,24 +160,41 @@ public class StoryBanner {
         gc.setFont(titleFont);
         gc.fillText(title, titleX, boxY + 26);
 
-        // Nội dung chạy chữ từng ký tự mượt mà, tự động xuống dòng vừa khung
-        String visibleText = fullText.substring(0, (int) revealedChars);
+        // Nội dung chạy chữ từng ký tự mượt mà (dựa trên bố cục xuống dòng gốc để không nhảy dòng)
         gc.setFont(bodyFont);
         gc.setFill(Color.web("#F1F5F9"));
 
-        List<String> lines = wrapText(visibleText, bodyFont, boxW - 48);
+        boolean fullyRevealed = isTextFullyRevealed();
+        int remaining = fullyRevealed ? Integer.MAX_VALUE : (int) Math.floor(revealedChars);
         double ty = boxY + 54;
-        for (String line : lines) {
-            gc.fillText(line, boxX + 24, ty);
+        for (int i = 0; i < allLines.size() && remaining > 0; i++) {
+            String line = allLines.get(i);
+            if (fullyRevealed || remaining >= line.length()) {
+                gc.fillText(line, boxX + 24, ty);
+                if (!fullyRevealed) {
+                    remaining -= line.length();
+                    if (i < allLines.size() - 1) {
+                        remaining -= 1;
+                    }
+                }
+            } else {
+                gc.fillText(line.substring(0, remaining), boxX + 24, ty);
+                remaining = 0;
+            }
             ty += 23;
         }
 
-        // Gợi ý nhỏ góc phải dưới
+        // Chỉ hiện gợi ý ENTER / SPACE sau khi đã hiện xong toàn bộ nội dung cốt truyện
         gc.setTextAlign(TextAlignment.RIGHT);
-        gc.setFill(Color.web("#94A3B8"));
-        gc.setFont(Font.font("Segoe UI", 12));
-        String hint = (revealedChars < fullText.length()) ? "Nhấn SPACE / Click để hiện nhanh" : "Nhấn ENTER / Click để đóng";
-        gc.fillText(hint, boxX + boxW - 20, boxY + boxH - 12);
+        if (fullyRevealed) {
+            gc.setFill(Color.web("#FACC15"));
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12.5));
+            gc.fillText("Nhấn ENTER / SPACE để tiếp tục  ▶", boxX + boxW - 20, boxY + boxH - 12);
+        } else {
+            gc.setFill(Color.web("#64748B"));
+            gc.setFont(Font.font("Segoe UI", 12));
+            gc.fillText("Đang kể cốt truyện...", boxX + boxW - 20, boxY + boxH - 12);
+        }
 
         gc.restore();
     }

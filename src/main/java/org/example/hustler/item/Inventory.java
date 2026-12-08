@@ -116,6 +116,22 @@ public class Inventory {
             return false; // Ô này đang trống
         }
 
+        // Chặn trang bị cộng dồn nhiều bản sao của cùng 1 loại EquipmentItem (ví dụ nhiều Thẻ Sinh Viên / Bút Chì 2B)
+        if (item instanceof EquipmentItem eq && !eq.isEquipped()) {
+            for (int i = 0; i < capacity; i++) {
+                if (i == index) {
+                    continue;
+                }
+                Item other = slots.get(i);
+                if (other instanceof EquipmentItem otherEq
+                        && otherEq.isEquipped()
+                        && eq.getId() != null
+                        && eq.getId().equals(otherEq.getId())) {
+                    return false;
+                }
+            }
+        }
+
         boolean consumed = item.useItem(player);
         if (consumed) {
             // Đặt ô này thành null, không làm xê dịch các ô khác

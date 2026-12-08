@@ -25,7 +25,7 @@ public class FailedCourseEnemy extends PlatformEnemy {
     public static final double DEFAULT_WIDTH = 54.0;
     public static final double DEFAULT_HEIGHT = 60.0;
     public static final double DEFAULT_MAX_HEALTH = 120.0;
-    public static final double DEFAULT_DAMAGE = 20.0;
+    public static final double DEFAULT_DAMAGE = 18.0;
     public static final double DEFAULT_SPEED = 135.0;
     public static final double GRAVITY = 1050.0;
     public static final double JUMP_VELOCITY = -640.0;

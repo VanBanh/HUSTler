@@ -20,7 +20,7 @@ public class BomberGuardEnemy extends PlatformEnemy {
     public static final double DEFAULT_WIDTH = 36.0;
     public static final double DEFAULT_HEIGHT = 42.0;
     public static final double DEFAULT_MAX_HEALTH = 38.0;
-    public static final double DEFAULT_DAMAGE = 26.0;
+    public static final double DEFAULT_DAMAGE = 28.0;
     public static final double DEFAULT_SPEED = 168.0;
     public static final double GRAVITY = 980.0;
     public static final double JUMP_VELOCITY = -630.0;

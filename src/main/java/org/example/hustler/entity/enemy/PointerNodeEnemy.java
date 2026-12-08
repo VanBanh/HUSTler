@@ -36,7 +36,7 @@ public class PointerNodeEnemy extends Enemy {
 
     public PointerNodeEnemy(double x, double y, Enemy linkedBoss, String pointerLabel) {
         super("Con Trỏ Hồi Máu", x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT,
-                DEFAULT_MAX_HEALTH, 8.0, 0.0, null);
+                DEFAULT_MAX_HEALTH, 10.0, 0.0, null);
         this.linkedBoss = linkedBoss;
         this.anchorY = y;
         this.pointerLabel = (pointerLabel != null && !pointerLabel.isBlank()) ? pointerLabel : "*ptr";

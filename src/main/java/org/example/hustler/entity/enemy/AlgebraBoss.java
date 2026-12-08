@@ -18,7 +18,7 @@ public class AlgebraBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Đại Số Tuyến Tính";
     public static final double DEFAULT_MAX_HEALTH = 650.0;
-    public static final double DEFAULT_DAMAGE = 11.0;
+    public static final double DEFAULT_DAMAGE = 20.0;
     public static final double DEFAULT_SPEED = 145.0;
 
     public AlgebraBoss(double x, double y) {

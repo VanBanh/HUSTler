@@ -43,7 +43,7 @@ public class DeadlineHybridSupportBehavior implements SupportZoneBehavior {
             InfiniteLoopZone slowZone = new InfiniteLoopZone(
                     zoneX, zoneY,
                     195.0, 3.2, 0.38,
-                    boss.getDamage() * 0.15
+                    0.0
             ).withLabel("DEADLINE!");
             boss.spawnLoopZone(slowZone);
 

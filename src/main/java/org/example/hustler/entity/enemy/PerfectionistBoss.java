@@ -20,7 +20,7 @@ public class PerfectionistBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Kẻ Cầu Toàn (The Perfectionist)";
     public static final double DEFAULT_MAX_HEALTH = 1120.0;
-    public static final double DEFAULT_DAMAGE = 16.0;
+    public static final double DEFAULT_DAMAGE = 34.0;
     public static final double DEFAULT_SPEED = 162.0;
     public static final double SELF_REPAIR_INTERVAL_SECONDS = 12.0;
     public static final double SELF_REPAIR_HEAL_RATIO = 0.025;

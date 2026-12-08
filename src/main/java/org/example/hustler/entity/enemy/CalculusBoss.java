@@ -18,7 +18,7 @@ public class CalculusBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Giải Tích 1";
     public static final double DEFAULT_MAX_HEALTH = 750.0;
-    public static final double DEFAULT_DAMAGE = 12.0;
+    public static final double DEFAULT_DAMAGE = 22.0;
     public static final double DEFAULT_SPEED = 150.0;
 
     public CalculusBoss(double x, double y) {

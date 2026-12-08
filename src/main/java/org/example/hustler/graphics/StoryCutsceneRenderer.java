@@ -15,6 +15,9 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class StoryCutsceneRenderer {
 
     private static WritableImage minhFrontSprite;
@@ -125,6 +128,50 @@ public final class StoryCutsceneRenderer {
         }
         if (line.length() > 0) {
             gc.fillText(line.toString(), x, curY, maxWidth);
+        }
+    }
+
+    /**
+     * Vẽ đoạn văn bản chạy chữ từng ký tự dựa trên bố cục xuống dòng của toàn bộ chuỗi gốc,
+     * tránh hiện tượng nhảy từ sang dòng dưới trong lúc đang gõ chữ.
+     */
+    public static void drawWrappedTextRevealed(
+            GraphicsContext gc, String fullText, int visibleLen,
+            double x, double y, double maxWidth, double lineHeight) {
+        if (fullText == null || fullText.isEmpty() || visibleLen <= 0) return;
+        Font activeFont = gc.getFont();
+        String[] words = fullText.split(" ");
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (measureTextWidth(test, activeFont) > maxWidth && line.length() > 0) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) {
+            lines.add(line.toString());
+        }
+
+        int remaining = Math.min(visibleLen, fullText.length());
+        double curY = y;
+        for (int i = 0; i < lines.size() && remaining > 0; i++) {
+            String ln = lines.get(i);
+            if (remaining >= ln.length()) {
+                gc.fillText(ln, x, curY, maxWidth);
+                remaining -= ln.length();
+                if (i < lines.size() - 1) {
+                    remaining -= 1;
+                }
+            } else {
+                gc.fillText(ln.substring(0, remaining), x, curY, maxWidth);
+                remaining = 0;
+            }
+            curY += lineHeight;
         }
     }
 

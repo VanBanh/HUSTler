@@ -38,7 +38,7 @@ public class MidtermSubBossRule implements InvulnerabilityRule {
         double spawnX = Math.max(120.0, boss.getX() - 160.0);
         double spawnY = boss.getY() + (boss.getHeight() - MidtermSubBoss.DEFAULT_HEIGHT);
         double subMaxHp = Math.max(180.0, boss.getBaseMaxHealth() * 0.45);
-        double subDamage = Math.max(11.0, boss.getBaseDamage() * 0.65);
+        double subDamage = Math.max(14.0, boss.getBaseDamage() * 0.70);
         double subSpeed = Math.max(145.0, boss.getBaseSpeed() * 1.05);
 
         subBoss = createSubBossInstance(boss, spawnX, spawnY, subMaxHp, subDamage, subSpeed);

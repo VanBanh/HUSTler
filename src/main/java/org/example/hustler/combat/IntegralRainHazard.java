@@ -60,9 +60,9 @@ public class IntegralRainHazard extends CombatHazard {
 
         if (player != null && player.isAlive() && !isShelteredUnderPlatform(player, this.lastPlatforms)) {
             if (tickCooldown <= 0) {
-                player.takeDamage(damagePerSecond * 0.25, 0.0, 0.0);
+                player.takeDamage(damagePerSecond * 0.75, 0.0, 0.0);
                 player.applySlow(0.30, 0.75);
-                tickCooldown = 0.22;
+                tickCooldown = 0.55;
             }
         }
     }

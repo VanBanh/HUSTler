@@ -27,7 +27,7 @@ public class CalculusDiveGuardEnemy extends Enemy {
     public static final double DEFAULT_WIDTH = 40.0;
     public static final double DEFAULT_HEIGHT = 40.0;
     public static final double DEFAULT_MAX_HEALTH = 52.0;
-    public static final double DEFAULT_DAMAGE = 13.0;
+    public static final double DEFAULT_DAMAGE = 15.0;
     public static final double DEFAULT_SPEED = 138.0;
     public static final double BASE_DIVE_TELEGRAPH_SECONDS = 0.52;
 

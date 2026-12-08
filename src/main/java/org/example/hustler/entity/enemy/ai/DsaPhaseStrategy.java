@@ -297,7 +297,7 @@ public class DsaPhaseStrategy implements EnemyAIStrategy {
         InfiniteLoopZone zone = new InfiniteLoopZone(
                 zoneCenterX, zoneCenterY,
                 radius, duration, slowFactor,
-                enemy.getDamage() * 0.15
+                0.0
         ).withLabel(zoneLabel);
         enemy.spawnLoopZone(zone);
 

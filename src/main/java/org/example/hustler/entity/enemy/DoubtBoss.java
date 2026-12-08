@@ -26,7 +26,7 @@ public class DoubtBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Bản Ngã Hoài Nghi (The Doubt)";
     public static final double DEFAULT_MAX_HEALTH = 860.0;
-    public static final double DEFAULT_DAMAGE = 15.0;
+    public static final double DEFAULT_DAMAGE = 30.0;
     public static final double DEFAULT_SPEED = 172.0;
     public static final double MAX_AGGRESSION_SPEED_MULTIPLIER = 1.32;
 

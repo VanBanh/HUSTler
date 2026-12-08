@@ -19,6 +19,8 @@ public class GameOverState implements GameState {
     private record DefeatSlide(String timeTag, String eventTag, String locationTag, String title, String narrative) {
     }
 
+    private static final double TYPE_SPEED = 63.0;
+
     private final GameStateManager gsm;
     private final String defeatedLocation;
     private final Supplier<GameState> retryStateFactory;
@@ -26,11 +28,12 @@ public class GameOverState implements GameState {
     private final List<DefeatSlide> slides = new ArrayList<>();
 
     private int currentIndex = 0;
+    private int highestCompletedSlide = -1;
     private int selectedOption = 0; // 0: Chơi lại màn hiện tại, 1: Về Menu chính
     private double elapsedTime = 0.0;
     private double revealedChars = 0.0;
 
-    private double skipBtnX, skipBtnY, skipBtnW, skipBtnH;
+    private double quickRetryBtnX, quickRetryBtnY, quickRetryBtnW, quickRetryBtnH;
     private double retryBtnX, retryBtnY, retryBtnW, retryBtnH;
     private double menuBtnX, menuBtnY, menuBtnW, menuBtnH;
 
@@ -89,6 +92,7 @@ public class GameOverState implements GameState {
     @Override
     public void enter() {
         currentIndex = 0;
+        highestCompletedSlide = -1;
         selectedOption = 0;
         elapsedTime = 0.0;
         revealedChars = 0.0;
@@ -110,6 +114,11 @@ public class GameOverState implements GameState {
         return selectedOption;
     }
 
+    public boolean isCurrentSlideFullyRevealed() {
+        DefeatSlide current = slides.get(currentIndex);
+        return revealedChars >= current.narrative().length();
+    }
+
     @Override
     public void update(double deltaTime) {
         if (deltaTime > 0) {
@@ -117,7 +126,10 @@ public class GameOverState implements GameState {
         }
         DefeatSlide current = slides.get(currentIndex);
         if (revealedChars < current.narrative().length()) {
-            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 58.0);
+            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * TYPE_SPEED);
+        }
+        if (revealedChars >= current.narrative().length() && currentIndex > highestCompletedSlide) {
+            highestCompletedSlide = currentIndex;
         }
     }
 
@@ -128,19 +140,29 @@ public class GameOverState implements GameState {
         StoryCutsceneRenderer.renderBackdropGrid(gc, w, h);
 
         DefeatSlide slide = slides.get(currentIndex);
+        boolean ready = isCurrentSlideFullyRevealed();
         double marginX = Math.max(36.0, w * 0.03);
         double topY = 20.0;
         double topH = 38.0;
 
-        skipBtnW = 168.0;
-        skipBtnH = topH;
-        skipBtnX = w - marginX - skipBtnW;
-        skipBtnY = topY;
+        boolean showQuickRetry = isFinalSlide() && ready;
+        if (showQuickRetry) {
+            quickRetryBtnW = 168.0;
+            quickRetryBtnH = topH;
+            quickRetryBtnX = w - marginX - quickRetryBtnW;
+            quickRetryBtnY = topY;
+        } else {
+            quickRetryBtnW = 0.0;
+            quickRetryBtnH = 0.0;
+        }
 
         double dotsTotalW = slides.size() * 24.0 - 10.0;
+        double maxHeaderW = showQuickRetry
+                ? (quickRetryBtnX - marginX - dotsTotalW - 44.0)
+                : (w - marginX * 2 - dotsTotalW - 28.0);
         String headerText = "✕  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag();
         double headerBoxW = StoryCutsceneRenderer.drawCutsceneHeader(
-                gc, marginX, topY, topH, skipBtnX - marginX - dotsTotalW - 44.0,
+                gc, marginX, topY, topH, maxHeaderW,
                 headerText, Color.web("#2B0912"), Color.web("#EF4444"), Color.web("#FACC15"), Color.web("#FECACA"));
 
         double dotsStartX = marginX + headerBoxW + 22.0;
@@ -159,13 +181,14 @@ public class GameOverState implements GameState {
             }
         }
 
-        StoryCutsceneRenderer.drawPixelFrame(gc, skipBtnX, skipBtnY, skipBtnW, skipBtnH,
-                Color.web("#111827"), Color.web("#64748B"), Color.web("#FACC15"));
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
-        gc.setFill(Color.web("#E2E8F0"));
-        gc.fillText(isFinalSlide() ? "CHƠI LẠI [R]  ↻" : "BỎ QUA [ESC]  »",
-                skipBtnX + skipBtnW * 0.5, skipBtnY + 24);
+        if (showQuickRetry) {
+            StoryCutsceneRenderer.drawPixelFrame(gc, quickRetryBtnX, quickRetryBtnY, quickRetryBtnW, quickRetryBtnH,
+                    Color.web("#111827"), Color.web("#64748B"), Color.web("#FACC15"));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
+            gc.setFill(Color.web("#E2E8F0"));
+            gc.fillText("CHƠI LẠI [R]  ↻", quickRetryBtnX + quickRetryBtnW * 0.5, quickRetryBtnY + 24);
+        }
 
         // Khung minh họa cốt truyện
         double artW = Math.min(w - marginX * 2 - 140.0, 980.0);
@@ -186,7 +209,7 @@ public class GameOverState implements GameState {
             gc.restore();
         }
 
-        // Khung lời dẫn truyện + nút lựa chọn ở cảnh cuối
+        // Khung lời dẫn truyện + nút lựa chọn ở cảnh cuối (chỉ hiện sau khi đọc xong)
         double boxX = marginX + 70.0;
         double boxW = w - (marginX + 70.0) * 2;
         double boxY = artY + artH + 20.0;
@@ -207,10 +230,10 @@ public class GameOverState implements GameState {
         int visibleLen = Math.max(0, Math.min((int) Math.floor(revealedChars), slide.narrative().length()));
         gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 16));
         gc.setFill(Color.web("#F1F5F9"));
-        StoryCutsceneRenderer.drawWrappedText(gc, slide.narrative().substring(0, visibleLen),
+        StoryCutsceneRenderer.drawWrappedTextRevealed(gc, slide.narrative(), visibleLen,
                 boxX + 32.0, boxY + 66.0, boxW - 64.0, 24.0);
 
-        if (isFinalSlide()) {
+        if (isFinalSlide() && ready) {
             double btnW = Math.min(360.0, boxW - 64.0);
             double btnH = 34.0;
             retryBtnW = btnW;
@@ -231,16 +254,22 @@ public class GameOverState implements GameState {
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 12.5));
             gc.setFill(Color.web("#94A3B8"));
-            gc.fillText("↑ / ↓ : Chọn   •   ENTER : Xác nhận   •   R : Chơi lại nhanh",
+            gc.fillText("↑ / ↓ : Chọn   •   ENTER / SPACE : Xác nhận   •   R : Chơi lại",
                     boxX + boxW * 0.5, boxY + boxH - 12.0);
         } else {
             retryBtnW = 0;
             menuBtnW = 0;
             gc.setTextAlign(TextAlignment.RIGHT);
-            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
-            gc.setFill(Color.web("#FACC15"));
-            gc.fillText("Nhấn ENTER / SPACE để tiếp tục  ▶   (R: Chơi lại nhanh)",
-                    boxX + boxW - 32.0, boxY + boxH - 14.0);
+            if (ready) {
+                gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
+                gc.setFill(Color.web("#FACC15"));
+                gc.fillText("Nhấn ENTER / SPACE để tiếp tục  ▶",
+                        boxX + boxW - 32.0, boxY + boxH - 14.0);
+            } else {
+                gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 12.5));
+                gc.setFill(Color.web("#64748B"));
+                gc.fillText("Đang kể cốt truyện...", boxX + boxW - 32.0, boxY + boxH - 14.0);
+            }
         }
     }
 
@@ -259,59 +288,51 @@ public class GameOverState implements GameState {
     @Override
     public void handleKeyPressed(KeyEvent e) {
         KeyCode code = e.getCode();
-        if (code == KeyCode.R) {
-            triggerRetry();
+        if (code == KeyCode.LEFT || code == KeyCode.A) {
+            if (currentIndex > 0) {
+                currentIndex--;
+                revealedChars = (currentIndex <= highestCompletedSlide)
+                        ? slides.get(currentIndex).narrative().length()
+                        : 0.0;
+            }
             return;
         }
-        if (code == KeyCode.ESCAPE) {
-            jumpToFinalSlide();
+        if (!isCurrentSlideFullyRevealed()) {
             return;
         }
         if (isFinalSlide()) {
-            if (code == KeyCode.UP || code == KeyCode.W) {
+            if (code == KeyCode.R) {
+                triggerRetry();
+            } else if (code == KeyCode.UP || code == KeyCode.W) {
                 selectedOption = 0;
             } else if (code == KeyCode.DOWN || code == KeyCode.S) {
                 selectedOption = 1;
-            } else if (code == KeyCode.LEFT || code == KeyCode.A) {
-                currentIndex--;
-                revealedChars = slides.get(currentIndex).narrative().length();
             } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
-                DefeatSlide current = slides.get(currentIndex);
-                if (revealedChars < current.narrative().length()) {
-                    revealedChars = current.narrative().length();
-                } else if (selectedOption == 0) {
+                if (selectedOption == 0) {
                     triggerRetry();
                 } else {
                     triggerMainMenu();
                 }
             }
-        } else {
-            if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
-                advanceSlide();
-            } else if (code == KeyCode.LEFT || code == KeyCode.A) {
-                if (currentIndex > 0) {
-                    currentIndex--;
-                    revealedChars = slides.get(currentIndex).narrative().length();
-                }
-            }
+        } else if (code == KeyCode.ENTER || code == KeyCode.SPACE || code == KeyCode.RIGHT || code == KeyCode.D) {
+            advanceSlide();
         }
     }
 
     @Override
     public void handleMouseClicked(MouseEvent e) {
+        if (!isCurrentSlideFullyRevealed()) {
+            return;
+        }
         double mx = e.getX();
         double my = e.getY();
 
-        if (mx >= skipBtnX && mx <= skipBtnX + skipBtnW && my >= skipBtnY && my <= skipBtnY + skipBtnH) {
-            if (isFinalSlide()) {
-                triggerRetry();
-            } else {
-                jumpToFinalSlide();
-            }
-            return;
-        }
-
         if (isFinalSlide()) {
+            if (quickRetryBtnW > 0 && mx >= quickRetryBtnX && mx <= quickRetryBtnX + quickRetryBtnW
+                    && my >= quickRetryBtnY && my <= quickRetryBtnY + quickRetryBtnH) {
+                triggerRetry();
+                return;
+            }
             if (retryBtnW > 0 && mx >= retryBtnX && mx <= retryBtnX + retryBtnW && my >= retryBtnY && my <= retryBtnY + retryBtnH) {
                 selectedOption = 0;
                 triggerRetry();
@@ -320,11 +341,6 @@ public class GameOverState implements GameState {
             if (menuBtnW > 0 && mx >= menuBtnX && mx <= menuBtnX + menuBtnW && my >= menuBtnY && my <= menuBtnY + menuBtnH) {
                 selectedOption = 1;
                 triggerMainMenu();
-                return;
-            }
-            DefeatSlide current = slides.get(currentIndex);
-            if (revealedChars < current.narrative().length()) {
-                revealedChars = current.narrative().length();
             }
         } else {
             advanceSlide();
@@ -336,21 +352,15 @@ public class GameOverState implements GameState {
     }
 
     private void advanceSlide() {
-        DefeatSlide current = slides.get(currentIndex);
-        if (revealedChars < current.narrative().length()) {
-            revealedChars = current.narrative().length();
+        if (!isCurrentSlideFullyRevealed()) {
             return;
         }
         if (currentIndex < slides.size() - 1) {
             currentIndex++;
-            revealedChars = 0.0;
+            revealedChars = (currentIndex <= highestCompletedSlide)
+                    ? slides.get(currentIndex).narrative().length()
+                    : 0.0;
         }
-    }
-
-    private void jumpToFinalSlide() {
-        currentIndex = slides.size() - 1;
-        revealedChars = slides.get(currentIndex).narrative().length();
-        selectedOption = 0;
     }
 
     private void triggerRetry() {

@@ -31,6 +31,7 @@ import org.example.hustler.entity.enemy.EnemyFactory;
 import org.example.hustler.entity.enemy.FGradeEnemy;
 import org.example.hustler.entity.enemy.FailedCourseEnemy;
 import org.example.hustler.entity.enemy.MidtermSubBoss;
+import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PlatformEnemy;
 import org.example.hustler.entity.enemy.PointerNodeEnemy;
 import org.example.hustler.entity.enemy.RecursiveSubBoss;
@@ -87,6 +88,12 @@ public class IntegratedPlayingState implements GameState {
     public static final double ROOM_HEIGHT = 720.0;
     public static final double GROUND_Y = 620.0;
 
+    // Tỷ lệ rơi vật phẩm thấp để giữ độ thử thách (Boss 40%, Boss phụ 20%, Quái thường 10%, Lính/Phân thân 5%, Bug/Con trỏ 0%)
+    public static final double BOSS_DROP_CHANCE = 0.40;
+    public static final double SUB_BOSS_DROP_CHANCE = 0.20;
+    public static final double REGULAR_ENEMY_DROP_CHANCE = 0.10;
+    public static final double MINION_DROP_CHANCE = 0.05;
+
     private static final List<String> CAMPAIGN_ORDER = List.of(
             "cong_parabol",
             "cantin_d3",
@@ -115,6 +122,7 @@ public class IntegratedPlayingState implements GameState {
     private final Set<String> collectedRelics = new HashSet<>();
     private final Set<String> combatClearedRooms = new HashSet<>();
     private final Set<String> npcStoryFlags = new HashSet<>();
+    private final Set<String> talkedNpcs = new HashSet<>();
     private final Set<String> shownChapterIntros = new HashSet<>();
     private final Set<String> shownTransitions = new HashSet<>();
 
@@ -140,8 +148,7 @@ public class IntegratedPlayingState implements GameState {
     private double playerDropTimer = 0.0;
     private double promiseFlashTimer = -1.0;
 
-    // Hàng đợi cốt truyện đầu mỗi màn (ngưng đọng thời gian cho tới khi trò chuyện xong hết cốt truyện)
-    private String pendingPreBattleDialogueId = null;
+    // Hàng đợi cốt truyện đầu mỗi màn (ngưng đọng thời gian cho tới khi đọc xong Banner chương & Boss Intro)
     private PendingBossIntro pendingBossIntro = null;
     private boolean waitingForCombatStart = false;
 
@@ -260,7 +267,6 @@ public class IntegratedPlayingState implements GameState {
             itemDropManager.clear();
             spriteRenderer.resetRoomCache();
             bossWasShielded = false;
-            pendingPreBattleDialogueId = null;
             pendingBossIntro = null;
             waitingForCombatStart = false;
             storyBanner.dismissImmediately();
@@ -380,28 +386,18 @@ public class IntegratedPlayingState implements GameState {
     }
 
     /**
-     * Trả về {@code true} khi thời gian chiến đấu đang bị ngưng đọng để người chơi đọc/trò chuyện hết cốt truyện
-     * đầu màn (Banner chương -> Hội thoại NPC mở màn -> Boss Intro) hoặc khi đang trò chuyện với NPC trong màn.
+     * Trả về {@code true} khi thời gian chiến đấu đang bị ngưng đọng để người chơi đọc hết cốt truyện
+     * đầu màn (Banner chương -> Boss Intro) hoặc khi người chơi chủ động trò chuyện với NPC trong màn.
      */
     public boolean isStoryFrozen() {
         return dialogueBox.isActive()
                 || storyBanner.isActive()
                 || bossIntroBanner.isBossIntroActive()
-                || pendingPreBattleDialogueId != null
                 || pendingBossIntro != null;
     }
 
     private void advancePendingPreStageStory() {
         if (storyBanner.isActive() || dialogueBox.isActive() || bossIntroBanner.isBossIntroActive()) {
-            return;
-        }
-        if (pendingPreBattleDialogueId != null) {
-            String dialogueId = pendingPreBattleDialogueId;
-            pendingPreBattleDialogueId = null;
-            pressedKeys.clear();
-            player.setBlocking(false);
-            stopShieldSfx();
-            dialogueBox.startDialogue(dialogueId, this::handleDialogueAction);
             return;
         }
         if (pendingBossIntro != null) {
@@ -425,7 +421,6 @@ public class IntegratedPlayingState implements GameState {
         storyBanner.dismissImmediately();
         bossIntroBanner.dismissBossIntro();
         dialogueBox.close();
-        pendingPreBattleDialogueId = null;
         pendingBossIntro = null;
         waitingForCombatStart = false;
         syncRoomBgm();
@@ -488,11 +483,6 @@ public class IntegratedPlayingState implements GameState {
             }
             if (storyBanner.isActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
                 storyBanner.handleAdvanceInput(code);
-                advancePendingPreStageStory();
-                return;
-            }
-            if (bossIntroBanner.isBossIntroActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
-                bossIntroBanner.dismissBossIntro();
                 advancePendingPreStageStory();
                 return;
             }
@@ -638,11 +628,6 @@ public class IntegratedPlayingState implements GameState {
         if (storyBanner.isActive()) {
             storyBanner.handleMouseClick();
             advancePendingPreStageStory();
-            return;
-        }
-        if (bossIntroBanner.isBossIntroActive()) {
-            bossIntroBanner.dismissBossIntro();
-            advancePendingPreStageStory();
         }
     }
 
@@ -698,6 +683,8 @@ public class IntegratedPlayingState implements GameState {
         if (player.getInventory().useItem(slot, player)) {
             SoundManager.getInstance().playSfx("sfx_pick_up");
             showNotification("Đã dùng / trang bị: " + itemName + "!", 2.0);
+        } else if (item instanceof org.example.hustler.item.EquipmentItem) {
+            showNotification("Bạn đã trang bị [" + itemName + "] rồi (không thể cộng dồn)!", 2.2);
         }
     }
 
@@ -744,16 +731,32 @@ public class IntegratedPlayingState implements GameState {
             }
         }
 
-        // 3. Nói chuyện với NPC gần nhất
+        // 3. Nói chuyện với NPC gần nhất (mỗi NPC chỉ trò chuyện đúng 1 lần)
+        String alreadyTalkedNpcName = null;
         for (JsonNode npc : currentRoom.path("npcs")) {
             double npcX = npc.path("x").asDouble();
             double npcY = npc.path("y").asDouble();
             if (Math.abs(player.getCenterX() - (npcX + 25.0)) < 115.0
                     && Math.abs(player.getCenterY() - (npcY + 40.0)) < 115.0) {
+                String dialogueId = npc.path("dialogueId").asText("dialogue_tuan_parabol");
+                String npcId = npc.path("id").asText("");
+                String npcKey = npcId.isBlank() ? dialogueId : npcId;
+
+                if (talkedNpcs.contains(npcKey)) {
+                    if ("npc_co_ban_com".equals(npcKey) && player.getHp() < player.getMaxHp()) {
+                        player.healFull();
+                        SoundManager.getInstance().playSfx("sfx_collectable");
+                        showNotification("Cô Bán Cơm D3: Ăn thêm suất cơm nhé! Đã hồi đầy 100% HP!", 2.4);
+                        return;
+                    }
+                    alreadyTalkedNpcName = npc.path("name").asText("NPC");
+                    continue;
+                }
+
+                talkedNpcs.add(npcKey);
                 pressedKeys.clear();
                 player.setBlocking(false);
                 stopShieldSfx();
-                String dialogueId = npc.path("dialogueId").asText("dialogue_tuan_parabol");
                 dialogueBox.startDialogue(dialogueId, this::handleDialogueAction);
                 return;
             }
@@ -774,6 +777,10 @@ public class IntegratedPlayingState implements GameState {
                 transitionToRoomWithStory(targetRoom, targetX, targetY);
                 return;
             }
+        }
+
+        if (alreadyTalkedNpcName != null) {
+            showNotification("Bạn đã trò chuyện với " + alreadyTalkedNpcName + " rồi.", 2.0);
         }
     }
 
@@ -881,6 +888,7 @@ public class IntegratedPlayingState implements GameState {
         }
         animTime += deltaTime;
         storyBanner.update(deltaTime);
+        dialogueBox.update(deltaTime);
         bossIntroBanner.update(deltaTime);
         if (notificationTimer > 0.0) {
             notificationTimer = Math.max(0.0, notificationTimer - deltaTime);
@@ -915,6 +923,9 @@ public class IntegratedPlayingState implements GameState {
         if (isStoryFrozen()) {
             advancePendingPreStageStory();
             return;
+        }
+        if (waitingForCombatStart) {
+            advancePendingPreStageStory();
         }
 
         // 1. Di chuyển & Vật lý Player (TV2 đầy đủ Dash/Combo/Coyote + One-way Platform TV3/TV5)
@@ -1201,10 +1212,8 @@ public class IntegratedPlayingState implements GameState {
         );
 
         double expReward;
-        boolean guaranteedDrop = false;
         if (enemy instanceof CourseBoss) {
             expReward = 160.0;
-            guaranteedDrop = true;
             player.heal(player.getMaxHp() * 0.25);
             player.addEnergy(35.0);
             SoundManager.getInstance().playSfx("sfx_explosion");
@@ -1218,7 +1227,6 @@ public class IntegratedPlayingState implements GameState {
         } else if (enemy instanceof MidtermSubBoss || enemy instanceof DerivativeSubBoss
                 || enemy instanceof RecursiveSubBoss) {
             expReward = 65.0;
-            guaranteedDrop = true;
             SoundManager.getInstance().playSfx("sfx_shieldbreak");
         } else if (enemy instanceof FGradeEnemy || enemy instanceof FailedCourseEnemy) {
             expReward = 35.0;
@@ -1231,13 +1239,33 @@ public class IntegratedPlayingState implements GameState {
         damagePopups.add(new DamagePopup(
                 enemy.getCenterX() - 24, enemy.getY() - 22, "+" + Math.round(expReward) + " EXP", Color.web("#4ADE80")));
 
-        // Rơi vật phẩm HUST (TV2 ItemDropManager)
-        if (guaranteedDrop || ThreadLocalRandom.current().nextDouble() < 0.45) {
+        // Rơi vật phẩm HUST theo tỷ lệ thấp (TV2 ItemDropManager)
+        double dropChance = resolveDropChance(enemy);
+        if (dropChance > 0.0 && ThreadLocalRandom.current().nextDouble() < dropChance) {
             double dropX = Math.clamp(enemy.getCenterX() - 14.0, 56.0, ROOM_WIDTH - 86.0);
             double dropY = GROUND_Y - 34.0;
             Item drop = createNextHustDrop(dropX, dropY, enemy instanceof CourseBoss);
             itemDropManager.spawnDrop(drop, dropX, dropY);
         }
+    }
+
+    public static double resolveDropChance(Enemy enemy) {
+        if (enemy == null || enemy instanceof BugTargetEnemy || enemy instanceof PointerNodeEnemy) {
+            return 0.0;
+        }
+        if (enemy instanceof CourseBoss) {
+            return BOSS_DROP_CHANCE;
+        }
+        if (enemy instanceof MidtermSubBoss) {
+            return SUB_BOSS_DROP_CHANCE;
+        }
+        if (enemy instanceof MiniFailedCourseEnemy) {
+            return MINION_DROP_CHANCE;
+        }
+        if (enemy instanceof FGradeEnemy || enemy instanceof FailedCourseEnemy) {
+            return REGULAR_ENEMY_DROP_CHANCE;
+        }
+        return MINION_DROP_CHANCE;
     }
 
     private Item createNextHustDrop(double x, double y, boolean fromBoss) {
@@ -1424,7 +1452,8 @@ public class IntegratedPlayingState implements GameState {
         IntegratedWorldDecorationRenderer.renderPlatforms(gc, currentRoom, currentRoomId);
         IntegratedWorldDecorationRenderer.renderRelic(gc, currentRoom, collectedRelics, currentRoomId, animTime);
         IntegratedWorldDecorationRenderer.renderPortals(gc, currentRoom, this::canEnterRoom, this::getRoomDisplayName, animTime);
-        IntegratedWorldDecorationRenderer.renderNpcs(gc, currentRoom, player.getCenterX(), player.getCenterY(), spriteRenderer, animTime);
+        IntegratedWorldDecorationRenderer.renderNpcs(gc, currentRoom, player.getCenterX(), player.getCenterY(),
+                spriteRenderer, animTime, talkedNpcs);
 
         if ("hanh_lang_tot_nghiep".equals(currentRoomId)) {
             IntegratedWorldDecorationRenderer.renderAge18PromiseGhost(gc, player.getCenterX(), player.getCenterY(), animTime);
@@ -1509,11 +1538,13 @@ public class IntegratedPlayingState implements GameState {
             String freezeMsg;
             if (bossIntroBanner.isBossIntroActive() && currentWaveNumber > 1) {
                 freezeMsg = "⚡  ĐỢT " + currentWaveNumber + "/" + totalWavesInRoom
-                        + " XUẤT HIỆN  •  Nhấn [SPACE] hoặc [ENTER] để nghênh chiến";
+                        + " XUẤT HIỆN  •  Chuẩn bị nghênh chiến...";
+            } else if (dialogueBox.isActive()) {
+                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang trò chuyện cùng nhân vật";
             } else if (waitingForCombatStart) {
-                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Trò chuyện xong cốt truyện để bắt đầu chiến đấu";
+                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đọc xong cốt truyện để bắt đầu chiến đấu";
             } else {
-                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang trò chuyện cốt truyện";
+                freezeMsg = "⏸  NGƯNG ĐỌNG THỜI GIAN  •  Đang đọc cốt truyện";
             }
             gc.fillText(freezeMsg, ROOM_WIDTH * 0.5, pillY + 19.5, pillW - 24.0);
         } finally {
@@ -1636,22 +1667,16 @@ public class IntegratedPlayingState implements GameState {
 
     private void triggerRoomEntrancePresentation(String roomId) {
         switch (roomId) {
-            case "cong_parabol" -> {
-                storyBanner.showChapter(
-                        "CHƯƠNG I  •  CỔNG PARABOL (NĂM NHẤT)",
-                        "NGÀY NHẬP HỌC — GIẤC MƠ MÀU HỒNG",
-                        "Nắng thu rực rỡ trước Cổng Parabol. Tuấn đang đứng đợi phía trước — hãy trò chuyện xong với Tuấn và nhảy lên bệ cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] để bắt đầu Năm Nhất!"
-                );
-                pendingPreBattleDialogueId = "dialogue_tuan_parabol";
-            }
-            case "cantin_d3" -> {
-                storyBanner.showChapter(
-                        "CHƯƠNG I  •  CĂN TIN D3 (TRẠM NGHỈ CHÂN)",
-                        "BỮA CƠM SƯỜN TRƯỚC CỬA ẢI ĐẠI CƯƠNG",
-                        "Khu vực an toàn! Gặp Cô Bán Cơm D3 [E] để hồi đầy 100% HP bất cứ lúc nào và nghe Nam cảnh báo về 2 môn Toán Đại Cương đang chờ bên Giảng Đường D3."
-                );
-                pendingPreBattleDialogueId = "dialogue_nam_d3";
-            }
+            case "cong_parabol" -> storyBanner.showChapter(
+                    "CHƯƠNG I  •  CỔNG PARABOL (NĂM NHẤT)",
+                    "NGÀY NHẬP HỌC — GIẤC MƠ MÀU HỒNG",
+                    "Nắng thu rực rỡ trước Cổng Parabol. Tuấn đang đứng đợi phía trước — hãy lại gần nhấn [E] trò chuyện với Tuấn và nhảy lên bệ cao nhặt [Giấy Báo Trúng Tuyển ĐHBK] để bắt đầu Năm Nhất!"
+            );
+            case "cantin_d3" -> storyBanner.showChapter(
+                    "CHƯƠNG I  •  CĂN TIN D3 (TRẠM NGHỈ CHÂN)",
+                    "BỮA CƠM SƯỜN TRƯỚC CỬA ẢI ĐẠI CƯƠNG",
+                    "Khu vực an toàn! Gặp Cô Bán Cơm D3 [E] để hồi đầy 100% HP bất cứ lúc nào và gặp Nam ở tầng trên để nghe cảnh báo về 2 môn Toán Đại Cương đang chờ bên Giảng Đường D3."
+            );
             case "giang_duong_d3" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG I  •  GIẢNG ĐƯỜNG D3 (CỬA ẢI TOÁN ĐẠI CƯƠNG)",
@@ -1665,21 +1690,17 @@ public class IntegratedPlayingState implements GameState {
                         Color.web("#EF4444")
                 );
             }
-            case "thu_vien_tqb" -> {
-                storyBanner.showChapter(
-                        "CHƯƠNG II  •  THƯ VIỆN TQB 23:30 (NĂM HAI)",
-                        "KHI THỰC TẾ BẮT ĐẦU NGHIỀN NÁT ƯỚC MƠ",
-                        "Ánh đèn huỳnh quang lạnh lẽo giữa đêm. Trò chuyện cùng Linh rồi quét sạch Điểm F & Trượt Môn, nhặt [Ly Cà Phê Đá Tan] trên tầng cao."
-                );
-                pendingPreBattleDialogueId = "dialogue_linh_tqb";
-            }
+            case "thu_vien_tqb" -> storyBanner.showChapter(
+                    "CHƯƠNG II  •  THƯ VIỆN TQB 23:30 (NĂM HAI)",
+                    "KHI THỰC TẾ BẮT ĐẦU NGHIỀN NÁT ƯỚC MƠ",
+                    "Ánh đèn huỳnh quang lạnh lẽo giữa đêm. Lại gần Linh [E] để trò chuyện, quét sạch Điểm F & Trượt Môn và nhặt [Ly Cà Phê Đá Tan] trên tầng cao."
+            );
             case "phong_may_lab" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG II  •  PHÒNG MÁY TÍNH & LAB",
                         "VÒNG LẶP VÔ HẠN — CTDL & GIẢI THUẬT",
-                        "Đồng hồ đếm ngược đỏ rực trên tường! Nghe Nam báo tình hình rồi đối mặt Boss CTDL & Giải Thuật — cẩn thận vùng tua ngược và đạn rẽ nhánh cây nhị phân!"
+                        "Đồng hồ đếm ngược đỏ rực trên tường! Gặp Nam [E] nghe tình hình rồi đối mặt Boss CTDL & Giải Thuật — cẩn thận vùng tua ngược và đạn rẽ nhánh cây nhị phân!"
                 );
-                pendingPreBattleDialogueId = "dialogue_nam_lab";
                 pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG II • VÒNG LẶP VÔ HẠN",
                         "THE INFINITE LOOP — CTDL & GIẢI THUẬT",
@@ -1687,21 +1708,17 @@ public class IntegratedPlayingState implements GameState {
                         Color.web("#A855F7")
                 );
             }
-            case "stadium_hust" -> {
-                storyBanner.showChapter(
-                        "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
-                        "ĐÁY SÂU CỦA CÔ ĐỘC",
-                        "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Hãy lắng nghe lời động viên từ Thầy Giáo Thể Chất rồi vượt qua cơn bão Điểm F & Trượt Môn để trở về KTX!"
-                );
-                pendingPreBattleDialogueId = "dialogue_giang_vien";
-            }
+            case "stadium_hust" -> storyBanner.showChapter(
+                    "CHƯƠNG III  •  SVĐ BÁCH KHOA ĐÊM MƯA (NĂM BA)",
+                    "ĐÁY SÂU CỦA CÔ ĐỘC",
+                    "Mưa rơi nặng hạt trên đường chạy Bách Khoa. Gặp Thầy Giáo Thể Chất [E] trên khán đài rồi vượt qua cơn bão Điểm F & Trượt Môn để trở về KTX!"
+            );
             case "ktx_me_cung" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG III  •  KTX U ÁM & MÊ CUNG CODE",
                         "TRẬN ĐẤU GƯƠNG 1-VS-1",
-                        "Bóng tối mang chính hình hài Minh Khôi đang đứng chờ phía trước — càng ít máu càng nhanh! Hãy đọc [Bức Thư Của Nam] trước khi đối mặt Bản Ngã Hoài Nghi."
+                        "Bóng tối mang chính hình hài Minh Khôi đang đứng chờ phía trước — càng ít máu càng nhanh! Hãy lại gần đọc [Bức Thư Của Nam] [E] trước khi đối mặt Bản Ngã Hoài Nghi."
                 );
-                pendingPreBattleDialogueId = "dialogue_nam_ktx";
                 pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG III • ĐỐI DIỆN CHÍNH BẢN THÂN",
                         "THE DOUBT — BẢN NGÃ HOÀI NGHI",
@@ -1709,21 +1726,17 @@ public class IntegratedPlayingState implements GameState {
                         Color.web("#C084FC")
                 );
             }
-            case "khuon_vien_c1" -> {
-                storyBanner.showChapter(
-                        "CHƯƠNG IV  •  KHUÔN VIÊN C1 NẮNG CHIỀU (NĂM TƯ)",
-                        "THE AWAKENING — ĐỨNG DẬY SAU THẤT BẠI",
-                        "Nắng chiều ấm áp trở lại trên sân C1! Tái hợp cùng Tuấn & Linh trước khi dọn dẹp tàn dư Trượt Môn và nhặt [Bản Vẽ Dự Án Chung]."
-                );
-                pendingPreBattleDialogueId = "dialogue_tuan_linh_c1";
-            }
+            case "khuon_vien_c1" -> storyBanner.showChapter(
+                    "CHƯƠNG IV  •  KHUÔN VIÊN C1 NẮNG CHIỀU (NĂM TƯ)",
+                    "THE AWAKENING — ĐỨNG DẬY SAU THẤT BẠI",
+                    "Nắng chiều ấm áp trở lại trên sân C1! Tái hợp cùng Tuấn & Linh [E] rồi dọn dẹp tàn dư Trượt Môn và nhặt [Bản Vẽ Dự Án Chung]."
+            );
             case "phong_nghien_cuu" -> {
                 storyBanner.showChapter(
                         "CHƯƠNG IV  •  PHÒNG NGHIÊN CỨU & TRIỂN LÃM",
                         "TÀI NĂNG KHÔNG BẰNG SỰ KIÊN TRÌ",
-                        "Nghe Thầy Hướng Dẫn dặn dò rồi hạ gục Kẻ Cầu Toàn (dùng Chưởng Choáng [I] để ngắt giao thức tự sửa chữa!) để mở cánh cửa Học Kỳ Cuối!"
+                        "Gặp Thầy Hướng Dẫn [E] rồi hạ gục Kẻ Cầu Toàn (dùng Chưởng Choáng [I] để ngắt giao thức tự sửa chữa!) để mở cánh cửa Học Kỳ Cuối!"
                 );
-                pendingPreBattleDialogueId = "dialogue_thay_huong_dan";
                 pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG IV • CẠM BẪY CỦA SỰ CẦU TOÀN",
                         "THE PERFECTIONIST — CỖ MÁY CẦU TOÀN",
@@ -1735,9 +1748,8 @@ public class IntegratedPlayingState implements GameState {
                 storyBanner.showChapter(
                         "CHƯƠNG V  •  GIẢNG ĐƯỜNG B1 — HỘI TRƯỜNG BẢO VỆ",
                         "TRẬN CHIẾN CUỐI CÙNG",
-                        "Hội đồng Bảo vệ Đồ Án Tốt Nghiệp đã sẵn sàng! Trò chuyện cùng Thầy Hướng Dẫn rồi chinh phục Trùm Cuối Đồ Án (phá sạch BUG khi Khiên Deadline kích hoạt!)."
+                        "Hội đồng Bảo vệ Đồ Án Tốt Nghiệp đã sẵn sàng! Gặp Thầy Hướng Dẫn [E] rồi chinh phục Trùm Cuối Đồ Án (phá sạch BUG khi Khiên Deadline kích hoạt!)."
                 );
-                pendingPreBattleDialogueId = "dialogue_co_van_b1";
                 pendingBossIntro = new PendingBossIntro(
                         "CHƯƠNG V • HỌC KỲ CUỐI (THE LAST SEMESTER)",
                         "THE GRADUATION — HỘI ĐỒNG ĐỒ ÁN TỐT NGHIỆP",
@@ -1748,7 +1760,7 @@ public class IntegratedPlayingState implements GameState {
             case "hanh_lang_tot_nghiep" -> storyBanner.showChapter(
                     "THE LAST DAY  •  HÀNH LANG LỄ TỐT NGHIỆP",
                     "MỌI NGƯỜI ĐỀU ĐANG CHỜ CẬU",
-                    "Không còn áp lực hay quái vật nào nữa. Hãy trò chuyện với Nam, Linh, Tuấn, Thầy Hướng Dẫn và bước tới gặp Minh Khôi (18 tuổi) ở cuối lễ đài nhấn [E]!"
+                    "Không còn áp lực hay quái vật nào nữa. Hãy trò chuyện với Nam, Linh, Tuấn, Thầy Hướng Dẫn [E] và bước tới gặp Minh Khôi (18 tuổi) ở cuối lễ đài nhấn [E]!"
             );
             default -> { }
         }
@@ -1884,6 +1896,14 @@ public class IntegratedPlayingState implements GameState {
 
     public Set<String> getCollectedRelics() {
         return Collections.unmodifiableSet(collectedRelics);
+    }
+
+    public Set<String> getTalkedNpcs() {
+        return Collections.unmodifiableSet(talkedNpcs);
+    }
+
+    public boolean isDialogueActive() {
+        return dialogueBox.isActive();
     }
 
     public int getCurrentWaveNumber() {

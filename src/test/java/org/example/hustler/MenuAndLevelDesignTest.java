@@ -17,6 +17,7 @@ import org.example.hustler.ui.BossIntroBanner;
 import org.example.hustler.ui.DialogueBox;
 import org.example.hustler.ui.DialogueNode;
 import org.example.hustler.ui.DialogueOption;
+import org.example.hustler.ui.StoryBanner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -150,7 +151,18 @@ public class MenuAndLevelDesignTest {
         AtomicReference<String> action = new AtomicReference<>("NONE");
         dialogueBox.startDialogue("root", action::set);
 
-        // Mặc định hover vào option 0
+        // Chưa đọc xong lời thoại -> khóa hoàn toàn ENTER / SPACE / phím số / điều hướng
+        assertFalse(dialogueBox.isTextFullyRevealed(), "Mới mở hội thoại chưa được coi là đã đọc xong");
+        dialogueBox.handleKeyPressed(KeyCode.ENTER);
+        dialogueBox.handleKeyPressed(KeyCode.SPACE);
+        dialogueBox.handleKeyPressed(KeyCode.DIGIT1);
+        dialogueBox.handleKeyPressed(KeyCode.DOWN);
+        assertEquals("NONE", action.get(), "Không được phép bỏ qua hoặc chọn đáp án trước khi hội thoại chạy hết chữ");
+        assertTrue(dialogueBox.isActive());
+
+        // Chạy thời gian cho hội thoại hiện xong toàn bộ nội dung
+        dialogueBox.update(1.0);
+        assertTrue(dialogueBox.isTextFullyRevealed(), "Sau khi chạy hết chữ mới mở khóa chọn lựa");
         assertEquals(0, dialogueBox.getHoveredOptionIndex());
 
         // Bấm mũi tên xuống (DOWN) chuyển sang option 1
@@ -160,6 +172,29 @@ public class MenuAndLevelDesignTest {
         // Bấm ENTER để chọn option 1 -> kích hoạt ACTION_B
         dialogueBox.handleKeyPressed(KeyCode.ENTER);
         assertEquals("ACTION_B", action.get());
+    }
+
+    @Test
+    void testStoryBannerRequiresFullReadingBeforeContinue() {
+        StoryBanner banner = new StoryBanner();
+        banner.setWaitForUserAdvance(true);
+        banner.showChapter("CHƯƠNG I", "KHỞI ĐẦU", "Đây là một đoạn dẫn truyện đủ dài để người chơi dành thời gian đọc hiểu cốt truyện.");
+
+        assertTrue(banner.isActive());
+        assertFalse(banner.isTextFullyRevealed());
+
+        // Chưa hiện hết chữ: ENTER / SPACE / Click đều không được hiện nhanh hay đóng banner
+        banner.handleAdvanceInput(KeyCode.ENTER);
+        banner.handleAdvanceInput(KeyCode.SPACE);
+        banner.handleMouseClick();
+        assertTrue(banner.isActive(), "Chưa đọc xong cốt truyện thì không được đóng StoryBanner");
+        assertFalse(banner.isTextFullyRevealed(), "ENTER/SPACE không được bỏ qua hiệu ứng chạy chữ");
+
+        // Sau khi thời gian trôi đủ để hiện hết chữ -> nhấn SPACE mới đóng được
+        banner.update(5.0);
+        assertTrue(banner.isTextFullyRevealed());
+        banner.handleAdvanceInput(KeyCode.SPACE);
+        assertFalse(banner.isActive(), "Sau khi đọc xong cốt truyện thì nhấn SPACE phải đóng được StoryBanner");
     }
 
     @Test
@@ -383,13 +418,28 @@ public class MenuAndLevelDesignTest {
             assertEquals(4, gradRoom.path("npcs").size(), "Hành Lang Lễ Tốt Nghiệp phải có đủ 4 NPC (Nam, Linh, Tuấn, Thầy Hướng Dẫn)");
         }
 
-        // 2. Xác minh ChapterTransitionState & BossIntroBanner
+        // 2. Xác minh ChapterTransitionState (không cho bỏ qua bằng ESC, chỉ đi tiếp khi đọc xong) & BossIntroBanner
         GameStateManager gsm = new GameStateManager();
         MockGameState nextRoomState = new MockGameState();
         ChapterTransitionState year3Transition = ChapterTransitionState.createYear3CollapseTransition(gsm, () -> nextRoomState);
         gsm.setState(year3Transition);
         assertEquals(2, year3Transition.getSlideCount());
+
         year3Transition.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertSame(year3Transition, gsm.getCurrentState(), "Không được bỏ qua cắt cảnh chuyển chương bằng ESC hoặc ENTER/SPACE sớm");
+        assertEquals(0, year3Transition.getCurrentIndex());
+
+        year3Transition.update(10.0);
+        assertTrue(year3Transition.isCurrentSlideFullyRevealed());
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertEquals(1, year3Transition.getCurrentIndex());
+
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertSame(year3Transition, gsm.getCurrentState(), "Slide 2 chưa chạy hết chữ thì SPACE không được kết thúc cắt cảnh");
+        year3Transition.update(10.0);
+        year3Transition.handleKeyPressed(keyPressed(KeyCode.SPACE));
         assertSame(nextRoomState, gsm.getCurrentState());
 
         BossIntroBanner banner = new BossIntroBanner();
@@ -436,29 +486,65 @@ public class MenuAndLevelDesignTest {
         menu.handleKeyPressed(keyPressed(KeyCode.ENTER));
         assertInstanceOf(IntroStoryState.class, gsm.getCurrentState());
 
-        // 2. IntroStoryState: bỏ qua bằng ESC -> chuyển thẳng sang customPlayState
+        // 2. IntroStoryState: tắt bỏ qua ESC, chỉ cho nhấn ENTER/SPACE sau khi chạy hết từng slide
         IntroStoryState intro = (IntroStoryState) gsm.getCurrentState();
         assertEquals(5, intro.getSlideCount());
         intro.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        intro.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        intro.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertSame(intro, gsm.getCurrentState(), "Không được bỏ qua Intro bằng ESC hoặc nhấn ENTER/SPACE trước khi đọc xong");
+        assertEquals(0, intro.getCurrentIndex());
+        assertFalse(intro.isCurrentSlideFullyRevealed());
+
+        for (int i = 0; i < intro.getSlideCount(); i++) {
+            assertEquals(i, intro.getCurrentIndex());
+            intro.update(10.0);
+            assertTrue(intro.isCurrentSlideFullyRevealed());
+            intro.handleKeyPressed(keyPressed(i % 2 == 0 ? KeyCode.ENTER : KeyCode.SPACE));
+        }
         assertSame(customPlayState, gsm.getCurrentState());
         assertEquals(1, customPlayState.enterCount);
 
-        // 3. OutroStoryState: đi qua slide và bỏ qua bằng ESC -> về menuFallback
+        // 3. OutroStoryState: tắt bỏ qua ESC, chỉ cho tiếp tục sau khi chạy hết chữ từng slide -> về menuFallback
         OutroStoryState outro = new OutroStoryState(gsm, () -> menuFallback);
         gsm.setState(outro);
         assertEquals(0, outro.getCurrentIndex());
-        outro.handleKeyPressed(keyPressed(KeyCode.ENTER)); // hiện hết chữ slide 0
-        outro.handleKeyPressed(keyPressed(KeyCode.ENTER)); // sang slide 1
-        assertEquals(1, outro.getCurrentIndex());
         outro.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        outro.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertSame(outro, gsm.getCurrentState(), "Không được bỏ qua Outro bằng ESC");
+        assertEquals(0, outro.getCurrentIndex(), "Chưa đọc xong slide 0 thì ENTER không được chuyển slide");
+
+        for (int i = 0; i < outro.getSlideCount(); i++) {
+            assertEquals(i, outro.getCurrentIndex());
+            outro.update(10.0);
+            assertTrue(outro.isCurrentSlideFullyRevealed());
+            outro.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        }
         assertSame(menuFallback, gsm.getCurrentState());
 
-        // 4. GameOverState: ESC nhảy đến slide cuối -> chọn Chơi lại -> gọi retryState
+        // 4. GameOverState: tắt bỏ qua ESC/R sớm, đọc xong từng slide -> ở slide cuối chọn Chơi lại -> gọi retryState
         GameOverState gameOver = new GameOverState(gsm, "GIẢNG ĐƯỜNG B1", () -> retryState, () -> menuFallback);
         gsm.setState(gameOver);
         gameOver.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        gameOver.handleKeyPressed(keyPressed(KeyCode.R));
+        gameOver.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertSame(gameOver, gsm.getCurrentState());
+        assertEquals(0, gameOver.getCurrentIndex(), "Không được bỏ qua các slide GameOver bằng ESC/R/ENTER sớm");
+
+        for (int i = 0; i < gameOver.getSlideCount() - 1; i++) {
+            gameOver.update(10.0);
+            gameOver.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        }
         assertEquals(gameOver.getSlideCount() - 1, gameOver.getCurrentIndex());
         assertEquals(0, gameOver.getSelectedOption());
+
+        // Slide cuối chưa đọc xong thì ENTER / R cũng chưa được kích hoạt
+        gameOver.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        gameOver.handleKeyPressed(keyPressed(KeyCode.R));
+        assertSame(gameOver, gsm.getCurrentState());
+
+        gameOver.update(10.0);
+        assertTrue(gameOver.isCurrentSlideFullyRevealed());
         gameOver.handleKeyPressed(keyPressed(KeyCode.ENTER));
         assertSame(retryState, gsm.getCurrentState());
     }

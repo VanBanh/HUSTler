@@ -19,7 +19,7 @@ public class HealerGuardEnemy extends PlatformEnemy {
     public static final double DEFAULT_WIDTH = 36.0;
     public static final double DEFAULT_HEIGHT = 44.0;
     public static final double DEFAULT_MAX_HEALTH = 58.0;
-    public static final double DEFAULT_DAMAGE = 8.0;
+    public static final double DEFAULT_DAMAGE = 10.0;
     public static final double DEFAULT_SPEED = 96.0;
     public static final double BASE_HEAL_INTERVAL = 4.5;
     public static final double BASE_HEAL_TELEGRAPH = 0.60;

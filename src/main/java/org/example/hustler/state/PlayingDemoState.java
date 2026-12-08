@@ -42,6 +42,7 @@ public class PlayingDemoState implements GameState {
     private final ObjectMapper mapper = new ObjectMapper();
     private final Set<KeyCode> pressedKeys = new HashSet<>();
     private final Set<String> collectedRelics = new HashSet<>();
+    private final Set<String> talkedNpcs = new HashSet<>();
     private final Set<String> shownChapterIntros = new HashSet<>();
     private final Set<String> shownTransitions = new HashSet<>();
 
@@ -338,11 +339,6 @@ public class PlayingDemoState implements GameState {
     public void handleKeyPressed(KeyEvent e) {
         KeyCode code = e.getCode();
 
-        if (bossIntroBanner.isBossIntroActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
-            bossIntroBanner.dismissBossIntro();
-            return;
-        }
-
         if (storyBanner.isActive() && (code == KeyCode.ENTER || code == KeyCode.SPACE)) {
             storyBanner.handleAdvanceInput(code);
             return;
@@ -385,10 +381,6 @@ public class PlayingDemoState implements GameState {
 
     @Override
     public void handleMouseClicked(MouseEvent e) {
-        if (bossIntroBanner.isBossIntroActive()) {
-            bossIntroBanner.dismissBossIntro();
-            return;
-        }
         if (storyBanner.isActive()) {
             storyBanner.handleMouseClick();
             return;
@@ -414,12 +406,25 @@ public class PlayingDemoState implements GameState {
             }
         }
 
+        String alreadyTalkedNpcName = null;
         for (JsonNode npc : currentRoom.path("npcs")) {
             double npcX = npc.path("x").asDouble();
             double npcY = npc.path("y").asDouble();
             if (Math.abs(playerX - npcX) < 115 && Math.abs(playerY - npcY) < 115) {
-                pressedKeys.clear();
                 String dialogueId = npc.path("dialogueId").asText("dialogue_tuan_parabol");
+                String npcId = npc.path("id").asText("");
+                String npcKey = npcId.isBlank() ? dialogueId : npcId;
+                if (talkedNpcs.contains(npcKey)) {
+                    if ("npc_co_ban_com".equals(npcKey) && playerHp < 100) {
+                        playerHp = 100;
+                        statusMessage = "Cô Bán Cơm D3: Ăn thêm suất cơm nhé! Hồi đầy 100/100 HP!";
+                        return;
+                    }
+                    alreadyTalkedNpcName = npc.path("name").asText("NPC");
+                    continue;
+                }
+                talkedNpcs.add(npcKey);
+                pressedKeys.clear();
                 dialogueBox.startDialogue(dialogueId, action -> {
                     switch (action) {
                         case "HEAL_ONLY" -> {
@@ -516,6 +521,10 @@ public class PlayingDemoState implements GameState {
                 return;
             }
         }
+
+        if (alreadyTalkedNpcName != null) {
+            statusMessage = "Bạn đã trò chuyện với " + alreadyTalkedNpcName + " rồi.";
+        }
     }
 
     private void transitionToRoomWithStory(String targetRoom, double targetX, double targetY) {
@@ -573,6 +582,7 @@ public class PlayingDemoState implements GameState {
     public void update(double deltaTime) {
         animTime += deltaTime;
         storyBanner.update(deltaTime);
+        dialogueBox.update(deltaTime);
         bossIntroBanner.update(deltaTime);
 
         if (promiseFlashTimer >= 0) {
@@ -1549,16 +1559,32 @@ public class PlayingDemoState implements GameState {
             gc.setFill(Color.web("#1E293B"));
             gc.fillArc(nx + 10, headY - 2, 30, 21, 0, 180, ArcType.ROUND);
 
+            String dialogueId = npc.path("dialogueId").asText("");
+            String npcKey = id.isBlank() ? dialogueId : id;
+            boolean alreadyTalked = talkedNpcs.contains(npcKey);
             boolean near = Math.abs(playerX - nx) < 115 && Math.abs(playerY - ny) < 115;
-            String npcName = npc.path("name").asText() + (near ? " [E]" : "");
+            String baseName = npc.path("name").asText();
+            String npcName;
+            Color borderColor;
+            Color textColor;
+            if (alreadyTalked) {
+                boolean isHealStation = "npc_co_ban_com".equals(id);
+                npcName = "✔ " + baseName + (near && isHealStation ? " [E Hồi HP]" : "");
+                borderColor = near && isHealStation ? Color.web("#4ADE80") : Color.web("#334155");
+                textColor = near && isHealStation ? Color.web("#4ADE80") : Color.web("#94A3B8");
+            } else {
+                npcName = baseName + (near ? " [E]" : "");
+                borderColor = near ? Color.web("#FBBF24") : Color.web("#475569");
+                textColor = near ? Color.web("#FBBF24") : Color.WHITE;
+            }
             double tagW = Math.max(150, npcName.length() * 7.2 + 24);
             gc.setFill(Color.rgb(15, 23, 42, 0.90));
             gc.fillRoundRect(nx + 25 - tagW * 0.5, ny - 34, tagW, 24, 8, 8);
-            gc.setStroke(near ? Color.web("#FBBF24") : Color.web("#475569"));
+            gc.setStroke(borderColor);
             gc.setLineWidth(1.2);
             gc.strokeRoundRect(nx + 25 - tagW * 0.5, ny - 34, tagW, 24, 8, 8);
 
-            gc.setFill(near ? Color.web("#FBBF24") : Color.WHITE);
+            gc.setFill(textColor);
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
             gc.fillText(npcName, nx + 25, ny - 18);
         }

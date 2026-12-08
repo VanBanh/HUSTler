@@ -20,7 +20,7 @@ public class ThesisBoss extends CourseBoss {
 
     public static final String BOSS_DISPLAY_NAME = "Hội Đồng Đồ Án Tốt Nghiệp";
     public static final double DEFAULT_MAX_HEALTH = 1350.0;
-    public static final double DEFAULT_DAMAGE = 17.0;
+    public static final double DEFAULT_DAMAGE = 38.0;
     public static final double DEFAULT_SPEED = 175.0;
 
     private double closeCombatSupportTimer = 0.0;

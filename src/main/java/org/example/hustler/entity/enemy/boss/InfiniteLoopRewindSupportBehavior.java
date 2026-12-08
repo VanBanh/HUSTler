@@ -25,7 +25,7 @@ public class InfiniteLoopRewindSupportBehavior implements SupportZoneBehavior {
         RewindLoopZone rewindZone = new RewindLoopZone(
                 zoneX, zoneY,
                 REWIND_ZONE_RADIUS, 4.2,
-                boss.getDamage() * 0.12
+                0.0
         ).withLabel("while(true)");
         boss.spawnLoopZone(rewindZone);
 

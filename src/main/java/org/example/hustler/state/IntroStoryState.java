@@ -23,14 +23,16 @@ public class IntroStoryState implements GameState {
     private record StorySlide(String timeTag, String eventTag, String locationTag, String title, String narrative, Color accent) {
     }
 
+    private static final double TYPE_SPEED = 63.0;
+
     private final GameStateManager gsm;
     private final Supplier<GameState> nextStateFactory;
     private final List<StorySlide> slides = new ArrayList<>();
 
     private int currentIndex = 0;
+    private int highestCompletedSlide = -1;
     private double elapsedTime = 0.0;
     private double revealedChars = 0.0;
-    private double skipBtnX, skipBtnY, skipBtnW, skipBtnH;
 
     public IntroStoryState(GameStateManager gsm, GameState nextState) {
         this(gsm, () -> nextState);
@@ -93,6 +95,7 @@ public class IntroStoryState implements GameState {
     @Override
     public void enter() {
         currentIndex = 0;
+        highestCompletedSlide = -1;
         revealedChars = 0.0;
         elapsedTime = 0.0;
     }
@@ -109,6 +112,11 @@ public class IntroStoryState implements GameState {
         return slides.size();
     }
 
+    public boolean isCurrentSlideFullyRevealed() {
+        StorySlide current = slides.get(currentIndex);
+        return revealedChars >= current.narrative().length();
+    }
+
     @Override
     public void update(double deltaTime) {
         if (deltaTime > 0) {
@@ -116,7 +124,10 @@ public class IntroStoryState implements GameState {
         }
         StorySlide current = slides.get(currentIndex);
         if (revealedChars < current.narrative().length()) {
-            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * 56.0);
+            revealedChars = Math.min(current.narrative().length(), revealedChars + Math.max(0.0, deltaTime) * TYPE_SPEED);
+        }
+        if (revealedChars >= current.narrative().length() && currentIndex > highestCompletedSlide) {
+            highestCompletedSlide = currentIndex;
         }
     }
 
@@ -131,15 +142,11 @@ public class IntroStoryState implements GameState {
 
         double topY = 22.0;
         double topH = 40.0;
-        skipBtnW = 168.0;
-        skipBtnH = topH;
-        skipBtnX = w - marginX - skipBtnW;
-        skipBtnY = topY;
 
         double dotsTotalW = slides.size() * 24.0 - 10.0;
         String headerText = "◆  " + slide.timeTag() + "   •   " + slide.eventTag() + "   |   " + slide.locationTag();
         double headerBoxW = StoryCutsceneRenderer.drawCutsceneHeader(
-                gc, marginX, topY, topH, skipBtnX - marginX - dotsTotalW - 44.0,
+                gc, marginX, topY, topH, w - marginX * 2 - dotsTotalW - 28.0,
                 headerText, Color.web("#141936"), slide.accent(), Color.web("#FDE047"), Color.web("#FACC15"));
 
         double dotsStartX = marginX + headerBoxW + 22.0;
@@ -157,13 +164,6 @@ public class IntroStoryState implements GameState {
                 gc.fillRect(dx, dy, 12, 12);
             }
         }
-
-        StoryCutsceneRenderer.drawPixelFrame(gc, skipBtnX, skipBtnY, skipBtnW, skipBtnH,
-                Color.web("#111827"), Color.web("#64748B"), Color.web("#FDE047"));
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
-        gc.setFill(Color.web("#E2E8F0"));
-        gc.fillText("BỎ QUA [ESC]  »", skipBtnX + skipBtnW * 0.5, skipBtnY + 25);
 
         double artW = Math.min(w - marginX * 2 - 140.0, 980.0);
         double artH = Math.max(260.0, h * 0.48);
@@ -203,55 +203,53 @@ public class IntroStoryState implements GameState {
         int visibleLen = Math.max(0, Math.min((int) Math.floor(revealedChars), slide.narrative().length()));
         gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 17));
         gc.setFill(Color.web("#F1F5F9"));
-        StoryCutsceneRenderer.drawWrappedText(gc, slide.narrative().substring(0, visibleLen),
+        StoryCutsceneRenderer.drawWrappedTextRevealed(gc, slide.narrative(), visibleLen,
                 boxX + 32.0, boxY + 78.0, boxW - 64.0, 27.0);
 
         gc.setTextAlign(TextAlignment.RIGHT);
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
-        gc.setFill(Color.web("#FACC15"));
-        String prompt = (currentIndex == slides.size() - 1)
-                ? "Nhấn ENTER / SPACE để bước qua Cổng Parabol (Năm Nhất)  ▶"
-                : "Nhấn ENTER / SPACE để tiếp tục  ▶";
-        gc.fillText(prompt, boxX + boxW - 32.0, boxY + boxH - 16.0);
+        if (isCurrentSlideFullyRevealed()) {
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13.5));
+            gc.setFill(Color.web("#FACC15"));
+            String prompt = (currentIndex == slides.size() - 1)
+                    ? "Nhấn ENTER / SPACE để bước qua Cổng Parabol (Năm Nhất)  ▶"
+                    : "Nhấn ENTER / SPACE để tiếp tục  ▶";
+            gc.fillText(prompt, boxX + boxW - 32.0, boxY + boxH - 16.0);
+        } else {
+            gc.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 12.5));
+            gc.setFill(Color.web("#64748B"));
+            gc.fillText("Đang kể cốt truyện...", boxX + boxW - 32.0, boxY + boxH - 16.0);
+        }
     }
 
     @Override
     public void handleKeyPressed(KeyEvent e) {
         KeyCode code = e.getCode();
-        if (code == KeyCode.ESCAPE) {
-            finishIntro();
-            return;
-        }
         if (code == KeyCode.ENTER || code == KeyCode.SPACE || code == KeyCode.RIGHT || code == KeyCode.D) {
             advanceSlide();
         } else if (code == KeyCode.LEFT || code == KeyCode.A) {
             if (currentIndex > 0) {
                 currentIndex--;
-                revealedChars = slides.get(currentIndex).narrative().length();
+                revealedChars = (currentIndex <= highestCompletedSlide)
+                        ? slides.get(currentIndex).narrative().length()
+                        : 0.0;
             }
         }
     }
 
     @Override
     public void handleMouseClicked(MouseEvent e) {
-        double mx = e.getX();
-        double my = e.getY();
-        if (mx >= skipBtnX && mx <= skipBtnX + skipBtnW && my >= skipBtnY && my <= skipBtnY + skipBtnH) {
-            finishIntro();
-            return;
-        }
         advanceSlide();
     }
 
     private void advanceSlide() {
-        StorySlide current = slides.get(currentIndex);
-        if (revealedChars < current.narrative().length()) {
-            revealedChars = current.narrative().length();
+        if (!isCurrentSlideFullyRevealed()) {
             return;
         }
         if (currentIndex < slides.size() - 1) {
             currentIndex++;
-            revealedChars = 0.0;
+            revealedChars = (currentIndex <= highestCompletedSlide)
+                    ? slides.get(currentIndex).narrative().length()
+                    : 0.0;
         } else {
             finishIntro();
         }

@@ -23,7 +23,7 @@ public class FGradeEnemy extends Enemy {
     public static final double DEFAULT_WIDTH = 48.0;
     public static final double DEFAULT_HEIGHT = 48.0;
     public static final double DEFAULT_MAX_HEALTH = 80.0;
-    public static final double DEFAULT_DAMAGE = 18.0;
+    public static final double DEFAULT_DAMAGE = 16.0;
     public static final double DEFAULT_SPEED = 175.0;
 
     private static final Color HP_BAR_COLOR = Color.web("#FF1744");

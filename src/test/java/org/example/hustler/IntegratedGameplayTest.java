@@ -3,14 +3,23 @@ package org.example.hustler;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.example.hustler.core.GameSettings;
+import org.example.hustler.combat.LaserSweepHazard;
 import org.example.hustler.entity.Player;
+import org.example.hustler.item.TheSinhVien;
 import org.example.hustler.entity.enemy.AlgebraBoss;
+import org.example.hustler.entity.enemy.BugTargetEnemy;
 import org.example.hustler.entity.enemy.CalculusBoss;
 import org.example.hustler.entity.enemy.CourseBoss;
 import org.example.hustler.entity.enemy.DoubtBoss;
 import org.example.hustler.entity.enemy.DsaBoss;
 import org.example.hustler.entity.enemy.Enemy;
+import org.example.hustler.entity.enemy.FGradeEnemy;
+import org.example.hustler.entity.enemy.FailedCourseEnemy;
+import org.example.hustler.entity.enemy.GuardMinionEnemy;
+import org.example.hustler.entity.enemy.MidtermSubBoss;
+import org.example.hustler.entity.enemy.MiniFailedCourseEnemy;
 import org.example.hustler.entity.enemy.PerfectionistBoss;
+import org.example.hustler.entity.enemy.PointerNodeEnemy;
 import org.example.hustler.entity.enemy.ThesisBoss;
 import org.example.hustler.graphics.EnemySpriteSet;
 import org.example.hustler.graphics.IntegratedSpriteRenderer;
@@ -214,6 +223,16 @@ class IntegratedGameplayTest {
         assertTrue(state.isRoomCombatCleared("khuon_vien_c1"), "Phòng phải được đánh dấu đã sạch quái");
         assertTrue(state.canEnterRoom("phong_nghien_cuu"), "Cổng tiến sang Phòng Nghiên Cứu phải mở sau khi sạch quái");
         assertTrue(player.getExp() > expBefore || player.getLvl() > 2, "Hạ quái phải thưởng EXP cho Player");
+
+        // Xác minh tỷ lệ rơi đồ đã được hạ xuống mức thấp theo từng hạng kẻ địch
+        assertEquals(0.40, IntegratedPlayingState.resolveDropChance(new AlgebraBoss(0, 0)), 0.001);
+        assertEquals(0.20, IntegratedPlayingState.resolveDropChance(new MidtermSubBoss(0, 0)), 0.001);
+        assertEquals(0.10, IntegratedPlayingState.resolveDropChance(new FGradeEnemy(0, 0)), 0.001);
+        assertEquals(0.10, IntegratedPlayingState.resolveDropChance(new FailedCourseEnemy(0, 0)), 0.001);
+        assertEquals(0.05, IntegratedPlayingState.resolveDropChance(new MiniFailedCourseEnemy(0, 0)), 0.001);
+        assertEquals(0.05, IntegratedPlayingState.resolveDropChance(new GuardMinionEnemy(0, 0)), 0.001);
+        assertEquals(0.0, IntegratedPlayingState.resolveDropChance(new BugTargetEnemy(0, 0)), 0.001);
+        assertEquals(0.0, IntegratedPlayingState.resolveDropChance(new PointerNodeEnemy(0, 0)), 0.001);
     }
 
     @Test
@@ -269,28 +288,49 @@ class IntegratedGameplayTest {
                 () -> new IntroStoryState(gsm, () -> new IntegratedPlayingState(gsm))
         ));
 
-        // 1. Từ OutroStoryState nhấn ESC -> quay về MainMenuState dùng factory tích hợp
+        // 1. Từ OutroStoryState: ESC không được bỏ qua; đọc hết 5 slide -> quay về MainMenuState dùng factory tích hợp
         OutroStoryState outro = new OutroStoryState(gsm);
         gsm.setState(outro);
         outro.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertInstanceOf(OutroStoryState.class, gsm.getCurrentState(), "ESC không được bỏ qua OutroStoryState");
+        for (int i = 0; i < outro.getSlideCount(); i++) {
+            outro.update(10.0);
+            outro.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        }
         assertInstanceOf(MainMenuState.class, gsm.getCurrentState());
 
-        // 2. Từ MainMenuState nhấn ENTER -> vào IntroStoryState -> nhấn ESC -> vào IntegratedPlayingState
+        // 2. Từ MainMenuState nhấn ENTER -> vào IntroStoryState -> ESC không bỏ qua; đọc hết 5 slide -> vào IntegratedPlayingState
         gsm.handleKeyPressed(keyPressed(KeyCode.ENTER));
         assertInstanceOf(IntroStoryState.class, gsm.getCurrentState());
+        IntroStoryState intro = (IntroStoryState) gsm.getCurrentState();
 
         gsm.handleKeyPressed(keyPressed(KeyCode.ESCAPE));
+        assertInstanceOf(IntroStoryState.class, gsm.getCurrentState(), "ESC không được bỏ qua IntroStoryState");
+        for (int i = 0; i < intro.getSlideCount(); i++) {
+            gsm.update(10.0);
+            gsm.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        }
         assertInstanceOf(IntegratedPlayingState.class, gsm.getCurrentState());
     }
 
     @Test
-    @DisplayName("Ngưng đọng thời gian hoàn toàn trong suốt cốt truyện & hội thoại mở màn — xong hết mới bắt đầu chiến đấu")
+    @DisplayName("Không tự bật hội thoại NPC khi mới vào màn, mỗi NPC chỉ trò chuyện đúng 1 lần, và ngưng đọng thời gian khi đọc cốt truyện/hội thoại")
     void testPreBattleTimeFreezeAndFullStorySequenceBeforeCombat() {
         GameStateManager gsm = new GameStateManager();
         IntegratedPlayingState state = new IntegratedPlayingState(gsm);
 
+        // 1. Kiểm tra ở Cổng Parabol: đóng StoryBanner KHÔNG được tự mở hội thoại Tuấn trước khi người chơi lại gần bấm [E]
+        assertTrue(state.isStoryFrozen(), "Vừa vào Cổng Parabol phải hiện StoryBanner");
+        assertFalse(state.isDialogueActive(), "Chưa tương tác NPC thì không được tự mở hộp thoại");
+        state.update(6.0);
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertFalse(state.isDialogueActive(), "Đóng StoryBanner không được tự động bật hội thoại NPC trong phòng");
+        assertFalse(state.isStoryFrozen());
+
+        // 2. Vào phòng chiến đấu ktx_me_cung: chỉ chạy StoryBanner -> BossIntroBanner (không tự bật Bức Thư Của Nam)
         assertTrue(state.loadRoom("ktx_me_cung"));
         assertTrue(state.isStoryFrozen(), "Vừa vào màn mới phải ngưng đọng thời gian để đọc cốt truyện");
+        assertFalse(state.isDialogueActive(), "Vào màn mới chưa tương tác NPC thì không được bật hội thoại");
 
         Player player = state.getPlayer();
         Enemy doubtBoss = state.getActiveEnemies().stream()
@@ -314,31 +354,67 @@ class IntegratedGameplayTest {
         assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss phải đứng yên tuyệt đối khi thời gian đang ngưng đọng");
         assertEquals(initialBossHp, doubtBoss.getHealth(), 0.001, "Boss không được thay đổi máu khi đang ngưng đọng");
 
-        // Pha 1 -> Pha 2: Bấm ENTER 2 lần (hiện hết chữ StoryBanner -> đóng StoryBanner -> tự mở DialogueBox Bức Thư Của Nam)
+        // Khi StoryBanner chưa chạy hết chữ, nhấn ENTER/SPACE không được bỏ qua hay đóng sớm
         state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        assertTrue(state.isStoryFrozen(), "Lần bấm ENTER đầu chỉ hiện nhanh chữ, vẫn phải ngưng đọng");
-        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        assertTrue(state.isStoryFrozen(), "Sau StoryBanner phải tự động chuyển sang hội thoại cốt truyện và tiếp tục ngưng đọng");
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertTrue(state.isStoryFrozen(), "Chưa chạy hết chữ StoryBanner thì ENTER/SPACE không được bỏ qua");
 
-        // Kiểm tra trong lúc hội thoại mở màn, Boss vẫn đứng yên 100%
-        state.update(0.40);
-        assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss phải giữ nguyên vị trí trong suốt hội thoại mở màn");
-
-        // Pha 2 -> Pha 3: Chọn hết 2 node của hội thoại dialogue_nam_ktx -> tự mở BossIntroBanner
+        // Đọc xong StoryBanner -> bấm ENTER -> chuyển thẳng sang BossIntroBanner (KHÔNG tự mở hội thoại NPC)
+        state.update(6.0);
         state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        assertTrue(state.isStoryFrozen(), "Vẫn còn node hội thoại thứ 2 -> phải tiếp tục ngưng đọng");
-        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        assertTrue(state.isStoryFrozen(), "Sau hội thoại phải chuyển sang BossIntroBanner và vẫn ngưng đọng");
+        assertFalse(state.isDialogueActive(), "Không được tự bật hội thoại Bức Thư Của Nam khi chưa tương tác NPC");
+        assertTrue(state.isStoryFrozen(), "Sau StoryBanner phải chuyển sang BossIntroBanner và vẫn ngưng đọng");
         state.update(0.40);
         assertEquals(initialBossX, doubtBoss.getX(), 0.001, "Boss vẫn phải đứng yên khi BossIntroBanner đang hiện");
 
-        // Pha 3 -> Bắt đầu chiến đấu: Đóng BossIntroBanner -> hết ngưng đọng, Boss lập tức bắt đầu hành động!
+        // BossIntroBanner không bị bỏ qua sớm khi nhấn ENTER/SPACE
         state.handleKeyPressed(keyPressed(KeyCode.ENTER));
-        assertFalse(state.isStoryFrozen(), "Hoàn thành toàn bộ cốt truyện & hội thoại mở màn phải mở khóa thời gian chiến đấu");
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertTrue(state.isStoryFrozen(), "Không được bỏ qua BossIntroBanner sớm bằng ENTER/SPACE");
+
+        // Hết thời lượng BossIntroBanner -> hết ngưng đọng, Boss bắt đầu chiến đấu
+        state.update(3.0);
+        assertFalse(state.isStoryFrozen(), "Hoàn thành StoryBanner & BossIntroBanner phải mở khóa thời gian chiến đấu");
 
         state.update(0.25);
         state.update(0.25);
         assertNotEquals(initialBossX, doubtBoss.getX(), "Sau khi hết ngưng đọng thời gian, Boss phải bắt đầu di chuyển chiến đấu");
+
+        // 3. Người chơi chủ động tới gần NPC (Bức Thư Của Nam tại x=292, y=436) và bấm [E] -> mở hội thoại & đóng băng thời gian
+        player.setX(292.0);
+        player.setY(436.0);
+        double bossXBeforeTalk = doubtBoss.getX();
+        state.handleKeyPressed(keyPressed(KeyCode.E));
+        state.handleKeyReleased(keyReleased(KeyCode.E));
+        assertTrue(state.isDialogueActive(), "Nhấn [E] gần NPC lần đầu phải mở hộp thoại");
+        assertTrue(state.isStoryFrozen(), "Khi đang trò chuyện với NPC thời gian chiến đấu phải ngưng đọng");
+        assertTrue(state.getTalkedNpcs().contains("npc_nam_ktx"));
+
+        // Kiểm tra trong lúc hội thoại chưa chạy hết chữ: Boss đứng yên 100% và ENTER/SPACE/1 không được bỏ qua
+        state.update(0.30);
+        assertEquals(bossXBeforeTalk, doubtBoss.getX(), 0.001, "Boss phải đứng yên trong suốt cuộc hội thoại");
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        state.handleKeyPressed(keyPressed(KeyCode.DIGIT1));
+        assertTrue(state.isDialogueActive(), "Chưa chạy hết chữ node 1 thì không được chọn đáp án hay đóng hộp thoại");
+
+        // Đọc hết 2 node của dialogue_nam_ktx rồi hoàn tất
+        state.update(6.0);
+        state.handleKeyPressed(keyPressed(KeyCode.ENTER));
+        assertTrue(state.isDialogueActive(), "Vẫn còn node hội thoại thứ 2");
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertTrue(state.isDialogueActive(), "Chưa chạy hết chữ node 2 thì SPACE chưa được đóng hội thoại");
+
+        state.update(6.0);
+        state.handleKeyPressed(keyPressed(KeyCode.SPACE));
+        assertFalse(state.isDialogueActive(), "Đọc xong toàn bộ hội thoại phải đóng DialogueBox");
+        assertFalse(state.isStoryFrozen());
+
+        // 4. Bấm [E] lại lần thứ 2 ngay cạnh cùng NPC đó -> KHÔNG được mở lại cuộc hội thoại nữa!
+        state.handleKeyPressed(keyPressed(KeyCode.E));
+        state.handleKeyReleased(keyReleased(KeyCode.E));
+        assertFalse(state.isDialogueActive(), "Mỗi NPC chỉ được trò chuyện 1 lần — bấm [E] lại không được lặp hội thoại");
+        assertFalse(state.isStoryFrozen());
     }
 
     @Test
@@ -456,5 +532,51 @@ class IntegratedGameplayTest {
         state.handleKeyPressed(keyPressed(KeyCode.S));
         assertTrue(player.isBlocking(), "Sau khi nhả và nhấn lại [S] trên mặt đất phải bật lại Khiên 360°");
         state.handleKeyReleased(keyReleased(KeyCode.S));
+    }
+
+    @Test
+    @DisplayName("Gói cân bằng sát thương: Boss mạnh dần qua 5 năm (cao hơn quái thường), giáp không ép về -1, Laser gây sát thương thực và không cộng dồn trang bị trùng")
+    void testDamageBalanceBossScalingDefenseFloorAndNoDuplicateEquipStack() {
+        // 1. Kiểm tra thang sát thương Boss tăng tiến từ Năm 1 -> Năm 5 và cao hơn quái thường
+        assertTrue(AlgebraBoss.DEFAULT_DAMAGE > FailedCourseEnemy.DEFAULT_DAMAGE);
+        assertTrue(CalculusBoss.DEFAULT_DAMAGE > AlgebraBoss.DEFAULT_DAMAGE);
+        assertTrue(DsaBoss.DEFAULT_DAMAGE > CalculusBoss.DEFAULT_DAMAGE);
+        assertTrue(DoubtBoss.DEFAULT_DAMAGE > DsaBoss.DEFAULT_DAMAGE);
+        assertTrue(PerfectionistBoss.DEFAULT_DAMAGE > DoubtBoss.DEFAULT_DAMAGE);
+        assertTrue(ThesisBoss.DEFAULT_DAMAGE > PerfectionistBoss.DEFAULT_DAMAGE);
+
+        // 2. Ngay cả khi Player lên cấp cao (DEF = 30), trúng đòn không đỡ của Boss vẫn mất tối thiểu 35% sát thương gốc (không bị tụt về -1)
+        Player highDefPlayer = new Player(100.0, 540.0);
+        highDefPlayer.setDef(30.0);
+        double taken = highDefPlayer.takeDamage(ThesisBoss.DEFAULT_DAMAGE);
+        assertEquals(ThesisBoss.DEFAULT_DAMAGE * 0.35, taken, 0.001,
+                "Giáp cao chỉ giảm tối đa 65% sát thương khi không bật khiên (không bao giờ ép về -1)");
+        assertTrue(taken > 10.0);
+
+        // 3. Laser Boss gây sát thương thực (không bị kẹp về -1 ở DEF mặc định 5)
+        Player laserTarget = new Player(200.0, 620.0 - 64.0);
+        LaserSweepHazard beam = LaserSweepHazard.createGroundSweep(1280.0, 620.0, 0.05, 0.8, AlgebraBoss.DEFAULT_DAMAGE * 1.15, "LASER");
+        beam.update(0.10, List.of(), 620.0, 1280.0, null);
+        double hpBeforeLaser = laserTarget.getHp();
+        beam.update(0.10, List.of(), 620.0, 1280.0, laserTarget);
+        assertTrue(hpBeforeLaser - laserTarget.getHp() >= 10.0,
+                "Tia Laser của Boss Đại Số phải gây sát thương đáng kể (không bị giảm về -1)");
+
+        // 4. Không thể trang bị cộng dồn 2 Thẻ Sinh Viên HUST cùng lúc trong túi đồ
+        Player equipPlayer = new Player(100.0, 540.0);
+        double baseDef = equipPlayer.getDef();
+        TheSinhVien card1 = new TheSinhVien(0, 0);
+        TheSinhVien card2 = new TheSinhVien(0, 0);
+        equipPlayer.getInventory().addItem(card1);
+        equipPlayer.getInventory().addItem(card2);
+
+        assertTrue(equipPlayer.getInventory().useItem(0, equipPlayer));
+        assertTrue(card1.isEquipped());
+        assertEquals(baseDef + card1.getBonusDef(), equipPlayer.getDef(), 0.001);
+
+        assertFalse(equipPlayer.getInventory().useItem(1, equipPlayer),
+                "Không được phép mặc cộng dồn thêm 1 Thẻ Sinh Viên HUST thứ 2");
+        assertFalse(card2.isEquipped());
+        assertEquals(baseDef + card1.getBonusDef(), equipPlayer.getDef(), 0.001);
     }
 }
