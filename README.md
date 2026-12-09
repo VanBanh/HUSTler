@@ -1,5 +1,7 @@
 # HUSTler — OOP Project
 
+[![Tải bản mới nhất trên GitHub Releases](https://img.shields.io/badge/Download-HUSTler%20v1.0.0%20(.exe)-B82925?style=for-the-badge&logo=github)](https://github.com/VanBanh/HUSTler/releases/latest)
+
 Dự án game 2D được phát triển bằng Java của nhóm 10 môn học Lập trình hướng đối tượng (OOP).
 
 Repository này lưu trữ mã nguồn, tài nguyên, tài liệu và các cấu hình cần thiết để các thành viên cùng phát triển dự án.
