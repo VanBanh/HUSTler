@@ -1,0 +1,235 @@
+# Hướng dẫn phát triển & Quy tắc làm việc nhóm — HUSTler (Nhóm 10)
+
+Tài liệu này tổng hợp hướng dẫn cài đặt môi trường, quy tắc Git/GitHub và quy chuẩn phối hợp cho các thành viên phát triển dự án **HUSTler — OOP Project**.
+
+> 📐 **Xem thêm:**
+> - **[README.md](README.md)** — Giới thiệu game, hướng dẫn tải bản phát hành `.exe` và cách chơi.
+> - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Quy chuẩn kiến trúc OOP, sơ đồ package và ranh giới trách nhiệm của 5 thành viên.
+
+---
+
+## 1. Cài đặt môi trường
+
+Trước khi làm việc, mỗi thành viên cần chuẩn bị:
+
+1. **JDK 21 LTS:** Cài đặt Java 21 LTS (khuyến nghị [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21) hoặc [Amazon Corretto 21](https://aws.amazon.com/corretto/)).
+2. **IntelliJ IDEA:** Dùng để mở, chỉnh sửa, build và chạy project.
+3. **Git:** Dùng để quản lý mã nguồn và đồng bộ với GitHub.
+4. **Tài khoản GitHub:** Được cấp quyền truy cập repository của nhóm.
+
+> **Lưu ý:** Dự án đã tích hợp sẵn **Maven Wrapper** (`mvnw` trên Linux/macOS và `mvnw.cmd` trên Windows). Thành viên **không cần cài đặt Maven thủ công** để đảm bảo 100% đồng nhất môi trường build.
+
+Kiểm tra Git và Java bằng terminal (PowerShell trên Windows hoặc Terminal trên Linux/macOS):
+
+```bash
+git --version
+java -version
+javac -version
+```
+
+Kết quả `java -version` và `javac -version` cần hiển thị phiên bản `21.x.x`.
+
+Khai báo tên và email để Git ghi nhận tác giả commit:
+
+```bash
+git config --global user.name "Tên của bạn"
+git config --global user.email "email-cua-ban@example.com"
+```
+
+---
+
+## 2. Clone, mở bằng IntelliJ IDEA và chạy project
+
+### Bước 1. Clone repository
+
+```bash
+git clone https://github.com/VanBanh/HUSTler.git
+cd HUSTler
+```
+
+### Bước 2. Mở bằng IntelliJ IDEA
+
+1. Mở IntelliJ IDEA → chọn **Open** và chọn thư mục `HUSTler` vừa clone.
+2. Chờ IntelliJ nhận diện `pom.xml` và tải các thư viện Maven hoàn tất.
+3. Vào **File → Project Structure → Project**:
+   - **SDK:** Chọn JDK 21 đã cài trên máy.
+   - **Language level:** Chọn `21 - Pattern matching for switch, record patterns, etc.`
+4. Vào **Settings / Preferences → Build, Execution, Deployment → Build Tools → Maven**:
+   - Mục **Maven home path:** Chọn `Use Maven wrapper`.
+
+### Bước 3. Chạy kiểm thử và khởi động game
+
+- **Trên Linux / macOS:**
+  ```bash
+  ./mvnw test          # Chạy toàn bộ kiểm thử tự động (Unit Tests)
+  ./mvnw javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  ```
+  *(Nếu dùng Linux Wayland thuần, bạn có thể gõ `DISPLAY=:0 ./mvnw javafx:run` nếu cần.)*
+
+- **Trên Windows (PowerShell / Command Prompt):**
+  ```powershell
+  .\mvnw.cmd test          # Chạy toàn bộ kiểm thử tự động (Unit Tests)
+  .\mvnw.cmd javafx:run    # Khởi chạy cửa sổ game (1280x720)
+  ```
+
+- **Hoặc chạy trực tiếp trong IntelliJ IDEA:** Mở [`src/main/java/org/example/hustler/Main.java`](src/main/java/org/example/hustler/Main.java) và bấm biểu tượng **Run** màu xanh lá cây cạnh `main(...)`.
+
+### Bước 4. Lưu ý quan trọng khi phát triển đa nền tảng (Linux & Windows)
+
+Nhóm phát triển kết hợp giữa Linux và Windows, vì vậy mọi người cần tuyệt đối tuân thủ 2 nguyên tắc sau để tránh lỗi sập game (crash):
+
+1. **Phân biệt chữ HOA / chữ thường trong tên file (Case Sensitivity):**
+   - Hệ thống file trên Linux phân biệt hoa/thường (`Player.png` khác `player.png`), trong khi Windows thì không.
+   - **Quy ước:** Tất cả tên file tài nguyên (ảnh, âm thanh, map JSON) đặt trong `src/main/resources/` phải viết **chữ thường**, dùng dấu gạch dưới (ví dụ: `player_idle.png`, `giang_duong_d3.json`).
+2. **Quy tắc nạp tài nguyên (Asset Loading):**
+   - Tuyệt đối **không** dùng đường dẫn tuyệt đối (`C:\Users\...` hoặc `/home/...`) và **không** dùng dấu gạch chéo ngược `\` của Windows.
+   - Luôn nạp tài nguyên thông qua Classpath của Java:
+     ```java
+     // Chuẩn cho cả Windows, macOS và Linux:
+     InputStream is = getClass().getResourceAsStream("/data/rooms/giang_duong_d3.json");
+     Image sprite = new Image(getClass().getResourceAsStream("/images/characters/player_idle.png"));
+     ```
+
+---
+
+## 3. Quy tắc làm việc với Git và GitHub
+
+### 3.1. Nguyên tắc chung
+
+- `main` là nhánh chính, chỉ chứa code đã được kiểm tra và ổn định.
+- Không tự ý push trực tiếp lên `main`.
+- Mỗi tính năng, bugfix hoặc nhiệm vụ nên được thực hiện trên một nhánh riêng.
+- Không chỉnh sửa code trực tiếp trên nhánh của thành viên khác nếu chưa thống nhất.
+- Trước khi bắt đầu công việc mới, hãy đồng bộ với repository mới nhất.
+- Không commit các file build, cấu hình cá nhân, thông tin bí mật hoặc những file không thuộc mã nguồn dự án.
+- Không tự ý đổi cấu trúc kiến trúc, phiên bản JDK, dependency hoặc build system khi chưa trao đổi với nhóm.
+
+### 3.2. Quy trình làm việc cho mỗi nhiệm vụ
+
+**Bước 1 — Cập nhật nhánh chính**
+
+```bash
+git switch main
+git pull origin main
+```
+
+**Bước 2 — Tạo nhánh riêng**
+
+```bash
+git switch -c feature/ten-tinh-nang
+```
+
+Quy ước đặt tên nhánh:
+- `feature/...`: Phát triển tính năng mới (ví dụ: `feature/player-movement`).
+- `fix/...`: Sửa lỗi.
+- `refactor/...`: Tái cấu trúc code.
+- `docs/...`: Cập nhật tài liệu.
+
+**Bước 3 — Code và kiểm tra**
+
+- Chỉ sửa những phần liên quan đến nhiệm vụ được giao.
+- Kiểm tra code biên dịch và pass test (`./mvnw test` hoặc `.\mvnw.cmd test`).
+- Không đưa code chưa hoàn thiện hoặc không rõ nguồn gốc vào nhánh chính.
+
+**Bước 4 — Commit thay đổi**
+
+Trong IntelliJ: `Ctrl + K` → tích chọn các file cần đổi → viết commit message → Commit. Hoặc bằng dòng lệnh:
+
+```bash
+git add <FILES_TO_COMMIT>
+git commit -m "feat: add player movement"
+```
+
+Quy ước commit message:
+- `feat:` Thêm tính năng.
+- `fix:` Sửa lỗi.
+- `refactor:` Cải thiện cấu trúc code.
+- `docs:` Cập nhật tài liệu.
+- `test:` Thêm hoặc sửa kiểm thử.
+- `chore:` Công việc cấu hình hoặc bảo trì.
+
+Commit message cần ngắn gọn, mô tả đúng thay đổi; tránh viết chung chung như `update`, `fix code`, `test`.
+
+**Bước 5 — Push nhánh lên GitHub**
+
+```bash
+git push -u origin feature/ten-tinh-nang
+```
+
+**Bước 6 — Tạo Pull Request**
+
+1. Mở repository trên GitHub và tạo Pull Request từ nhánh vừa làm vào `main`.
+2. Mô tả nội dung đã thực hiện, cách kiểm thử và những vấn đề còn tồn tại (nếu có).
+3. Chờ trưởng nhóm hoặc thành viên được phân công review.
+4. Chỉ merge sau khi các vấn đề quan trọng đã được giải quyết.
+
+---
+
+## 4. Quy tắc code Java
+
+- Đặt tên class theo `PascalCase`, ví dụ `PlayerController`.
+- Đặt tên biến và method theo `camelCase`, ví dụ `playerPosition`.
+- Hằng số dùng `UPPER_SNAKE_CASE`, ví dụ `MAX_HEALTH`.
+- Mỗi class nên có trách nhiệm rõ ràng; tránh gom toàn bộ logic game vào một class duy nhất.
+- Tách biệt các phần như xử lý input, logic game, hiển thị, tài nguyên và quản lý trạng thái theo đúng kiến trúc dự án.
+- Giữ code dễ đọc, nhất quán về format và có comment khi logic khó hiểu.
+- Không tự ý đổi tên hoặc xóa class, method, package đang được các phần khác sử dụng; khi thay đổi interface dùng chung cần trao đổi trước với các thành viên liên quan.
+
+---
+
+## 5. Quy tắc phối hợp và phân công
+
+- Mỗi nhiệm vụ cần có người phụ trách và phạm vi công việc rõ ràng.
+- Trước khi code một module mới, hãy trao đổi về interface và cách module đó tương tác với các phần khác.
+- Nếu cần sửa file đang được nhiều thành viên sử dụng, hãy thông báo trước để tránh xung đột.
+- Khi gặp lỗi hoặc bị chặn, hãy thông báo sớm thay vì âm thầm thay đổi kiến trúc.
+- Trưởng nhóm chịu trách nhiệm thống nhất kiến trúc, xử lý các thay đổi ảnh hưởng nhiều module và kiểm soát việc merge vào `main`.
+
+---
+
+## 6. Sử dụng AI hỗ trợ lập trình
+
+AI coding assistant được phép sử dụng để hỗ trợ phân tích, thiết kế, viết code, tìm lỗi và tạo kiểm thử. Tuy nhiên, mỗi thành viên phải:
+
+- Hiểu được code do AI tạo ra trước khi đưa vào nhánh chung.
+- Kiểm tra tính đúng đắn, khả năng tương thích và ảnh hưởng đến các module khác.
+- Không chấp nhận một thay đổi lớn chỉ vì AI cho rằng nó đúng.
+- Không để AI tự ý thay đổi kiến trúc, build system hoặc code của thành viên khác khi chưa thống nhất.
+- Không đưa token, mật khẩu, khóa API hoặc dữ liệu nhạy cảm vào prompt.
+
+AI là công cụ hỗ trợ, không thay thế trách nhiệm kiểm tra và hiểu mã nguồn của người viết.
+
+---
+
+## 7. Xử lý conflict và lỗi Git
+
+Khi xảy ra conflict:
+
+1. Dừng các thao tác có thể ghi đè thay đổi.
+2. Kiểm tra file bị conflict và nội dung của từng phía.
+3. Trao đổi với thành viên liên quan nếu chưa hiểu ý nghĩa của thay đổi.
+4. Giải quyết conflict, kiểm tra lại code và tiếp tục quy trình Git.
+
+Không sử dụng các lệnh như `git reset --hard` hoặc `git push --force` một cách tùy tiện. Không xóa thay đổi của người khác chỉ để làm cho Git hết báo lỗi.
+
+---
+
+## 8. Các file không được đưa lên GitHub
+
+Không commit:
+- Thư mục build Maven như `target/`.
+- Cache, file tạm và log không thuộc dự án.
+- Cấu hình cá nhân của IDE.
+- File chứa mật khẩu, token, khóa API hoặc thông tin nhạy cảm.
+- Thư viện đã tải về mà Maven có thể tự quản lý.
+- Các file hệ điều hành không cần thiết.
+
+Trước khi commit, luôn kiểm tra lại bằng `git status` và `git diff`.
+
+---
+
+## 9. Quy trình cập nhật và đóng góp
+
+Mỗi thành viên chịu trách nhiệm cập nhật code của mình, kiểm thử trước khi tạo Pull Request và phản hồi các yêu cầu review.
+
+**Mục tiêu chung:** giữ repository sạch, code dễ đọc, các module tích hợp mượt mà và mọi thành viên đều hiểu rõ phần việc mình đóng góp.

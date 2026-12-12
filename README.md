@@ -1,282 +1,106 @@
-# HUSTler — OOP Project
+# HUSTler: Học Kỳ Cuối — Con Đường Bách Khoa
+
+> **Bài tập lớn môn Lập trình Hướng đối tượng (OOP) — Nhóm 10 (Đại học Bách Khoa Hà Nội)**  
+> Game hành động đi cảnh 2D (*Action-Platformer*) viết bằng **Java 21 & JavaFX 21**, đưa người chơi hóa thân thành sinh viên **Minh Khôi** chinh phục 5 năm học tại khuôn viên Bách Khoa — từ đại cương cho tới lễ bảo vệ Đồ Án Tốt Nghiệp.
 
 [![Tải bản mới nhất trên GitHub Releases](https://img.shields.io/badge/Download-HUSTler%20v1.0.0%20(.exe)-B82925?style=for-the-badge&logo=github)](https://github.com/VanBanh/HUSTler/releases/latest)
 
-Dự án game 2D được phát triển bằng Java của nhóm 10 môn học Lập trình hướng đối tượng (OOP).
+---
 
-Repository này lưu trữ mã nguồn, tài nguyên, tài liệu và các cấu hình cần thiết để các thành viên cùng phát triển dự án.
+## 🎮 Tải game & Chơi ngay (Windows 10 / 11 — 64-bit)
 
-> 📐 **QUY CHUẨN KIẾN TRÚC & PHÂN CÔNG NHIỆM VỤ**:  
-> Đọc kỹ tài liệu **[ARCHITECTURE.md](ARCHITECTURE.md)** trước khi viết code. Tài liệu này quy định cấu trúc package chuẩn OOP, ranh giới trách nhiệm cho từng thành viên trong nhóm 5 người, và chỉ dẫn cho các trợ lý AI để tránh xung đột mã nguồn.
+Bạn **không cần cài Java**, không cần giải nén và không cần cài đặt công cụ lập trình:
 
-## 1. Công nghệ sử dụng
+1. Nhấn vào nút đỏ ở trên hoặc vào mục **[Releases](https://github.com/VanBanh/HUSTler/releases)** *(bên phải trang chủ GitHub)*.
+2. Kéo xuống phần **Assets** và tải về file **`HUSTler.exe`**.
+3. **Nhấn đúp vào `HUSTler.exe`** để mở game ngay lập tức!
+   - Lần mở đầu tiên game tự chuẩn bị trong khoảng **~2 giây**; từ các lần sau sẽ vào game tức thì.
+   - **Lưu ý Windows SmartScreen:** Vì file `.exe` của dự án sinh viên chưa có chữ ký số thương mại, nếu Windows hiện cảnh báo *"Windows protected your PC"*, bạn chỉ cần chọn **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
 
-- **Ngôn ngữ:** Java (JDK mục tiêu: **Java 21 LTS**)
-- **Thư viện đồ họa & GUI:** JavaFX 21 (`javafx-controls`, `javafx-fxml`)
-- **Xử lý dữ liệu:** Jackson Databind 2.18 (đọc/ghi dữ liệu JSON cho Game Map, Room, Quest)
-- **Kiểm thử:** JUnit 5 (`junit-jupiter`)
-- **Build tool:** Apache Maven 3.9+ thông qua **Maven Wrapper** tích hợp sẵn (`mvnw`, `mvnw.cmd`)
-- **IDE khuyến nghị:** IntelliJ IDEA
-- **Quản lý mã nguồn:** Git và GitHub
+*(Người dùng **macOS / Linux** có thể chạy trực tiếp từ mã nguồn bằng JDK 21 qua `./mvnw javafx:run` ở mục bên dưới.)*
 
-> **Lưu ý:** Dự án đã tích hợp sẵn **Maven Wrapper**. Thành viên **không cần cài đặt Maven thủ công** lên máy tính mà sẽ dùng script `mvnw` (Linux/macOS) hoặc `mvnw.cmd` (Windows) để đảm bảo 100% đồng nhất môi trường build.
+---
 
-## 2. Cài đặt môi trường
+## ✨ Giới thiệu & Các yếu tố cơ bản của game
 
-Trước khi làm việc, mỗi thành viên cần chuẩn bị:
+- **Chiến dịch 5 Chương — 11 Bản đồ Bách Khoa:** Phiêu lưu qua các địa danh quen thuộc: *Cổng Parabol, Căn Tin D3, Giảng Đường D3, Thư Viện Tạ Quang Bửu, Phòng Máy Lab, SVĐ Bách Khoa, Phòng KTX B9, Khuôn Viên C1, Phòng Nghiên Cứu LAB 104, Giảng Đường B1* và *Hành Lang Tốt Nghiệp*.
+- **Hệ thống Boss, Sub-Boss & Quái vật học đường:**
+  - **6 Boss chính:** *Đại Số Tuyến Tính, Giải Tích 1, CTDL & GT, Bản Ngã Hoài Nghi (The Doubt), Kẻ Cầu Toàn (The Perfectionist)* và Trùm Cuối *Hội Đồng Đồ Án Tốt Nghiệp (Thesis Boss)*.
+  - **3 Sub-Boss mở khiên:** *Kỳ Thi Giữa Kỳ*, *Đạo Hàm Bậc Cao*, *Bản Thể Đệ Quy*, đi kèm đội **Lính Hộ Vệ** (*Lính Gác, Lính Bay, Lính Cảm Tử, Lính Hồi Máu, Lính Làm Chậm*) cùng quái **Điểm F**, **Trượt Môn**.
+- **Chỉ số chiến đấu & 4 Mức độ khó động:** Quản lý **HP** (Máu), **MP** (Năng lượng dùng chiêu `U`/`I`) và **Shield HP** (Độ bền khiên `S`). Có thể đổi nóng giữa **4 mức độ khó** (*Dễ → Bình Thường → Khó → Ác Mộng*) ngay trong menu `ESC`.
+- **Vật phẩm & Trang bị đặc trưng Bách Khoa (Túi đồ 6 ô):**
 
-1. **JDK 21 LTS:** Cài đặt Java 21 LTS (khuyến nghị [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21) hoặc [Amazon Corretto 21](https://aws.amazon.com/corretto/)).
-2. **IntelliJ IDEA:** Dùng để mở, chỉnh sửa, build và chạy project.
-3. **Git:** Dùng để quản lý mã nguồn và đồng bộ với GitHub.
-4. **Tài khoản GitHub:** Được cấp quyền truy cập repository của nhóm.
+| Vật phẩm | Loại | Hiệu ứng |
+| :--- | :---: | :--- |
+| **Bánh Mì D3** | Tiêu hao | Hồi phục **+30 HP** tức thì |
+| **Lon Bò Húc** | Tiêu hao | Tăng **+60 tốc độ chạy (SPD)** *(tối đa 480)* và hồi **+15 HP** |
+| **Bút Chì 2B** | Trang bị | Tăng **+15 sức tấn công (ATK)** |
+| **Thẻ Sinh Viên HUST** | Trang bị | Tăng **+8 phòng thủ (DEF)** và **+20 Max HP** |
 
-Kiểm tra Git và Java bằng terminal (PowerShell trên Windows hoặc Terminal trên Linux):
+---
 
-```bash
-git --version
-java -version
-javac -version
-```
+## 🕹️ Hướng dẫn chơi & Phím điều khiển
 
-Kết quả `java -version` và `javac -version` cần hiển thị phiên bản `21.x.x`.
+| Phím | Chức năng |
+| :---: | :--- |
+| **`A` / `D`** hoặc **`←` / `→`** | Di chuyển trái / phải |
+| **`W` / `Space` / `↑`** | Nhảy / Nhảy kép (*Double Jump*) |
+| **`↓`** | Tụt xuống xuyên qua các bục cao |
+| **`J`** | Combo 3 đòn cận chiến trên đất / **Đá xoáy 360°** khi đang trên không |
+| **`K`** | Chưởng tầm xa tự nhắm (bắn đạn **π**) |
+| **`L`** | Lướt nhanh **Dash** (có khung hình bất tử né đòn) |
+| **`Giữ S`** | Bật **Khiên năng lượng 360°** (chặn sát thương theo thanh *Shield HP*) |
+| **`U`** | **Bão Khí** diện rộng — gây sát thương & làm chậm kẻ địch |
+| **`I`** | **Siêu Chưởng** — tiêu hao năng lượng MP, gây sát thương lớn & **làm choáng Boss** |
+| **`E`** | Trò chuyện với NPC, nhặt vật phẩm / Kỷ vật (*Relic*) & đi qua cổng sang bản đồ mới |
+| **`1` – `6`** | Dùng vật phẩm tiêu hao hoặc trang bị trong Túi đồ 6 ô |
+| **`ESC`** | Tạm dừng, chỉnh âm lượng & đổi nóng **4 mức độ khó** |
 
-Thành viên cần khai báo tên và email để Git ghi nhận tác giả của các commit:
+### Mẹo chơi nhanh
+- **Phá Khiên Bất Tử của Boss:** Khi Boss bật khiên bất tử (đầu trận hoặc theo chu kỳ), hãy **hạ Sub-Boss hoặc Bug mục tiêu** xuất hiện trên sân trước để phá khiên rồi mới dồn sát thương vào Boss chính.
+- **Khám phá cốt truyện:** Nói chuyện với NPC (bạn bè, thầy hướng dẫn, giảng viên) và thu thập **Kỷ vật (*Relic*)** ở mỗi bản đồ để theo dõi trọn vẹn câu chuyện *Học Kỳ Cuối*.
+- **Tận dụng địa hình & phòng thủ:** Kết hợp nhảy kép (`Space`), tụt bục (`↓`), lướt `L` và giữ khiên `S` để né các đòn đặc trưng của Boss (tia laser quét, mưa tích phân, vòng lặp tua ngược, sóng xung kích).
 
-```bash
-git config --global user.name "Tên của bạn"
-git config --global user.email "email-cua-ban@example.com"
-```
+---
 
-Ví dụ:
+## 🛠️ Công nghệ, Kiến trúc OOP & Chạy từ mã nguồn
 
-```bash
-git config --global user.name "Nguyen Van A"
-git config --global user.email "nguyenvana@example.com"
-```
+### Công nghệ sử dụng
+- **Ngôn ngữ & Runtime:** Java 21 LTS
+- **Đồ họa & Âm thanh:** JavaFX 21 (`javafx-controls`, `javafx-fxml`, `javafx-media`)
+- **Dữ liệu & Bản đồ:** Jackson Databind 2.18 (Data-Driven JSON cho 11 phòng, hội thoại & đồ thị bản đồ)
+- **Kiểm thử & Đóng gói:** JUnit 5 (**81 unit tests**), Maven Wrapper (`mvnw` / `mvnw.cmd`), `maven-shade-plugin` & `jpackage`
 
-## 3. Clone, mở và chạy project
+### Điểm nổi bật về Thiết kế Hướng đối tượng (OOP)
+- **State Pattern:** Quản lý chuyển đổi mượt giữa các màn hình (`MainMenuState`, `IntroStoryState`, `IntegratedPlayingState`, `ChapterTransitionState`, `PauseMenuState`, `GameOverState`, `OutroStoryState`).
+- **Strategy Pattern:** Tách biệt AI di chuyển/tấn công của quái (`ZigZagDiveStrategy`, `SplitBehaviorStrategy`, `GuardPatrolStrategy`, `DsaPhaseStrategy`) và cơ chế khiên/vùng hỗ trợ/pha của từng Boss.
+- **Factory Pattern:** Khởi tạo linh hoạt toàn bộ Boss, Sub-Boss và Lính Hộ Vệ từ dữ liệu JSON qua `EnemyFactory`.
+- **Singleton & Defensive Programming:** `SoundManager` và `AssetManager` quản lý cache tập trung, tự động bỏ qua an toàn khi thiếu âm thanh và chuyển sang *Fallback Rendering* nếu thiếu ảnh.
 
-### Bước 1. Clone repository
+### Chạy từ mã nguồn (Dành cho giảng viên & lập trình viên)
 
-Mở terminal tại thư mục muốn lưu dự án và chạy:
+Yêu cầu **JDK 21 LTS** *(không cần cài Maven — dự án đã tích hợp sẵn Maven Wrapper)*:
 
 ```bash
 git clone https://github.com/VanBanh/HUSTler.git
 cd HUSTler
 ```
 
-### Bước 2. Mở bằng IntelliJ IDEA
-
-1. Mở IntelliJ IDEA.
-2. Chọn **Open** và chọn thư mục `HUSTler` vừa clone.
-3. IntelliJ sẽ tự động nhận diện `pom.xml` và tải các thư viện Maven (chờ thanh tiến trình dưới cùng hoàn tất).
-4. Vào **File → Project Structure → Project**:
-   - **SDK:** Chọn JDK 21 đã cài trên máy.
-   - **Language level:** Chọn `21 - Pattern matching for switch, record patterns, etc.`
-5. Vào **Settings / Preferences → Build, Execution, Deployment → Build Tools → Maven**:
-   - Mục **Maven home path**: Chọn `Use Maven wrapper` (IntelliJ sẽ dùng đúng cấu hình wrapper của nhóm).
-
-### Bước 3. Chạy kiểm thử và khởi động ứng dụng
-
-#### Cách 1: Chạy bằng dòng lệnh qua Maven Wrapper (Khuyên dùng)
-
-- **Trên Linux / macOS:**
-  ```bash
-  ./mvnw test          # Chạy kiểm thử tự động (Unit Tests)
-  ./mvnw javafx:run    # Khởi chạy cửa sổ game (1920x1080)
-  ```
-  *(Nếu dùng Linux Wayland thuần, bạn có thể gõ `DISPLAY=:0 ./mvnw javafx:run` nếu cần).*
-
-- **Trên Windows (PowerShell / Command Prompt):**
+- **Windows (PowerShell / CMD):**
   ```powershell
-  .\mvnw.cmd test          # Chạy kiểm thử tự động (Unit Tests)
-  .\mvnw.cmd javafx:run    # Khởi chạy cửa sổ game (1920x1080)
+  .\mvnw.cmd test        # Chạy toàn bộ 81 unit tests
+  .\mvnw.cmd javafx:run  # Khởi chạy game (1280x720)
   ```
-
-#### Cách 2: Chạy trực tiếp bên trong IntelliJ IDEA
-
-1. Điều hướng đến file [`src/main/java/org/example/hustler/Main.java`](src/main/java/org/example/hustler/Main.java).
-2. Nhấn vào biểu tượng tam giác màu xanh lá cây (**Run**) ở lề trái cạnh dòng `public class Main` hoặc `public static void main(...)`.
-3. Cửa sổ game độ phân giải logic $1920 \times 1080$ (tự co giãn vừa màn hình) sẽ xuất hiện. Nhấn phím `ESC` hoặc nút $X$ để đóng cửa sổ.
-
-### Bước 4. Lưu ý quan trọng khi phát triển đa nền tảng (Linux & Windows)
-
-Nhóm phát triển kết hợp giữa Linux và Windows, vì vậy mọi người cần tuyệt đối tuân thủ 2 nguyên tắc sau để tránh lỗi sập game (crash):
-
-1. **Phân biệt chữ HOA / chữ thường trong tên file (Case Sensitivity):**
-   - Hệ thống file trên Linux phân biệt hoa/thường (`Player.png` khác `player.png`), trong khi Windows thì không.
-   - Code chạy được trên Windows nhưng có thể **crash ngay lập tức trên Linux** nếu gõ sai chữ hoa/thường.
-   - **Quy ước:** Tất cả tên file tài nguyên (ảnh, âm thanh, map JSON) đặt trong `src/main/resources/` phải viết **chữ thường**, dùng dấu gạch dưới (ví dụ: `player_idle.png`, `d3_corridor.json`).
-2. **Quy tắc nạp tài nguyên (Asset Loading):**
-   - Tuyệt đối **không** dùng đường dẫn tuyệt đối (như `C:\Users\...` hoặc `/home/...`) và **không** dùng dấu gạch chéo ngược `\` của Windows.
-   - Luôn nạp tài nguyên thông qua Classpath của Java:
-     ```java
-     // Chuẩn cho cả Windows và Linux:
-     InputStream is = getClass().getResourceAsStream("/data/rooms/d3_lobby.json");
-     Image sprite = new Image(getClass().getResourceAsStream("/images/player.png"));
-     ```
-
-## 4. Quy tắc làm việc với Git và GitHub
-
-### 4.1. Nguyên tắc chung
-
-- `main` là nhánh chính, chỉ chứa code đã được kiểm tra và tương đối ổn định.
-- Không tự ý push trực tiếp lên `main`.
-- Mỗi tính năng, bugfix hoặc nhiệm vụ nên được thực hiện trên một nhánh riêng.
-- Không chỉnh sửa code trực tiếp trên nhánh của thành viên khác nếu chưa thống nhất.
-- Trước khi bắt đầu công việc mới, hãy đồng bộ với repository mới nhất.
-- Không commit các file build, cấu hình cá nhân, thông tin bí mật hoặc những file không thuộc mã nguồn dự án.
-- Không tự ý đổi cấu trúc kiến trúc, phiên bản JDK, dependency hoặc build system khi chưa trao đổi với nhóm.
-
-### 4.2. Quy trình làm việc cho mỗi nhiệm vụ
-
-**Bước 1 — Cập nhật nhánh chính**
-
-```bash
-git switch main
-git pull origin main
-```
-
-**Bước 2 — Tạo nhánh riêng**
-
-```bash
-git switch -c feature/ten-tinh-nang
-```
-
-Ví dụ:
-
-```bash
-git switch -c feature/player-movement
-```
-
-Một số quy ước đặt tên nhánh:
-
-- `feature/...`: Phát triển tính năng mới.
-- `fix/...`: Sửa lỗi.
-- `refactor/...`: Tái cấu trúc code.
-- `docs/...`: Cập nhật tài liệu.
-
-**Bước 3 — Code và kiểm tra**
-
-- Chỉ sửa những phần liên quan đến nhiệm vụ được giao.
-- Kiểm tra code biên dịch và chạy được trong phạm vi có thể.
-- Không đưa code chưa hoàn thiện hoặc không rõ nguồn gốc vào nhánh chính.
-- Không commit file tạm, file build hoặc thông tin nhạy cảm.
-
-**Bước 4 — Commit thay đổi**
-
-Intellij: Ctrl + K -> tích vào các thư mục cần đổi -> viết comment -> commit / commit and .
-
-```bash
-git add <FILES_TO_COMMIT>
-git add . (add toan bo file da chinh sua)
-git commit -m "feat: add player movement"
-```
-
-Thay `<FILES_TO_COMMIT>` bằng những file thực sự cần commit.
-
-Quy ước commit message:
-
-- `feat:` Thêm tính năng.
-- `fix:` Sửa lỗi.
-- `refactor:` Cải thiện cấu trúc code.
-- `docs:` Cập nhật tài liệu.
-- `test:` Thêm hoặc sửa kiểm thử.
-- `chore:` Công việc cấu hình hoặc bảo trì.
-
-Commit message cần ngắn gọn, mô tả đúng thay đổi. Không sử dụng những nội dung chung chung như `update`, `fix code`, `test` nếu không có mô tả cụ thể.
-
-**Bước 5 — Push nhánh lên GitHub**
-
-```bash
-git push -u origin feature/ten-tinh-nang
-```
-
-**Bước 6 — Tạo Pull Request**
-
-1. Mở repository trên GitHub.
-2. Tạo Pull Request từ nhánh vừa làm vào `main`.
-3. Mô tả nội dung đã thực hiện, cách kiểm thử và những vấn đề còn tồn tại.
-4. Chờ trưởng nhóm hoặc thành viên được phân công review.
-5. Chỉ merge sau khi các vấn đề quan trọng đã được giải quyết.
-
-Sau khi Pull Request được merge, cập nhật `main` và tạo nhánh mới cho nhiệm vụ tiếp theo.
-
-## 5. Quy tắc code Java
-
-- Đặt tên class theo `PascalCase`, ví dụ `PlayerController`.
-- Đặt tên biến và method theo `camelCase`, ví dụ `playerPosition`.
-- Hằng số dùng `UPPER_SNAKE_CASE` khi phù hợp, ví dụ `MAX_HEALTH`.
-- Mỗi class nên có trách nhiệm rõ ràng; tránh gom toàn bộ logic game vào một class duy nhất.
-- Tách biệt các phần như xử lý input, logic game, hiển thị, tài nguyên và quản lý trạng thái khi kiến trúc dự án yêu cầu.
-- Giữ code dễ đọc, nhất quán về format và có comment khi logic khó hiểu.
-- Không tự ý đổi tên hoặc xóa class, method, package đang được các phần khác sử dụng.
-- Khi thay đổi interface hoặc cấu trúc dùng chung, cần trao đổi với các thành viên liên quan.
-
-## 6. Quy tắc phối hợp và phân công
-
-- Mỗi nhiệm vụ cần có người phụ trách và phạm vi công việc rõ ràng.
-- Trước khi code một module mới, hãy trao đổi về interface và cách module đó tương tác với các phần khác.
-- Nếu cần sửa file đang được nhiều thành viên sử dụng, hãy thông báo trước để tránh xung đột.
-- Khi gặp lỗi hoặc bị chặn, hãy thông báo sớm thay vì âm thầm thay đổi kiến trúc.
-- Thành viên hoàn thành nhiệm vụ cần cập nhật trạng thái công việc và mô tả kết quả.
-- Trưởng nhóm chịu trách nhiệm thống nhất kiến trúc, xử lý các thay đổi ảnh hưởng nhiều module và kiểm soát việc merge vào `main`.
-
-## 7. Sử dụng AI hỗ trợ lập trình
-
-AI coding assistant được phép sử dụng để hỗ trợ phân tích, thiết kế, viết code, tìm lỗi và tạo kiểm thử.
-
-Tuy nhiên, mỗi thành viên phải:
-
-- Hiểu được code do AI tạo ra trước khi đưa vào nhánh chung.
-- Kiểm tra tính đúng đắn, khả năng tương thích và ảnh hưởng đến các module khác.
-- Không chấp nhận một thay đổi lớn chỉ vì AI cho rằng nó đúng.
-- Không để AI tự ý thay đổi kiến trúc, build system hoặc code của thành viên khác khi chưa thống nhất.
-- Không đưa token, mật khẩu, khóa API hoặc dữ liệu nhạy cảm vào prompt.
-
-AI là công cụ hỗ trợ, không thay thế trách nhiệm kiểm tra và hiểu mã nguồn của người viết.
-
-## 8. Xử lý conflict và lỗi Git
-
-Khi xảy ra conflict:
-
-1. Dừng các thao tác có thể ghi đè thay đổi.
-2. Kiểm tra file bị conflict và nội dung của từng phía.
-3. Trao đổi với thành viên liên quan nếu chưa hiểu ý nghĩa của thay đổi.
-4. Giải quyết conflict, kiểm tra lại code và tiếp tục quy trình Git.
-
-Không sử dụng các lệnh như `git reset --hard` hoặc `git push --force` một cách tùy tiện. Không xóa thay đổi của người khác chỉ để làm cho Git hết báo lỗi.
-
-Nếu không chắc chắn, hãy gửi trạng thái Git và thông báo lỗi cho trưởng nhóm trước khi tiếp tục.
-
-## 9. Các file không được đưa lên GitHub
-
-Không commit:
-
-- Thư mục build Maven như `target/`.
-- Cache, file tạm và log không thuộc dự án.
-- Cấu hình cá nhân của IDE.
-- File chứa mật khẩu, token, khóa API hoặc thông tin nhạy cảm.
-- Thư viện đã tải về mà Maven có thể tự quản lý.
-- Các file hệ điều hành không cần thiết.
-
-Trước khi commit, kiểm tra:
-
-```bash
-git status
-git diff
-```
-
-Nếu một file đã được Git theo dõi từ trước, việc thêm nó vào `.gitignore` không tự động ngừng theo dõi file đó.
-
-## 10. Quy trình cập nhật và đóng góp
-
-Mỗi thành viên chịu trách nhiệm cập nhật code của mình, kiểm thử trước khi tạo Pull Request và phản hồi các yêu cầu review.
-
-Mọi thay đổi ảnh hưởng đến cấu trúc chung của dự án cần được trao đổi trước khi thực hiện.
-
-**Mục tiêu chung:** giữ repository sạch, code dễ đọc, các module có thể tích hợp với nhau và mọi thành viên đều hiểu phần việc mình đóng góp.
+- **Linux / macOS:**
+  ```bash
+  chmod +x mvnw
+  ./mvnw test            # Chạy toàn bộ 81 unit tests
+  ./mvnw javafx:run      # Khởi chạy game (1280x720)
+  ```
 
 ---
 
-*README này sẽ tiếp tục được cập nhật khi kiến trúc game, cách chạy ứng dụng và quy trình phát triển được thống nhất đầy đủ.*
+## 📚 Tài liệu dự án
+
+- 📐 **[ARCHITECTURE.md](ARCHITECTURE.md)** — Quy chuẩn kiến trúc OOP, cấu trúc package và phân công nhiệm vụ 5 thành viên.
+- 🤝 **[CONTRIBUTING.md](CONTRIBUTING.md)** — Hướng dẫn cài đặt IntelliJ IDEA, lưu ý đa nền tảng Linux/Windows, quy tắc Git/PR và quy chuẩn code của nhóm.
