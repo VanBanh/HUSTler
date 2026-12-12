@@ -9,13 +9,11 @@
 
 ## 🎮 Tải game & Chơi ngay (Windows 10 / 11 — 64-bit)
 
-Bạn **không cần cài Java**, không cần giải nén và không cần cài đặt công cụ lập trình:
-
 1. Nhấn vào nút đỏ ở trên hoặc vào mục **[Releases](https://github.com/VanBanh/HUSTler/releases)** *(bên phải trang chủ GitHub)*.
 2. Kéo xuống phần **Assets** và tải về file **`HUSTler.exe`**.
 3. **Nhấn đúp vào `HUSTler.exe`** để mở game ngay lập tức!
    - Lần mở đầu tiên game tự chuẩn bị trong khoảng **~2 giây**; từ các lần sau sẽ vào game tức thì.
-   - **Lưu ý Windows SmartScreen:** Vì file `.exe` của dự án sinh viên chưa có chữ ký số thương mại, nếu Windows hiện cảnh báo *"Windows protected your PC"*, bạn chỉ cần chọn **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
+   - **Lưu ý Windows SmartScreen:** Vì file `.exe` của dự án chưa có chữ ký số thương mại, nếu Windows hiện cảnh báo *"Windows protected your PC"*, bạn chỉ cần chọn **More info** (Thông tin thêm) → **Run anyway** (Vẫn chạy).
 
 *(Người dùng **macOS / Linux** có thể chạy trực tiếp từ mã nguồn bằng JDK 21 qua `./mvnw javafx:run` ở mục bên dưới.)*
 
